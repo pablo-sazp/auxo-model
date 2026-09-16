@@ -1,0 +1,13 @@
+from cobra.core.model import Model as CobraModel
+
+def get_bounds(model: CobraModel):
+    """Iterates over all reactions to find those with non-default upper or lower bounds.
+    Default bounds are treated as either 0 or +- 1000"""
+    print("Reactions that do not have default constraints:")
+    for r in model.reactions:
+        if r.lower_bound not in (-1000, 0) or r.upper_bound not in (0, 1000):
+            print(f"\033[34mConstrained\033[0m -> {r.id}: [{r.lower_bound}, {r.upper_bound}]")
+    print("\nReactions that have been blocked:")
+    for r in model.reactions:
+        if r.lower_bound == 0 and r.upper_bound == 0:
+            print(f"\033[31mBlocked\033[0m -> {r.id}: [{r.lower_bound}, {r.upper_bound}]")

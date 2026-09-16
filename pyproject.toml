@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "AuxoModel"
+version = "0.0.1"
+description = "General utilities for data analysis and simulation"
+dependencies = ["cobra>=0.32"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

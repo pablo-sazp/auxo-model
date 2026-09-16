@@ -1,0 +1,31 @@
+#+Title: Testing some synechocystis GEMs
+
+* Model selection
+
+Synechocystis sp. PCC6803 [[doi:10.1073/pnas.1117907109][iJN678 Model]]:
+- Retrieved from [[https://bigg.bio/models/iJN678][BiGG database]] 
+
+  
+** Checking the model
+#+begin_src python :session :results output :exports both
+  import cobra
+  from cobra.io import read_sbml_model
+  from auxomodel import utils
+
+  # Get default model settings and constraints
+
+  cyano_model = read_sbml_model("../data/models/iJN678.biggr.sbml")
+  solution = cyano_model.optimize()
+  print(f"{solution}\n")
+
+  utils.get_bounds(cyano_model)
+#+end_src
+
+#+RESULTS:
+: <Solution 0.063 at 0x7f4203dbeb40>
+: 
+: Reactions that do not have default constraints:
+: Constrained -> EX_glc__D_e: [-0.85, 1000.0]
+: 
+: Reactions that have been blocked:
+: Blocked -> EX___iJN678__photon_e: [0.0, 0.0]
