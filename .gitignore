@@ -1,5 +1,10 @@
 # Data is not version-controlled
 data/*
+models/*
+
+# Temporary files
+*/no
+*/.ob-jupyter
 
 # Distribution / packaging
 .bin/

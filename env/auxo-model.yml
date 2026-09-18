@@ -1,0 +1,15 @@
+name: auxo-model
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - cobra>=0.32
+  - pandas
+  - seaborn
+  - numpy
+  - ipykernel
+  - pip:
+    - -e .
