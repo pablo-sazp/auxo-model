@@ -1,0 +1,171 @@
+#+Title: Building a cyanobacteria-cyanobacteria auxotrophy community model
+#+PROPERTY: header-args:jupyter-python :kernel auxo-model :session py
+
+* Preparing models
+#+begin_src jupyter-python :exports both
+  import os
+
+  os.environ['YEAST_GEM_PATH'] = os.path.join(os.getcwd(), '../models/yeast-GEM-9.1.1/')
+  from yeastgem import read_yeast_model
+  from cobra.io import read_sbml_model
+
+  #yeast_model = read_yeast_model()
+  cyano_model = read_sbml_model('../models/iJN678.biggr.sbml')
+#+end_src
+
+
+#+RESULTS:
+
+** Apply constraints
+
+#+begin_src jupyter-python :exports both
+
+  # Apply constraints for autotrophic growth
+  cyano_model.objective = cyano_model.reactions.get_by_id("BIOMASS_Ec_SynAuto")
+
+  autotrophy_conditions =  {
+      "EX_co2_e": (-3.7, 10^3),   # Maximum CO_2 uptake according to initial publication
+      "EX___iJN678__photon_e": (-100.0, 0.0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+      "EX_glc__D_e": (0.0, 1000.0)            # No glucose uptake
+  }
+
+  for r_id, (lb, ub) in autotrophy_conditions.items():
+      cyano_model.reactions.get_by_id(r_id).bounds = (lb, ub)
+      cyano_model.objective = 'BIOMASS_Ec_SynAuto'
+      auto_sol = cyano_model.optimize()
+
+  # The model does not include a tryptophan permease (or any aromatic aminoacid transporter), so the tryptophan auxotroph cannot grow
+  from cobra import Reaction, Metabolite
+
+  trp__L_e = Metabolite('trp__L_e',
+                        name='L-tryptophan zwitterion',
+                        compartment='e',
+                        formula='C11H12N2O2',
+                        charge=0)
+  trp__L_p = Metabolite('trp__L_p',
+                        name='L-tryptophan zwitterion',
+                        compartment='p',
+                        formula='C11H12N2O2',
+                        charge=0)
+
+  EX_trp__L_e = Reaction('EX_trp__L_e',     # Exchange
+                    name='Exchange of L-tryptophan zwitterion',
+                    lower_bound=0.0,
+                    upper_bound=1000.0)
+  EX_trp__L_e.add_metabolites({
+      trp__L_e: -1.0
+  })
+
+  TRPtex = Reaction('TRPtex',     # Diffussion to periplasm
+                    name='L-tryptophan transport via diffussion (extracellular to periplasm)',
+                    lower_bound=-1000.0,
+                    upper_bound=1000.0)
+  TRPtex.add_metabolites({
+      trp__L_e: -1.0,
+      trp__L_p: 1.0
+  })
+
+
+  # I found no conclusive literature characterizing aromatic aa transport in cyanobacteria.
+  # Quintero et al., (2001) propose the NAT ATP-binding casette system as a transporter for neutral aminoacids, I will assume that it is also used for transporting tryptophan
+  TRPabcpp = Reaction('TRPabcpp', # Implemented in the same way as other aminoacid transporters
+                    name='Putative L-tryptophan transport via ABC system (periplasm)',
+                    lower_bound=0.0,
+                    upper_bound=1000.0)
+  TRPabcpp.add_metabolites({
+      cyano_model.metabolites.get_by_id('atp_c'): -1.0,
+      cyano_model.metabolites.get_by_id('h2o_c'): -1.0,
+      trp__L_p: -1.0,
+      cyano_model.metabolites.get_by_id('adp_c'): 1.0,
+      cyano_model.metabolites.get_by_id('h_c'): 1.0,
+      cyano_model.metabolites.get_by_id('pi_c'): 1.0,
+      cyano_model.metabolites.get_by_id('trp__L_c'): 1.0,
+  })
+
+  cyano_model.add_reactions([EX_trp__L_e, TRPtex, TRPabcpp])
+
+  print(cyano_model.summary())
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  Objective
+  =========
+  1.0 BIOMASS_Ec_SynAuto = 0.08835350884816062
+
+  Uptake
+  ------
+          Metabolite              Reaction      Flux  C-Number C-Flux
+  __iJN678__photon_e EX___iJN678__photon_e      54.1         0  0.00%
+               ca2_e              EX_ca2_e 0.0003987         0  0.00%
+               co2_e              EX_co2_e       3.7         1 99.99%
+           cobalt2_e          EX_cobalt2_e 0.0002874         0  0.00%
+               cu2_e              EX_cu2_e 0.0002658         0  0.00%
+               fe2_e              EX_fe2_e 0.0006614         0  0.00%
+               fe3_e              EX_fe3_e 0.0006022         0  0.00%
+               h2o_e              EX_h2o_e      2.42         0  0.00%
+                 h_e                EX_h_e    0.8795         0  0.00%
+                 k_e                EX_k_e   0.01495         0  0.00%
+               mg2_e              EX_mg2_e  0.002541         0  0.00%
+               mn2_e              EX_mn2_e 0.0002676         0  0.00%
+              mobd_e             EX_mobd_e 0.0002676         0  0.00%
+               na1_e              EX_na1_e 0.0003346         0  0.00%
+               no3_e              EX_no3_e    0.7964         0  0.00%
+                pi_e               EX_pi_e   0.06099         0  0.00%
+            rdmbzi_c           EX_rdmbzi_c  1.97E-05        14  0.01%
+               so4_e              EX_so4_e   0.01676         0  0.00%
+               zn2_e              EX_zn2_e 0.0002658         0  0.00%
+
+  Secretion
+  ---------
+  Metabolite     Reaction       Flux  C-Number  C-Flux
+   5mdru1p_c EX_5mdru1p_c -0.0005959         6 100.00%
+        o2_e      EX_o2_e     -5.585         0   0.00%
+#+end_example
+
+** Create knockout models
+#+begin_src jupyter-python :exports both
+  from cobra.core.model import Model as CobraModel
+
+  # Building knockout models
+  cyano_trp = cyano_model.copy()  
+  cyano_leu = cyano_model.copy()
+
+  community = [
+      {
+          "model": cyano_trp,
+          "prefix": 'dtrp',
+          "mutation": 'PRAIi'            # trpF, KEGG:K01817
+      },
+      {
+          "model": cyano_leu,
+          "prefix": 'dleu',
+          "mutation": 'IPMD'          # leuB, KEGG:K00052
+      }
+  ]
+
+  # Prepare the models for merging
+  for strain in community:
+      model = strain["model"]
+      # Knock out the relevant gene
+      model.reactions.get_by_id(strain["mutation"]).knock_out() # Assumes that the reaction is catalyzed by only one gene and that that gene catalyzes no other reactions
+      
+      # Assign prefix to reactions, compartments, metabolites and genes
+      prefix = strain["prefix"]
+      for g in model.genes:
+          g.id = f"{prefix}_{g.id}"
+      for r in model.reactions:
+          if r.id[0:3] == 'EX_': continue # Skip extracellular exchanges
+          r.id = f"{prefix}_{r.id}"
+      for m in model.metabolites:
+          if m.id[-2:] == '_e': continue # Skip extracellular metabolites
+          m.id = f"{prefix}_{m.id}"
+#+end_src
+
+** Configuring community model
+#+begin_src jupyter-python :exports both
+  # Joining individual models in a shared community model
+  community_model = cyano_trp.merge(cyano_leu)
+
+
+#+end_src

@@ -67,21 +67,65 @@ Synechocystis sp. PCC6803 [[doi:10.1073/pnas.1117907109][iJN678 Model]]:
   # Growth in autotrophic conditions
   cyano_model.objective = biomass_auto
 
-  cyano_model.reactions.get_by_id("EX_glc__D_e").
+  cyano_model.reactions.get_by_id("EX_glc__D_e")
 
-  autotrophy_conditions = cyano_model.problem.Constraint(
-      cyano_model.reactions
-  )
+  autotrophy_conditions =  {
+      "EX_co2_e": (-3.7, 10^3),
+      "EX___iJN678__photon_e": (-100, 0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+      "EX_glc__D_e": (0, 1000)            # No glucose uptake
+  }
+
+  heterotrophy_conditions =  {
+      "EX_co2_e": (-3.7, 10^3),
+      "EX___iJN678__photon_e": (0, 0), # Photon exchange
+      "EX_glc__D_e": (-0.85, 1000)     # Limited glucose uptake
+  }
+
+  with cyano_model as m:
+      for r_id, (lb, ub) in autotrophy_conditions.items():
+          m.reactions.get_by_id(r_id).bounds = (lb, ub)
+          m.objective = 'BIOMASS_Ec_SynAuto'
+          auto_sol = m.optimize()
+          model = m.copy()
+
+  print(model.summary())
 #+end_src
 
 #+RESULTS:
-:RESULTS:
-# [goto error]
-:   Cell In[90], line 7
-:     cyano_model.reactions
-:     ^
-: IndentationError: unexpected indent
-:END:
+#+begin_example
+  Objective
+  =========
+  1.0 BIOMASS_Ec_SynAuto = 0.0883535088481585
+
+  Uptake
+  ------
+          Metabolite              Reaction      Flux  C-Number C-Flux
+  __iJN678__photon_e EX___iJN678__photon_e      54.1         0  0.00%
+               ca2_e              EX_ca2_e 0.0003987         0  0.00%
+               co2_e              EX_co2_e       3.7         1 99.99%
+           cobalt2_e          EX_cobalt2_e 0.0002874         0  0.00%
+               cu2_e              EX_cu2_e 0.0002658         0  0.00%
+               fe2_e              EX_fe2_e 0.0006614         0  0.00%
+               fe3_e              EX_fe3_e 0.0006022         0  0.00%
+               h2o_e              EX_h2o_e      2.42         0  0.00%
+                 h_e                EX_h_e    0.8795         0  0.00%
+                 k_e                EX_k_e   0.01495         0  0.00%
+               mg2_e              EX_mg2_e  0.002541         0  0.00%
+               mn2_e              EX_mn2_e 0.0002676         0  0.00%
+              mobd_e             EX_mobd_e 0.0002676         0  0.00%
+               na1_e              EX_na1_e 0.0003346         0  0.00%
+               no3_e              EX_no3_e    0.7964         0  0.00%
+                pi_e               EX_pi_e   0.06099         0  0.00%
+            rdmbzi_c           EX_rdmbzi_c  1.97E-05        14  0.01%
+               so4_e              EX_so4_e   0.01676         0  0.00%
+               zn2_e              EX_zn2_e 0.0002658         0  0.00%
+
+  Secretion
+  ---------
+  Metabolite     Reaction       Flux  C-Number  C-Flux
+   5mdru1p_c EX_5mdru1p_c -0.0005959         6 100.00%
+        o2_e      EX_o2_e     -5.585         0   0.00%
+#+end_example
 
 * Testing the yeast models
 #+begin_src jupyter-python :exports both
