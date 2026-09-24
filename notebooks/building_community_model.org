@@ -52,13 +52,14 @@
 
 #+RESULTS:
 #+begin_example
+  /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+    warn("need to pass in a list")
   INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
   INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
   INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
   INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
@@ -66,7 +67,6 @@
   INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
   INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
   INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
@@ -74,23 +74,47 @@
   INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
   INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
-  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_e, copying val__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_p, copying val__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for val added (('EX_val__L_e', 'VALtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
+  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_e, copying cys__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_p, copying cys__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for cys added (('EX_cys__L_e', 'CYStex'))
   INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
-  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_e, copying ile__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_p, copying ile__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for ile added (('EX_ile__L_e', 'ILEtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_e, copying met__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_p, copying met__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for met added (('EX_met__L_e', 'METtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_e, copying asn__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_p, copying asn__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for asn added (('EX_asn__L_e', 'ASNtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_e, copying thr__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_p, copying thr__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for thr added (('EX_thr__L_e', 'THRtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_e, copying trp__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_p, copying trp__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for trp added (('EX_trp__L_e', 'TRPtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
-  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_e, copying phe__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_p, copying phe__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for phe added (('EX_phe__L_e', 'PHEtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
-  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_e, copying tyr__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_p, copying tyr__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for tyr added (('EX_tyr__L_e', 'TYRtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
   INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
+  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_e, copying asp__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_p, copying asp__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for asp added (('EX_asp__L_e', 'ASPtex'))
 #+end_example
 
 ** Create knockout models
-#+begin_src jupyter-python :exports both
-  from cobra.core.model import Model as CobraModel
 
+#+begin_src jupyter-python :exports both
   # Building knockout models
   cyano_trp = cyano_model.copy()  
   cyano_leu = cyano_model.copy()
@@ -118,24 +142,17 @@
       prefix = strain["prefix"]
       for g in model.genes:
           g.id = f"{prefix}_{g.id}"
-      for r in model.reactions:
-          if r.id[0:3] == 'EX_': continue # Skip extracellular exchanges
-          r.id = f"{prefix}_{r.id}"
       for m in model.metabolites:
           if m.id[-2:] == '_e': continue # Skip extracellular metabolites
           m.id = f"{prefix}_{m.id}"
-#+end_src
+      for r in model.reactions:
+          if r.id[0:3] == 'EX_' and 'e' in r.compartments: continue # Skip extracellular exchanges
+          r.id = f"{prefix}_{r.id}"
 
-#+RESULTS:
+      model.repair()
 
-** Configuring community model
-#+begin_src jupyter-python :exports both
   # Joining individual models in a shared community model
-  community_model = cyano_trp.merge(cyano_leu)
-
-  # Community parameters
-
-
+  community_model = cyano_trp.copy().merge(cyano_leu)
 #+end_src
 
 #+RESULTS:
@@ -185,16 +202,8 @@
   WARNING:cobra.core.model:Ignoring reaction 'EX_cit_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_h2_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_co_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__precyanphy_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__phbg_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_rdmbzi_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__PHB_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__cyanphy_c' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_akg_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_mal__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__dna_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__dna5mtc_c' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_5mdru1p_c' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_glcglyc_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_sucr_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_val__L_e' since it already exists.
@@ -208,3 +217,146 @@
   WARNING:cobra.core.model:Ignoring reaction 'EX_tyr__L_e' since it already exists.
   WARNING:cobra.core.model:Ignoring reaction 'EX_asp__L_e' since it already exists.
 #+end_example
+
+** Configuring community model
+Checking if all extracellular metabolites have one periplasm diffussion reaction per species + input
+#+begin_src jupyter-python :exports both
+  met_extracellular = [len(met.reactions)==3 for met in community_model.metabolites if met.id[-1:]=='e']
+
+  print(all(met_extracellular))
+#+end_src
+
+#+RESULTS:
+: True
+
+
+#+begin_src jupyter-python :exports both
+  # Community parameters
+  X_total = 2.0
+
+  phi_leu = 0.9
+  phi_trp = 0.1
+
+  X_leu = phi_leu * X_total
+  X_trp = phi_trp * X_total
+
+  # Scaling exchange bounds by abundance
+  # Exchange reactions occur between the periplasm and the extracellular compartment
+  exchange_leu = [rxn for rxn in community_model.reactions if rxn.id[:4]=='dleu' and 'p' in rxn.compartments and 'e' in rxn.compartments]
+
+  exchange_trp = [rxn for rxn in community_model.reactions if rxn.id[:4]=='dtrp' and 'p' in rxn.compartments and 'e' in rxn.compartments]
+
+  for rxn in exchange_leu:
+      rxn.lower_bound *= X_leu
+      rxn.upper_bound *= X_leu
+  for rxn in exchange_trp:
+      rxn.lower_bound *= X_trp
+      rxn.upper_bound *= X_trp
+
+
+  # Enforce equal growth rate
+  biomass_leu = community_model.reactions.get_by_id("dleu_BIOMASS_Ec_SynAuto")
+  biomass_trp = community_model.reactions.get_by_id("dtrp_BIOMASS_Ec_SynAuto")
+
+  equal_growth_constraint = community_model.problem.Constraint(
+      biomass_leu.flux_expression - biomass_trp.flux_expression,
+      lb=0.0,
+      ub=0.0,
+      name='equal_growth_constraint'
+  )
+  # Add to model
+  community_model.add_cons_vars(equal_growth_constraint)
+
+  joint_growth = community_model.problem.Objective(
+      biomass_leu.flux_expression + biomass_trp.flux_expression,
+      direction='max'
+  )
+  community_model.objective = joint_growth
+  community_model.optimize()
+#+end_src
+
+#+RESULTS:
+#+begin_export html
+<strong><em>Optimal</em> solution with objective value 0.177</strong><br><div>
+<style scoped>
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>fluxes</th>
+      <th>reduced_costs</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>dtrp_HEX1</th>
+      <td>0.000000</td>
+      <td>-2.121113e-15</td>
+    </tr>
+    <tr>
+      <th>dtrp___iJN678__GLUK_syn</th>
+      <td>0.000000</td>
+      <td>2.775558e-17</td>
+    </tr>
+    <tr>
+      <th>dtrp_34DHOXPEGOX</th>
+      <td>0.000000</td>
+      <td>-0.000000e+00</td>
+    </tr>
+    <tr>
+      <th>dtrp_34HPPOR</th>
+      <td>0.000046</td>
+      <td>0.000000e+00</td>
+    </tr>
+    <tr>
+      <th>dtrp___iJN678__3HAD100</th>
+      <td>0.036720</td>
+      <td>0.000000e+00</td>
+    </tr>
+    <tr>
+      <th>...</th>
+      <td>...</td>
+      <td>...</td>
+    </tr>
+    <tr>
+      <th>dleu_PHEtex</th>
+      <td>-0.016322</td>
+      <td>-0.000000e+00</td>
+    </tr>
+    <tr>
+      <th>dleu_PHEperm</th>
+      <td>-0.016322</td>
+      <td>5.879291e-18</td>
+    </tr>
+    <tr>
+      <th>dleu_TYRtex</th>
+      <td>-0.011908</td>
+      <td>-4.908374e-17</td>
+    </tr>
+    <tr>
+      <th>dleu_TYRperm</th>
+      <td>-0.011908</td>
+      <td>-3.379107e-17</td>
+    </tr>
+    <tr>
+      <th>dleu_ASPtex</th>
+      <td>0.000000</td>
+      <td>0.000000e+00</td>
+    </tr>
+  </tbody>
+</table>
+<p>1721 rows × 2 columns</p>
+</div>
+#+end_export

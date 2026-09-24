@@ -18,7 +18,7 @@ def __retrieve_or_create_metabolite(metabolite_id: str, model: Model) -> tuple[M
         return metabolite, False
     except KeyError:
         # metabolite_id does not exist, try to copy it from the cytosolic species
-        logger.info(f"Model is missing metabolite {metabolite_id}, copying {metabolite_id[:-1]}c")
+        logger.warning(f"Model is missing metabolite {metabolite_id}, copying {metabolite_id[:-1]}c")
         compartment = metabolite_id[-1:]
         try:
             metabolite_c = model.metabolites.get_by_id(f"{metabolite_id[:-1]}c")
