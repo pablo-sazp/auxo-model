@@ -24,8 +24,11 @@
   cyano_model.objective = cyano_model.reactions.get_by_id("BIOMASS_Ec_SynAuto")
 
   autotrophy_conditions =  {
-      "EX_co2_e": (-3.7, 10^3),   # Maximum CO_2 uptake according to initial publication
-      "EX___iJN678__photon_e": (-100.0, 0.0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+      # As models are going to be joined together, boundaries should be on the periplasm to extracellular reaction
+      "EX_co2_e": (-1000.0, 1000.0), # Unlimited CO2 into and out of the culture
+      "CO2tex": (-1000.0, 3.7), # Maximum CO_2 uptake according to initial publication
+      "EX___iJN678__photon_e": (-1000.0, 0.0), # Set illumination here, for now max
+      "__iJN678__PHOtex": (0.0, 100.0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
       "EX_glc__D_e": (0.0, 1000.0)            # No glucose uptake
   }
 
@@ -35,92 +38,53 @@
       auto_sol = cyano_model.optimize()
 
   # The model does not include a tryptophan permease (or any aromatic aminoacid transporter), so the tryptophan auxotroph cannot grow
-  from cobra import Reaction, Metabolite
+  # Using the data of Labarre et al., (1987), We can add aminoacids which are known to be uptaken and secreted to the model
+  import pandas as pd
+  aminoacid_data = pd.read_csv("../data/syn_model/Aminoacid_transport.csv")
 
-  trp__L_e = Metabolite('trp__L_e',
-                        name='L-tryptophan zwitterion',
-                        compartment='e',
-                        formula='C11H12N2O2',
-                        charge=0)
-  trp__L_p = Metabolite('trp__L_p',
-                        name='L-tryptophan zwitterion',
-                        compartment='p',
-                        formula='C11H12N2O2',
-                        charge=0)
+  from auxomodel import modify_model
 
-  EX_trp__L_e = Reaction('EX_trp__L_e',     # Exchange
-                    name='Exchange of L-tryptophan zwitterion',
-                    lower_bound=0.0,
-                    upper_bound=1000.0)
-  EX_trp__L_e.add_metabolites({
-      trp__L_e: -1.0
-  })
-
-  TRPtex = Reaction('TRPtex',     # Diffussion to periplasm
-                    name='L-tryptophan transport via diffussion (extracellular to periplasm)',
-                    lower_bound=-1000.0,
-                    upper_bound=1000.0)
-  TRPtex.add_metabolites({
-      trp__L_e: -1.0,
-      trp__L_p: 1.0
-  })
+  modify_model.add_aa_transport(cyano_model, aminoacid_data)
 
 
-  # I found no conclusive literature characterizing aromatic aa transport in cyanobacteria.
-  # Quintero et al., (2001) propose the NAT ATP-binding casette system as a transporter for neutral aminoacids, I will assume that it is also used for transporting tryptophan
-  TRPabcpp = Reaction('TRPabcpp', # Implemented in the same way as other aminoacid transporters
-                    name='Putative L-tryptophan transport via ABC system (periplasm)',
-                    lower_bound=0.0,
-                    upper_bound=1000.0)
-  TRPabcpp.add_metabolites({
-      cyano_model.metabolites.get_by_id('atp_c'): -1.0,
-      cyano_model.metabolites.get_by_id('h2o_c'): -1.0,
-      trp__L_p: -1.0,
-      cyano_model.metabolites.get_by_id('adp_c'): 1.0,
-      cyano_model.metabolites.get_by_id('h_c'): 1.0,
-      cyano_model.metabolites.get_by_id('pi_c'): 1.0,
-      cyano_model.metabolites.get_by_id('trp__L_c'): 1.0,
-  })
-
-  cyano_model.add_reactions([EX_trp__L_e, TRPtex, TRPabcpp])
-
-  print(cyano_model.summary())
+   #print(cyano_model.summary())
 #+end_src
 
 #+RESULTS:
 #+begin_example
-  Objective
-  =========
-  1.0 BIOMASS_Ec_SynAuto = 0.08835350884816062
-
-  Uptake
-  ------
-          Metabolite              Reaction      Flux  C-Number C-Flux
-  __iJN678__photon_e EX___iJN678__photon_e      54.1         0  0.00%
-               ca2_e              EX_ca2_e 0.0003987         0  0.00%
-               co2_e              EX_co2_e       3.7         1 99.99%
-           cobalt2_e          EX_cobalt2_e 0.0002874         0  0.00%
-               cu2_e              EX_cu2_e 0.0002658         0  0.00%
-               fe2_e              EX_fe2_e 0.0006614         0  0.00%
-               fe3_e              EX_fe3_e 0.0006022         0  0.00%
-               h2o_e              EX_h2o_e      2.42         0  0.00%
-                 h_e                EX_h_e    0.8795         0  0.00%
-                 k_e                EX_k_e   0.01495         0  0.00%
-               mg2_e              EX_mg2_e  0.002541         0  0.00%
-               mn2_e              EX_mn2_e 0.0002676         0  0.00%
-              mobd_e             EX_mobd_e 0.0002676         0  0.00%
-               na1_e              EX_na1_e 0.0003346         0  0.00%
-               no3_e              EX_no3_e    0.7964         0  0.00%
-                pi_e               EX_pi_e   0.06099         0  0.00%
-            rdmbzi_c           EX_rdmbzi_c  1.97E-05        14  0.01%
-               so4_e              EX_so4_e   0.01676         0  0.00%
-               zn2_e              EX_zn2_e 0.0002658         0  0.00%
-
-  Secretion
-  ---------
-  Metabolite     Reaction       Flux  C-Number  C-Flux
-   5mdru1p_c EX_5mdru1p_c -0.0005959         6 100.00%
-        o2_e      EX_o2_e     -5.585         0   0.00%
+  INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
+  INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
+  INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
+  INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
+  INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
+  INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
+  INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
+  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
+  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
+  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
+  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
+  INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
 #+end_example
 
 ** Create knockout models
@@ -148,7 +112,7 @@
   for strain in community:
       model = strain["model"]
       # Knock out the relevant gene
-      model.reactions.get_by_id(strain["mutation"]).knock_out() # Assumes that the reaction is catalyzed by only one gene and that that gene catalyzes no other reactions
+      model.reactions.get_by_id(strain["mutation"]).knock_out() # Assumes that the reaction is catalyzed by only one gene and that that gene catalyzes no other reactions, fine for trpF and leuB
       
       # Assign prefix to reactions, compartments, metabolites and genes
       prefix = strain["prefix"]
@@ -162,10 +126,85 @@
           m.id = f"{prefix}_{m.id}"
 #+end_src
 
+#+RESULTS:
+
 ** Configuring community model
 #+begin_src jupyter-python :exports both
   # Joining individual models in a shared community model
   community_model = cyano_trp.merge(cyano_leu)
 
+  # Community parameters
+
 
 #+end_src
+
+#+RESULTS:
+#+begin_example
+  WARNING:cobra.core.model:Ignoring reaction 'EX_h2o_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_o2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_glc__D_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_fru_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_glu__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_h2co3_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_co2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ala__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_arg__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_gly_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_gln__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_his__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_leu__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_lys__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_pro__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ser__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_no3_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_urea_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_nh4_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_k_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_so4_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_pi_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_mobd_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_fe3_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_fe2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_na1_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_mn2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_mg2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ptrc_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_spmd_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_cu2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_zn2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_cobalt2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ni2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ca2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ac_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__photon_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_cynt_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_h_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_pyr_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_fum_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_succ_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_cit_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_h2_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_co_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__precyanphy_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__phbg_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_rdmbzi_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__PHB_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__cyanphy_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_akg_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_mal__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__dna_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__dna5mtc_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_5mdru1p_c' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_glcglyc_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_sucr_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_val__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_cys__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_ile__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_met__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_asn__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_thr__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_trp__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_phe__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_tyr__L_e' since it already exists.
+  WARNING:cobra.core.model:Ignoring reaction 'EX_asp__L_e' since it already exists.
+#+end_example

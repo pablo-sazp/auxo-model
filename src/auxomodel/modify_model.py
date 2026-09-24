@@ -1,0 +1,152 @@
+import numpy as np
+import pandas as pd
+import cobra
+from cobra import Model, Reaction, Metabolite
+import logging
+
+logging.basicConfig(force=True)
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+def __retrieve_or_create_metabolite(metabolite_id: str, model: Model) -> tuple[Metabolite, bool]:
+    """
+    Checks if the provided metabolite id is present in the model, if not creates it by copying its cytosolic counterpart to the relevant compartment.
+    Returns a tuple with the metabolite and a boolean indicating whether it was created (True) or retrieved (False)
+    """
+    try:
+        metabolite = model.metabolites.get_by_id(metabolite_id)
+        return metabolite, False
+    except KeyError:
+        # metabolite_id does not exist, try to copy it from the cytosolic species
+        logger.info(f"Model is missing metabolite {metabolite_id}, copying {metabolite_id[:-1]}c")
+        compartment = metabolite_id[-1:]
+        try:
+            metabolite_c = model.metabolites.get_by_id(f"{metabolite_id[:-1]}c")
+        except KeyError:        # metabolite_c does not exist
+            raise KeyError(f"A cytosolic species of {metabolite_id} could not be found. Ensure that {metabolite_id[:-1]}_c exists")
+        
+        # Metabolite does not exist in the target compartment but a cytosolic species exists for copying metadata
+        metabolite = Metabolite(
+            id=metabolite_id,
+            formula=metabolite_c.formula,
+            name=metabolite_c.name,
+            charge=metabolite_c.charge,
+            compartment=compartment
+        )
+        model.add_metabolites([metabolite])
+        
+        return metabolite, True
+
+def get_transport_reactions(periplasm_metabolite_id: str, model: Model) -> list[Reaction]:
+    """
+    Finds transport reactions (periplasm to cytosol) associated to a periplasm metabolite by checking the compartments of its associated reactions
+    """
+    metabolite_p = model.metabolites.get_by_id(periplasm_metabolite_id)
+    metabolite_c = model.metabolites.get_by_id(periplasm_metabolite_id[:-1] + 'c')
+
+    transport_reactions = []
+    for rxn in metabolite_p.reactions:
+        compartments = rxn.compartments
+        if 'p' in compartments and 'c' in compartments:
+            if metabolite_c in rxn.metabolites:
+                # Transport reactions have both the periplasmic and cytosolic species of the same metabolite
+                transport_reactions.append(rxn)
+    return transport_reactions
+
+
+from pathlib import Path
+
+def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame):
+    """
+    Modifies aminoacid transport on the iJN678 model based on the data from Labarre et al. (1987) and Quintanas et al. (2011)
+
+    Assumptions:
+    """    
+    local_aa_data = aminoacid_data.copy()
+    local_aa_data['assigned_uptake'] = ((local_aa_data['Uptake in WT (Labarre1987)']>0) &
+                                         (local_aa_data[['Nat', 'Bgt', 'Gtls', 'Gtr']].eq('+').any(axis=1)))
+    local_aa_data['bidirectional_flux'] = ((local_aa_data['Uptake in WT (Labarre1987)']>0) & local_aa_data['Excretion'].eq('+'))
+    local_aa_data['exchanged'] = (local_aa_data['Uptake in WT (Labarre1987)']>0 | local_aa_data['Excretion'].eq('+') )
+
+    # Iterate over aminoacids to change their associated transport reactions
+    for row in local_aa_data.itertuples():
+        # 1. Create an extracellular and periplasmic metabolite for all aminoacids + Retrieve the cytoplasmic species
+        match row.Aminoacid:
+            case 'gly':
+                met_extracellular, created_e_met = __retrieve_or_create_metabolite(f"{row.Aminoacid}_e", model)
+                met_periplasm, _ = __retrieve_or_create_metabolite(f"{row.Aminoacid}_p", model)
+                met_cytoplasm = model.metabolites.get_by_id(row.Aminoacid + '_c')
+            case 'glu':
+                # Glutamate already has its own transporters in the model, It will be handled individually
+                # Allow the permeases to work bidirectionally
+                model.reactions.get_by_id('GLUt2rpp').bounds = (-1000.0, 1000.0)
+                model.reactions.get_by_id('GLUt4pp').bounds = (-1000.0, 1000.0)
+
+                logger.info(f"Updated directionality of glutamate Na+ and H+ symports")
+                continue
+            case _:
+                met_extracellular, created_e_met = __retrieve_or_create_metabolite(f"{row.Aminoacid}__L_e", model)
+                met_periplasm, _ = __retrieve_or_create_metabolite(f"{row.Aminoacid}__L_p", model)
+                met_cytoplasm = model.metabolites.get_by_id(row.Aminoacid + '__L_c')
+                
+        # 2. Remove existing transport reactions for all aminoacids (between periplasm and cytoplasm)
+        transport_reactions = get_transport_reactions(met_periplasm.id, model)
+        for rxn in transport_reactions:
+            rxn.remove_from_model()
+            logger.info(f"Removed previous {row.Aminoacid} transport reaction: {rxn.id}")
+
+        # 3. Add an exchange reaction and periplasm diffussion if needed (extracellular metabolite did not exist previously in the model)
+        if created_e_met:
+            exchange_reaction = Reaction(id=f"EX_{met_extracellular.id}",
+                                         name=f"Exchange of {met_extracellular.name}",
+                                         lower_bound=0.0,
+                                         upper_bound=1000.0)
+            exchange_reaction.add_metabolites({
+                met_extracellular: -1.0
+            })
+            periplasm_diffussion_reaction = Reaction(id=f"{row.Aminoacid.upper()}tex",
+                                                     name=f"{met_periplasm.name} transport via diffussion (extracellular to periplasm)",
+                                                     lower_bound=-1000.0,
+                                                     upper_bound=1000.0)
+            periplasm_diffussion_reaction.add_metabolites({
+                met_extracellular: -1.0,
+                met_periplasm: 1.0
+            })
+            # Add to model
+            model.add_reactions([exchange_reaction, periplasm_diffussion_reaction])
+            logger.info(f"Exchange reactions for {row.Aminoacid} added ({exchange_reaction.id, periplasm_diffussion_reaction.id})")
+
+        # 4. Add an ATP binding casette transporter to aminoacids with evidence for it
+        if row.Nat=='+' or row.Bgt=='+':
+            abcpp = Reaction(id=f"{row.Aminoacid.upper()}abcpp",
+                             name=f"{met_cytoplasm.name} transport via ABC system (Nat or Bgt)",
+                             lower_bound=0.0,
+                             upper_bound=1000.0)
+            abcpp.add_metabolites({
+                model.metabolites.get_by_id('atp_c'): -1.0,
+                model.metabolites.get_by_id('h2o_c'): -1.0,
+                met_periplasm: -1.0,
+                model.metabolites.get_by_id('adp_c'): 1.0,
+                model.metabolites.get_by_id('h_c'): 1.0,
+                model.metabolites.get_by_id('pi_c'): 1.0,
+                met_cytoplasm: 1.0
+            })
+            model.add_reactions([abcpp])
+            logger.info(f"Added ABC transporter for {row.Aminoacid} ({abcpp.id})")
+    
+        # 5. Add a bidirectional permease to aminoacids whith evidence for both uptake and secretion
+        if row.bidirectional_flux:
+            # Assuming a bidirectional proton symporter
+            permease = Reaction(id=f"{row.Aminoacid.upper()}perm",
+                                name=f"Hypothetical {met_cytoplasm.name} bidirectional transporter",
+                                lower_bound=-1000.0,
+                                upper_bound=1000.0)
+            permease.add_metabolites({
+                model.metabolites.get_by_id('h_p'): -1.0,
+                met_periplasm: -1.0,
+                model.metabolites.get_by_id('h_c'): 1.0,
+                met_cytoplasm: 1.0
+            })
+            model.add_reactions([permease])
+            logger.info(f"Added hypothetical proton symport for {row.Aminoacid} ({permease.id})")
+
