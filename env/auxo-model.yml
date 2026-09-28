@@ -7,9 +7,10 @@ dependencies:
   - python=3.12
   - pip
   - cobra>=0.32
+  - pycomo
   - pandas
   - seaborn
   - numpy
   - ipykernel
   - pip:
-    - -e .
+    - -e ../.
