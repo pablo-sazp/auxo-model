@@ -1,5 +1,6 @@
 #+Title: Building a cyanobacteria-cyanobacteria auxotrophy community model
 #+PROPERTY: header-args:jupyter-python :kernel auxo-model :session ../jupyter-remote.json
+#+Startup: show2levels
 
 * Preparing models
 #+begin_src jupyter-python :exports both
@@ -48,7 +49,8 @@
 
   aminoacid_data = pd.read_csv("../data/syn_model/Aminoacid_transport.csv")
 
-  modify_model.add_aa_transport(cyano_model, aminoacid_data)
+  #modify_model.add_aa_transport(cyano_model, aminoacid_data)
+  modify_model.add_aa_transport(cyano_model, aminoacid_data, constrain_uptake=True)
 
 
 
@@ -147,10 +149,10 @@
       model.reactions.get_by_id(strain["mutation"]).knock_out() # Assumes that the reaction is catalyzed by only one gene and that that gene catalyzes no other reactions, fine for trpF and leuB
 
       model.repair()
-      model.name = f"{strain['prefix']}_iJN678"
-      write_sbml_model(model, f"../models/iJN678/{model.name}")
+      model.name = f"iJN678_{strain['prefix']}"
+      #write_sbml_model(model, f"../models/iJN678/{model.name}")
 
-  write_sbml_model(cyano_model, '../models/iJN678/WT_aaT_iJN678')
+  #write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT')
 #+end_src
 
 #+RESULTS:
@@ -219,25 +221,25 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  2026-09-28 17:11:20,044 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1122940.02eeb8ad:No community model generated yet. Generating now:
-  2026-09-28 17:11:20,165 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1122940.02eeb8ad:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-09-28 17:11:20,166 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1122940.02eeb8ad:Note: no products in the objective function, adding biomass to it.
-  2026-09-28 17:11:24,045 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1122940.02eeb8ad:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-09-28 17:11:24,046 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1122940.02eeb8ad:Note: no products in the objective function, adding biomass to it.
-  2026-09-28 17:11:51,656 - PyCoMo - WARNING - No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
-  WARNING:pycomo.1122940.02eeb8ad:No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
-  2026-09-28 17:11:52,124 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1122940.02eeb8ad:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-09-28 17:11:52,125 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1122940.02eeb8ad:Generated community model.
+  2026-09-29 11:41:19,608 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1129667.9160288b:No community model generated yet. Generating now:
+  2026-09-29 11:41:19,728 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1129667.9160288b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-09-29 11:41:19,729 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1129667.9160288b:Note: no products in the objective function, adding biomass to it.
+  2026-09-29 11:41:23,825 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1129667.9160288b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-09-29 11:41:23,826 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1129667.9160288b:Note: no products in the objective function, adding biomass to it.
+  2026-09-29 11:41:33,940 - PyCoMo - WARNING - No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
+  WARNING:pycomo.1129667.9160288b:No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
+  2026-09-29 11:41:34,416 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1129667.9160288b:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-09-29 11:41:34,417 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1129667.9160288b:Generated community model.
   Objective
   =========
-  1.0 community_biomass = 0.08835438002558939
+  1.0 community_biomass = 0.08835350884816498
 
   Uptake
   ------
@@ -253,7 +255,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
                  k_medium                EX_k_medium   0.01495         0  0.00%
                mg2_medium              EX_mg2_medium  0.002541         0  0.00%
                mn2_medium              EX_mn2_medium 0.0002676         0  0.00%
-              mobd_medium             EX_mobd_medium 0.0002677         0  0.00%
+              mobd_medium             EX_mobd_medium 0.0002676         0  0.00%
                na1_medium              EX_na1_medium 0.0003346         0  0.00%
                nh4_medium              EX_nh4_medium    0.7964         0  0.00%
                 pi_medium               EX_pi_medium   0.06099         0  0.00%
@@ -271,6 +273,8 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -5.959E-05         6 10.00%
   dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.0005363         6 90.00%
 #+end_example
+
+* Community model analysis
 
 ** Plot composition-biomass
 #+begin_src jupyter-python :exports both :eval query
@@ -312,5 +316,5 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+RESULTS:
 :RESULTS:
 : <Axes: xlabel='ratio', ylabel='growth'>
-[[file:./.ob-jupyter/e344f16b136d222994055e05047bd9a4888c1691.png]]
+[[file:./.ob-jupyter/e315d5caae08f9642bf8f4067e6f20b67d928dfe.png]]
 :END:
