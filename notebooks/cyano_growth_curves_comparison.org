@@ -3,6 +3,8 @@
 
 * Data wrangling
 
+** Parsing function
+
 #+begin_src R :session :results output :exports code
   library(openxlsx)
   library(janitor)
@@ -10,13 +12,14 @@
 
   setwd("notebooks/")
 
-  parse_growth_excel <- function(path) {
+  parse_growth_excel <- function(path, co_culture = FALSE) {
+    # If co_culture is true, assumes the data contains a table with OD,  BFP (LeuB) and YFP (trpF)
     input_data <- read.xlsx(path, fillMergedCells = TRUE)
 
     ## Break the excel sheet into multiple dataframes
     df_list <- input_data %>%
       mutate(
-        is_new_table = ifelse(!is.na(`X1`), 1, 0),
+        is_new_table = ifelse(!is.na(.[[1]]), 1, 0),
         table_id = cumsum(is_new_table)
       ) %>%
       split(.$table_id)
@@ -35,9 +38,31 @@
       ))
     }) # Returns lists of (df, metadata)
 
+    if(co_culture){
+      all_data <- (map(results, ~ .x[[1]] %>% pivot_longer(
+                                                cols=-`Day`,
+                                                names_to="experiment",
+                                                values_to=case_when(
+                                                  str_detect(.x[[2]], "OD\\_730") ~ "OD",
+                                                  str_detect(.x[[2]], "BFP") ~ "BFP",
+                                                  str_detect(.x[[2]], "YFP") ~ "YFP"
+                                                ),
+                                                values_drop_na = TRUE
+                                              ))) %>%
+        reduce(~ full_join(.x, .y, by = c("Day", "experiment"), relationship = "one-to-one")) %>%
+        rename(time = Day) %>%
+        mutate(
+          time = as.numeric(time),
+          OD = as.numeric(OD),
+          BFP = as.numeric(BFP),
+          YFP = as.numeric(YFP)
+        )
+
+    }
+    else{
     ## Merge them all
     all_data <- (map(results, ~ .x[[1]]) %>%
-      reduce(~ full_join(.x, .y, by = "Time [Day]"))) %>%
+      reduce(~ full_join(.x, .y, by = "Time [Day]", relationship = "one-to-one"))) %>%
       pivot_longer(
         cols = -`Time [Day]`,
         names_to = "experiment",
@@ -45,79 +70,138 @@
         values_drop_na = TRUE
       ) %>%
       rename(time = `Time [Day]`) %>%
-      mutate(time = as.numeric(time),
-             OD = as.numeric(OD))
+      mutate(
+        time = as.numeric(time),
+        OD = as.numeric(OD)
+      )
+    }
     return(all_data)
   }
 #+end_src
 
 #+RESULTS:
-#+begin_example
+: Error in setwd("notebooks/") : cannot change working directory
 
-Attaching package: ‘janitor’
 
-The following objects are masked from ‘package:stats’:
-
-    chisq.test, fisher.test
-── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
-✔ dplyr     1.2.1     ✔ readr     2.1.5
-✔ forcats   1.0.1     ✔ stringr   1.6.0
-✔ ggplot2   4.0.3     ✔ tibble    3.3.1
-✔ lubridate 1.9.5     ✔ tidyr     1.3.2
-✔ purrr     1.2.2     
-── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
-✖ dplyr::filter() masks stats::filter()
-✖ dplyr::lag()    masks stats::lag()
-ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
-#+end_example
-
+** Data Loading
 #+begin_src R :session :results output :exports both
-  co_culture_data <- parse_growth_excel("../data/auxotroph_growth_characterization/20260309_All_auxotrophs_v1_Alva/Processed_data_OD730_auxotrophs.xlsx") %>%
-    mutate(mutation = stringr::str_replace(experiment, "(.leu[A-Z]|.trp[A-Z])(-YFP)?.*?\\(([+-])\\).*", "\\1\\2"),
-           pathway = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\1"),
-           supplemented = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\2"),
-           experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
-           set = paste0(mutation, supplemented),
-           media = paste0(pathway, supplemented))
+  auxo_data <- parse_growth_excel("../data/auxotroph_growth_characterization/20260309_All_auxotrophs_v1_Alva/Processed_data_OD730_auxotrophs.xlsx") %>%
+    mutate(
+      mutation = stringr::str_replace(experiment, "(.leu[A-Z]|.trp[A-Z])(-YFP)?.*?\\(([+-])\\).*", "\\1\\2"),
+      pathway = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\1"),
+      supplemented = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\2"),
+      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
+      set = paste0(mutation, supplemented),
+      media = paste0(pathway, supplemented)
+    )
 
   wt_data <- parse_growth_excel("../data/auxotroph_growth_characterization/20260629_Supplemented_WT_comparison/Processed_OD730.xlsx") %>%
-    mutate(mutation = case_when(
-             stringr::str_detect(experiment, "LB") ~ "∆leuB",
-             stringr::str_detect(experiment, "TF") ~ "∆leuB",
-             stringr::str_detect(experiment, "WT") ~ "WT"
-           ),
-           pathway = case_when(
-             stringr::str_detect(experiment, "LB") ~ "leu",
-             stringr::str_detect(experiment, "TF") ~ "trp",
-             stringr::str_detect(experiment, "WT") ~ "WT"
-           ),
-           supplemented = str_extract(experiment, "[+-]"), # Pathway indicates the aminoacid supplemented, supplemented only shows if anything was added
-           experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
-           set = paste0(mutation, supplemented),
-           media = paste0(pathway, supplemented))
-                                
+    mutate(
+      mutation = case_when(
+        stringr::str_detect(experiment, "LB") ~ "∆leuB",
+        stringr::str_detect(experiment, "TF") ~ "∆leuB",
+        stringr::str_detect(experiment, "WT") ~ "WT"
+      ),
+      pathway = case_when(
+        stringr::str_detect(experiment, "LB") ~ "leu",
+        stringr::str_detect(experiment, "TF") ~ "trp",
+        stringr::str_detect(experiment, "WT") ~ "WT"
+      ),
+      supplemented = str_extract(experiment, "[+-]"), # Pathway indicates the aminoacid supplemented, supplemented only shows if anything was added
+      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
+      set = paste0(mutation, supplemented),
+      media = paste0(pathway, supplemented)
+    )
 
-  all_data <- rbind(co_culture_data, wt_data) %>%
+  all_auxo_data <- rbind(auxo_data, wt_data) %>%
     ## Detect dilutions and mark them
     group_by(experiment2, time) %>%
     mutate(backdilution = ifelse(median(OD) == 0.1 & median(time) != 0,
-                                 "dilution",
-                                 "growth")) %>%
+      "dilution",
+      "growth"
+    )) %>%
     group_by(experiment2) %>% # Mark the whole experiment as diluted if there is any backdilution in it
     mutate(backdilution = any(backdilution == "dilution")) %>%
     ## Removing early time points-definitely not at steady state
     filter(time > 0)
-#+end_src
+
+
+
+  co_culture_data_alva <- parse_growth_excel("../data/co-culture_growth_ratios/Processed_data_CC_ratios_v1_Alva.xlsx",
+    co_culture = TRUE
+  ) %>%
+    mutate(
+      experiment = str_replace(experiment, "(.*)(\\.[0-9])?$", "\\1_Alva\\2"),
+      mutation = case_when(
+        stringr::str_detect(experiment, "LB") ~ "∆leuB",
+        stringr::str_detect(experiment, "TF") ~ "∆leuB",
+        stringr::str_detect(experiment, "WT") ~ "WT",
+        stringr::str_detect(experiment, "\\:") ~ "Co-culture"
+      ),
+      pathway = case_when(
+        stringr::str_detect(experiment, "LB") ~ "leu",
+        stringr::str_detect(experiment, "TF") ~ "trp",
+        stringr::str_detect(experiment, "WT") ~ "WT",
+        stringr::str_detect(experiment, "\\:") ~ "Co-culture"
+      ),
+      supplemented = ifelse(pathway %in% c("Co-culture", "WT"),"-", str_extract(experiment, "[+-]")),
+      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
+      set = paste0(mutation, supplemented),
+      media = paste0(pathway, supplemented),
+      backdilution = TRUE
+    )
+  co_culture_data_katerina <- parse_growth_excel("../data/co-culture_growth_ratios/Processed_data_CC_ratios_v2_Katerina_ONGOING.xlsx",
+    co_culture = TRUE
+  ) %>%
+    mutate(
+      experiment = str_replace(experiment, "(.*)(\\.[0-9])?$", "\\1_Katerina\\2"),
+      mutation = case_when(
+        stringr::str_detect(experiment, "LB") ~ "∆leuB",
+        stringr::str_detect(experiment, "TF") ~ "∆leuB",
+        stringr::str_detect(experiment, "WT") ~ "WT",
+        stringr::str_detect(experiment, "\\:") ~ "Co-culture"
+      ),
+      pathway = case_when(
+        stringr::str_detect(experiment, "LB") ~ "leu",
+        stringr::str_detect(experiment, "TF") ~ "trp",
+        stringr::str_detect(experiment, "WT") ~ "WT",
+        stringr::str_detect(experiment, "\\:") ~ "Co-culture"
+      ),
+      supplemented = ifelse(pathway %in% c("Co-culture", "WT"),"-", str_extract(experiment, "[+-]")),
+      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
+      set = paste0(mutation, supplemented),
+      media = paste0(pathway, supplemented),
+      backdilution = TRUE
+    )
+
+  co_culture_data <- rbind(co_culture_data_alva, co_culture_data_katerina) %>%
+    #filter(time > 1) %>% # Composition is stable at ~ day 2
+    mutate(species_ratio = str_extract(experiment, ".*?([0-9]+\\:[0-9]+).*?"))
+
+
+  #+end_src
 
 #+RESULTS:
-: Warning messages:
-: 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-: 2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-: 3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-: + Warning message:
-: Row 2 does not provide unique names. Consider running clean_names() after row_to_names().
+#+begin_example
+Warning messages:
+1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
++ Warning message:
+Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
++ + + Warning messages:
+1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
++ Warning messages:
+1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names().
+#+end_example
+
+** Plotting growth curves for auxo data
 #+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
-  all_data_summarized <- all_data %>%
+  all_auxo_data_summarized <- all_auxo_data %>%
     group_by(experiment2, time) %>%
     summarize(
       OD_mean = mean(OD),
@@ -133,7 +217,7 @@ The following objects are masked from ‘package:stats’:
     #filter(time <= 4) %>%
     ungroup()
 
-  growth <- all_data_summarized %>%
+  growth <- all_auxo_data_summarized %>%
     ggplot(aes(x = time, y = OD_mean, color = pathway, shape = mutation)) +
     geom_errorbar(aes(ymin = OD_mean - OD_sd, ymax = OD_mean + OD_sd),
       width = .1,
@@ -152,6 +236,7 @@ The following objects are masked from ‘package:stats’:
     labs(x="Time (days)", y="log10 average OD")
 
   print(growth)
+  ##ggsave(filename="../results/figures/auxo_growth_curves.svg", growth)
 #+end_src
 
 #+RESULTS:
@@ -161,7 +246,7 @@ The following objects are masked from ‘package:stats’:
   ## Get µ for all experiments
   library(ggpubr)
 
-  mu_data <- all_data %>%
+  mu_data <- all_auxo_data %>%
     filter((time <= 4 & !backdilution) | backdilution) %>% # Remove data points after 4 days of growth if there is no backdilution in the experiment
     arrange(time) %>%
     group_by(experiment) %>%
@@ -220,7 +305,162 @@ The following objects are masked from ‘package:stats’:
     scale_fill_brewer(type="qual", palette="Set2")+
     labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
 
-  ggsave("../results/figures/growth_plot.svg", growth_plot, width = 210, height =120, units = "mm")
+  #ggsave("../results/figures/growth_plot.svg", growth_plot, width = 210, height =120, units = "mm")
 #+end_src
 
 #+RESULTS:
+
+** Plotting growth curves for co-culture data
+
+#+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
+  co_culture_data_summarized <- co_culture_data %>%
+    group_by(experiment2, time) %>%
+    summarize(
+      OD_mean = mean(OD),
+      OD_sd = sd(OD),
+      media = first(media),
+      mutation = first(mutation),
+      set = first(set),
+      # experiment = first(experiment),
+      pathway = first(pathway),
+      backdilution = first(backdilution),
+      supplemented = first(supplemented),
+      species_ratio = first(species_ratio)
+    ) %>%
+    #filter(time <= 4) %>%
+    ungroup()
+
+  growth <- co_culture_data_summarized %>%
+    ggplot(aes(x = time, y = OD_mean, color = pathway, shape = mutation, group = experiment2)) +
+    geom_errorbar(aes(ymin = OD_mean - OD_sd, ymax = OD_mean + OD_sd),
+      width = .1,
+      color = "darkgrey"
+    ) +
+    geom_point(size = 8, alpha = 0.9) +
+    geom_line(aes(linetype = supplemented)) +
+    scale_linetype_manual(values = c("+" = "solid", "-" = "longdash", "NA" = "solid")) +
+    geom_vline(xintercept = 3, linetype = "dashed", color = "gray") +
+    scale_y_log10() +
+    scale_x_continuous(breaks=seq(1,13,2))+
+    facet_grid(species_ratio ~ pathway, scales = "free") +
+    # scale_color_brewer(type = "div")+
+    theme_bw(base_size = 30)+
+    theme(panel.grid = element_blank())+
+    labs(x="Time (days)", y="log10 average OD")
+
+  print(growth)
+  #ggsave(filename="../results/figures/coculture_growth_curves.svg", growth)
+#+end_src
+
+#+RESULTS:
+[[file:.ob-jupyter/0.png]]
+
+#+begin_src R :session :results output :exports both
+  ## Get µ for all experiments
+  library(ggpubr)
+
+  mu_data <- co_culture_data %>%
+    group_by(experiment) %>%
+    arrange(time, .by_group=TRUE) %>%
+    mutate(
+      OD = log10(OD),
+      ##model = slide(., ~lm(OD ~ time, data=.x)), .before = 1, .after = 0, .complete=FALSE
+      slope = (OD-lag(OD))/(time - lag(time)),
+      time_used = paste("Days:",floor(lag(time)),"-",time)) %>%
+    ungroup() %>%
+    filter(time %% 1 == 0) ## Remove decimal dates (OD after dilution) due to negative growth rates 
+
+   mu_averaged <- mu_data %>%
+     summarize(.by=c(experiment2, time),
+        slope_mean = mean(slope, na.rm=TRUE),
+        slope_sd = sd(slope, na.rm=TRUE),
+        media = first(media),
+        mutation = first(mutation),
+        set = first(set),
+        # experiment = first(experiment),
+        pathway = first(pathway),
+        backdilution = first(backdilution),
+        supplemented = first(supplemented),
+        time_used = first(time_used)
+      ) %>%
+     ungroup() %>%
+     ## Adjust the units to h^-1
+     mutate(slope_mean = slope_mean/24,
+            slope_sd = slope_sd/24)
+
+  ## Rank experiments by growht rate
+  growth_plot <- mu_averaged %>%
+    filter(time > 2) %>% # First two time points are not steady state
+    group_by(experiment2) %>%
+       ## Get max growth rate for each experiment
+    filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
+    ungroup() %>%
+    mutate(experiment2 = fct_reorder(experiment2, slope_mean),
+           pathway = fct_relevel(pathway, c("WT")),
+           supplemented = fct_relevel(supplemented, c("+"))) %>%
+    ggplot(aes(x = slope_mean, y = experiment2, fill = supplemented))+
+    geom_col(color="black")+
+    geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
+                  width = .35)+
+    geom_text(aes(label = time_used, x=-0.0051))+
+    scale_x_continuous(limits=c(-0.0051, 0.12),
+                       breaks=seq(0,0.12,0.01))+
+    ## Indicate the period of the data
+    facet_wrap(~pathway, scales="free_y", space="free_y")+
+    # Add data points at the same time point than the highest µ average
+    geom_point(data =
+                 ~ .x %>% 
+                   select(experiment2, time) %>% 
+                   inner_join(mu_data, by = c("experiment2", "time")) %>%
+                   mutate(pathway = fct_relevel(pathway, c("WT")), # This is for facet order
+                          slope = slope / 24),
+               aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
+               position=position_jitter(height=0.25, width=0))+
+    theme_pubr(base_size=7)+
+    scale_fill_brewer(type="qual", palette="Set2")+
+    labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+
+  growth_plot
+  ##ggsave("../results/figures/co_culture_growth_plot.svg", growth_plot, width = 210, height =120, units = "mm")
+#+end_src
+
+#+RESULTS:
+
+#+begin_src R :session :results output :exports both
+  # Heatmap of growth_rates
+  mu_averaged %>%
+    filter(!is.na(slope_mean)) %>%
+    mutate(experimental_set = ifelse(str_detect(experiment2, "_Alva"), "Data_Alva", "Data_Katerina"),
+           experiment2 = str_replace(experiment2, "(.*?)(_Katerina|_Alva)", "\\1")) %>%
+    mutate(
+      time_used = fct_reorder(time_used, time),
+      experiment2 = fct_reorder(experiment2, slope_mean),
+      pathway = fct_relevel(pathway, c("WT")),
+      supplemented = fct_relevel(supplemented, c("+"))
+    ) %>%
+    ggplot(aes(x = time_used, y = experiment2, fill = slope_mean)) +
+    geom_tile(color="white") +
+    ## geom_text(aes(label = time_used, x = -0.0051)) +
+    ## scale_x_continuous(
+    ##   limits = c(-0.0051, 0.12),
+    ##   breaks = seq(0, 0.12, 0.01)
+    ## ) +
+    ## Indicate the period of the data
+    facet_grid(pathway~experimental_set, scales = "free", space = "free") +
+    # Add data points at the same time point than the highest µ average
+    ## geom_point(
+    ##   data =
+    ##     ~ .x %>%
+    ##       select(experiment2, time) %>%
+    ##       inner_join(mu_data, by = c("experiment2", "time")) %>%
+    ##       mutate(
+    ##         pathway = fct_relevel(pathway, c("WT")), # This is for facet order
+    ##         slope = slope / 24
+    ##       ),
+    ##   aes(x = slope), shape = 21, alpha = 0.7, fill = "gray",
+    ##   position = position_jitter(height = 0.25, width = 0)
+    ## )
+    theme_pubr(base_size = 30) +
+    scale_fill_viridis_c() +
+    labs(x = "Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+#+end_src
