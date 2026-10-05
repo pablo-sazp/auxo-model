@@ -1,6 +1,7 @@
 # Data is not version-controlled
 data/*
 models/*
+results/*
 
 # Temporary files
 */no
