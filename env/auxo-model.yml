@@ -15,5 +15,8 @@ dependencies:
   - openjdk # Remove if EFMtool is not used
   - pip:
     - -e ../.
+    - ../models/yeast-GEM/code/python
     - efmtool
     - hopsy
+variables:
+  YEAST_GEM_PATH: "./models/yeast-GEM/"
