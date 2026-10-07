@@ -53,3 +53,50 @@ def get_exchanges(model: CobraModel, filter_fluxes=False):
 
     if(filter_fluxes):
         print(f"\nAn additional {filtered} low flux reactions (flux <0.01)")
+
+
+from pycomo.pycomo_models import CommunityModel
+import re
+
+def get_community_exchanges(model: CommunityModel, fva_results: pd.DataFrame | None = None) -> pd.DataFrame:
+    """
+    Check exchange reactions between a two-member community
+    Model should be a PyCoMo community model
+    """
+
+    transfer_reactions = []
+    if fva_results is None:   
+        for rxn in model.transfer_reactions:
+            transfer_reactions.append({
+                "species": rxn.id[:4],
+                "reaction_id": rxn.id,
+                #"name": rxn.name,
+                "flux": rxn.flux,
+            })
+    else:
+        # TODO
+        raise ChildProcessError("This part of the script is unfinished")
+        for rxn in model.transfer_reactions:
+            transfer_reactions.append({
+                "species": rxn.id[:4],
+                "reaction_id": rxn.id,
+                #"name": rxn.name,
+                "flux": f"{rxn.flux}. FVA[{fvamin}, {fvamax}]",
+            })
+
+    reaction_pattern = r'([a-z]+)_(TF_.*?)_\1_e'
+
+    transfer_df = pd.DataFrame(transfer_reactions)
+    transfer_df['name'] = transfer_df['reaction_id'].str.extract(reaction_pattern)[1]
+
+    transfer_pivot = transfer_df.pivot_table(index='name', columns='species', values='flux')
+    transfer_pivot['combined'] = transfer_pivot.iloc[:,0] + transfer_pivot.iloc[:,1]
+
+    # Filter out zero fluxes
+    solver_tolerance = model.model.tolerance
+    transfer_pivot = transfer_pivot[(abs(transfer_pivot.iloc[:, 0]) > solver_tolerance) &
+                                    (abs(transfer_pivot.iloc[:, 1]) > solver_tolerance)]
+    
+    transfer_pivot.sort_values('combined', inplace=True)
+            
+    return transfer_pivot

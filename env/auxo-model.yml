@@ -7,9 +7,16 @@ dependencies:
   - python=3.12
   - pip
   - cobra>=0.32
+  - pycomo
   - pandas
   - seaborn
   - numpy
   - ipykernel
+  - openjdk # Remove if EFMtool is not used
   - pip:
-    - -e .
+    - -e ../.
+    - ../models/yeast-GEM/code/python
+    - efmtool
+    - hopsy
+variables:
+  YEAST_GEM_PATH: "../models/yeast-GEM/"

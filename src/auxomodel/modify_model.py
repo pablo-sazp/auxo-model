@@ -55,18 +55,22 @@ def get_transport_reactions(periplasm_metabolite_id: str, model: Model) -> list[
 
 
 from pathlib import Path
+import math
 
-def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame):
+def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptake: bool = False):
     """
     Modifies aminoacid transport on the iJN678 model based on the data from Labarre et al. (1987) and Quintanas et al. (2011)
-
+    If constrain_uptake is set to True, upper bound of aminoacid uptake will be set according to the data of Labarre et al. (1987)
+    
     Assumptions:
+    - There is an uncharacterized bidirectional hydrogen symporter for aminoacids with both capacity for uptake and secretion.
+    - Already assigned aminoacid transporters are correct and they exist parallel to the bidirectional transporter 
     """    
     local_aa_data = aminoacid_data.copy()
-    local_aa_data['assigned_uptake'] = ((local_aa_data['Uptake in WT (Labarre1987)']>0) &
+    local_aa_data['assigned_uptake'] = ((local_aa_data['Uptake']>0) &
                                          (local_aa_data[['Nat', 'Bgt', 'Gtls', 'Gtr']].eq('+').any(axis=1)))
-    local_aa_data['bidirectional_flux'] = ((local_aa_data['Uptake in WT (Labarre1987)']>0) & local_aa_data['Excretion'].eq('+'))
-    local_aa_data['exchanged'] = (local_aa_data['Uptake in WT (Labarre1987)']>0 | local_aa_data['Excretion'].eq('+') )
+    local_aa_data['bidirectional_flux'] = ((local_aa_data['Uptake']>0) & local_aa_data['Excretion'].eq('+'))
+    local_aa_data['exchanged'] = (local_aa_data['Uptake']>0 | local_aa_data['Excretion'].eq('+') )
 
     # Iterate over aminoacids to change their associated transport reactions
     for row in local_aa_data.itertuples():
@@ -81,10 +85,20 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame):
                 # Allow the permeases to work bidirectionally
                 model.reactions.get_by_id('GLUt2rpp').bounds = (-1000.0, 1000.0)
                 model.reactions.get_by_id('GLUt4pp').bounds = (-1000.0, 1000.0)
-
                 logger.info(f"Updated directionality of glutamate Na+ and H+ symports")
+
+                # Constrain glutamate uptake if needed
+                if constrain_uptake:
+                    max_uptake = row.Uptake
+                    # Unit conversion
+                    max_uptake *= 1e-6 * 60 # nnmol/min to mmol/h
+                    max_uptake *= 3.2 * 1e2 # Divided by the dry weight of 1e10 cells, using a DW of 32 mg/1e10 cells as indicated in the original publication
+                    periplasm_diffussion_reaction = model.reactions.get_by_id(f"GLUtex")
+                                    
+                    periplasm_diffussion_reaction.upper_bound = max_uptake
+                # Skip all other steps
                 continue
-            case _:
+            case _:             # For every other aminoacid
                 met_extracellular, created_e_met = __retrieve_or_create_metabolite(f"{row.Aminoacid}__L_e", model)
                 met_periplasm, _ = __retrieve_or_create_metabolite(f"{row.Aminoacid}__L_p", model)
                 met_cytoplasm = model.metabolites.get_by_id(row.Aminoacid + '__L_c')
@@ -149,4 +163,23 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame):
             })
             model.add_reactions([permease])
             logger.info(f"Added hypothetical proton symport for {row.Aminoacid} ({permease.id})")
+
+        #6. If aminoacid uptake needs to be bounded, use the data of Labarre et al.,
+        if constrain_uptake:
+            max_uptake = row.Uptake
+            if math.isnan(max_uptake): # If no data is present, skip
+                continue
+            
+            # Unit conversion
+            max_uptake *= 1e-6 * 60 # nnmol/min to mmol/h
+            max_uptake *= 3.2 * 1e2 # Divided by the dry weight of 1e10 cells, using a DW of 32 mg/1e10 cells as indicated in the original publication
+            
+            # Constraining is done at the level of periplasm diffussion so that it propagates to the community model
+            # The periplasm_diffussion_reaction has been assigned already when it is newly created
+            if not created_e_met:
+                periplasm_diffussion_reaction = model.reactions.get_by_id(f"{row.Aminoacid.upper()}tex")
+
+            periplasm_diffussion_reaction.upper_bound = max_uptake
+            
+            
 

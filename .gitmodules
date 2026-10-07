@@ -1,0 +1,3 @@
+[submodule "models/yeast-GEM"]
+	path = models/yeast-GEM
+	url = https://github.com/SysBioChalmers/yeast-GEM.git

@@ -1,5 +1,6 @@
 #+Title: Building a cyanobacteria-cyanobacteria auxotrophy community model
-#+PROPERTY: header-args:jupyter-python :kernel auxo-model :session py
+#+PROPERTY: header-args:jupyter-python :kernel auxo-model :session ../jupyter-remote.json
+#+Startup: show2levels
 
 * Preparing models
 #+begin_src jupyter-python :exports both
@@ -10,7 +11,7 @@
   from cobra.io import read_sbml_model
 
   #yeast_model = read_yeast_model()
-  cyano_model = read_sbml_model('../models/iJN678.biggr.sbml')
+  cyano_model = read_sbml_model('../models/iJN678/iJN678.biggr.sbml')
 #+end_src
 
 
@@ -25,26 +26,36 @@
 
   autotrophy_conditions =  {
       # As models are going to be joined together, boundaries should be on the periplasm to extracellular reaction
-      "EX_co2_e": (-1000.0, 1000.0), # Unlimited CO2 into and out of the culture
-      "CO2tex": (-1000.0, 3.7), # Maximum CO_2 uptake according to initial publication
-      "EX___iJN678__photon_e": (-1000.0, 0.0), # Set illumination here, for now max
-      "__iJN678__PHOtex": (0.0, 100.0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
-      "EX_glc__D_e": (0.0, 1000.0)            # No glucose uptake
+      "EX_co2_e": (-3.7, 1000),  # Maximum CO_2 uptake according to initial publication
+      "EX___iJN678__photon_e": (-100.0, 0.0), # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+      "EX_glc__D_e": (0.0, 1000.0),            # No glucose uptake
+      # Extracellular-periplasm transport reactions also need to be constrained so that they are applied to the individual species of the community model
+      "CO2tex": (-1000.0, 3.7),
+      "__iJN678__PHOtex": (0.0, 100.0),
   }
 
   for r_id, (lb, ub) in autotrophy_conditions.items():
       cyano_model.reactions.get_by_id(r_id).bounds = (lb, ub)
-      cyano_model.objective = 'BIOMASS_Ec_SynAuto'
-      auto_sol = cyano_model.optimize()
+
+  # Changing the objective reaction to Ec_SynAuto and blocking the alternative biomass reactions (for sampling)
+  cyano_model.objective = 'BIOMASS_Ec_SynAuto'
+  cyano_model.reactions.BIOMASS_Ec_SynHetero.knock_out()
+  cyano_model.reactions.BIOMASS_Ec_SynMixo.knock_out()
+  auto_sol = cyano_model.optimize()
+
+  # Under aerobic conditions, the bidirectional hydrogenase is not active
+  cyano_model.reactions.H2ASE_syn.knock_out()
 
   # The model does not include a tryptophan permease (or any aromatic aminoacid transporter), so the tryptophan auxotroph cannot grow
   # Using the data of Labarre et al., (1987), We can add aminoacids which are known to be uptaken and secreted to the model
   import pandas as pd
-  aminoacid_data = pd.read_csv("../data/syn_model/Aminoacid_transport.csv")
-
   from auxomodel import modify_model
 
-  modify_model.add_aa_transport(cyano_model, aminoacid_data)
+  aminoacid_data = pd.read_csv("../data/syn_model/Aminoacid_transport.csv")
+
+  #modify_model.add_aa_transport(cyano_model, aminoacid_data)
+  modify_model.add_aa_transport(cyano_model, aminoacid_data, constrain_uptake=True)
+
 
 
    #print(cyano_model.summary())
@@ -52,8 +63,6 @@
 
 #+RESULTS:
 #+begin_example
-  /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
-    warn("need to pass in a list")
   INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
   INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
@@ -61,6 +70,7 @@
   INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
   INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
   INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
   INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
@@ -68,48 +78,24 @@
   INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
   INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
   INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
   INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
   INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
-  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_e, copying val__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_p, copying val__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for val added (('EX_val__L_e', 'VALtex'))
+  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
   INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
-  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_e, copying cys__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_p, copying cys__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for cys added (('EX_cys__L_e', 'CYStex'))
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
-  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_e, copying ile__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_p, copying ile__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for ile added (('EX_ile__L_e', 'ILEtex'))
-  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_e, copying met__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_p, copying met__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for met added (('EX_met__L_e', 'METtex'))
-  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_e, copying asn__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_p, copying asn__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for asn added (('EX_asn__L_e', 'ASNtex'))
-  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_e, copying thr__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_p, copying thr__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for thr added (('EX_thr__L_e', 'THRtex'))
-  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_e, copying trp__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_p, copying trp__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for trp added (('EX_trp__L_e', 'TRPtex'))
+  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
   INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
-  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_e, copying phe__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_p, copying phe__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for phe added (('EX_phe__L_e', 'PHEtex'))
+  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
   INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
-  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_e, copying tyr__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_p, copying tyr__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for tyr added (('EX_tyr__L_e', 'TYRtex'))
+  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
   INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
   INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
-  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_e, copying asp__L_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_p, copying asp__L_c
-  INFO:auxomodel.modify_model:Exchange reactions for asp added (('EX_asp__L_e', 'ASPtex'))
 #+end_example
 
 ** Create knockout models
@@ -119,7 +105,7 @@
   cyano_trp = cyano_model.copy()  
   cyano_leu = cyano_model.copy()
 
-  community = [
+  community_list = [
       {
           "model": cyano_trp,
           "prefix": 'dtrp',
@@ -132,231 +118,558 @@
       }
   ]
 
-  # Prepare the models for merging
-  for strain in community:
+  # Introduce mutations and write the model
+  from cobra.io import write_sbml_model
+
+  for strain in community_list:
       model = strain["model"]
       # Knock out the relevant gene
       model.reactions.get_by_id(strain["mutation"]).knock_out() # Assumes that the reaction is catalyzed by only one gene and that that gene catalyzes no other reactions, fine for trpF and leuB
-      
-      # Assign prefix to reactions, compartments, metabolites and genes
-      prefix = strain["prefix"]
-      for g in model.genes:
-          g.id = f"{prefix}_{g.id}"
-      for m in model.metabolites:
-          if m.id[-2:] == '_e': continue # Skip extracellular metabolites
-          m.id = f"{prefix}_{m.id}"
-      for r in model.reactions:
-          if r.id[0:3] == 'EX_' and 'e' in r.compartments: continue # Skip extracellular exchanges
-          r.id = f"{prefix}_{r.id}"
 
       model.repair()
+      model.name = f"iJN678_{strain['prefix']}"
+      #write_sbml_model(model, f"../models/iJN678/{model.name}")
 
-  # Joining individual models in a shared community model
-  community_model = cyano_trp.copy().merge(cyano_leu)
+  #write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT')
+#+end_src
+
+#+RESULTS:
+
+** Configuring community model
+Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
+
+#+begin_src jupyter-python :exports both
+  import pycomo
+  pycomo.configure_logger(level="info")
+
+  single_org_models = []
+  for strain in community_list:
+      model = strain["model"]
+      prefix = strain["prefix"]
+      single_org_model = pycomo.SingleOrganismModel(model, prefix)
+      single_org_models.append(single_org_model)
+
+  # Create community
+  abundance_dict = {
+      community_list[0]["prefix"]: 0.9,     # dTRP
+      community_list[1]["prefix"]: 0.1
+  }
+
+  community_model = pycomo.CommunityModel(single_org_models, "syn_auxo_complementation")
+  community_model.convert_to_fixed_abundance(abundance_dict)
+
+  # Medium
+  BG11_medium = {
+        "EX_co2_medium": 1000.0,  # Not constrained for now
+        "EX___iJN678__photon_medium": 100.0, # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+        "EX_o2_medium": 1000.0,                # Culture is not anaerobic
+        "EX_h2o_medium": 1000.0,
+        "EX_h_medium": 1000.0,
+        # The rest of the exchanges are from the BG-11 media composition
+        "EX_na1_medium": 1000.0,
+        "EX_no3_medium": 1000.0,
+        "EX_k_medium": 1000.0,
+        "EX_so4_medium": 1000.0,
+        "EX_ca2_medium": 1000.0,
+        #"EX_cit_medium": 1000.0, # If citrate is present, it is the only form of carbon used
+        #"EX_h2co3_medium": 1000.0, # Same for carbonate
+        "EX_fe3_medium": 1000.0,
+        "EX_nh4_medium": 1000.0,
+        "EX_zn2_medium": 1000.0,
+        "EX_cobalt2_medium": 1000.0,
+        "EX_mn2_medium": 1000.0,
+        "EX_cu2_medium": 1000.0,
+        "EX_mobd_medium": 1000.0,
+        "EX_pi_medium": 1000.0,
+        # Not explicitly stated but needed for auxotrophy
+        "EX_mg2_medium": 1000.0,
+        "EX_zn2_medium": 1000.0,
+        "EX_fe2_medium": 1000.0,
+        "dtrp_EX_rdmbzi_dtrp_c": 1000.0,
+        "dleu_EX_rdmbzi_dleu_c": 1000.0,
+  }
+
+  community_model.medium = BG11_medium
+  community_model.apply_medium()
+
+  print(community_model.summary())
+
+  # Save model
+  community_model.save("../models/community-models/cyano-auxo_aaconstr.sbml")
+
 #+end_src
 
 #+RESULTS:
 #+begin_example
-  WARNING:cobra.core.model:Ignoring reaction 'EX_h2o_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_o2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_glc__D_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_fru_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_glu__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_h2co3_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_co2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ala__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_arg__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_gly_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_gln__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_his__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_leu__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_lys__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_pro__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ser__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_no3_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_urea_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_nh4_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_k_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_so4_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_pi_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_mobd_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_fe3_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_fe2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_na1_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_mn2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_mg2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ptrc_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_spmd_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_cu2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_zn2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_cobalt2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ni2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ca2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ac_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX___iJN678__photon_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_cynt_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_h_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_pyr_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_fum_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_succ_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_cit_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_h2_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_co_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_akg_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_mal__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_glcglyc_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_sucr_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_val__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_cys__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_ile__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_met__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_asn__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_thr__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_trp__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_phe__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_tyr__L_e' since it already exists.
-  WARNING:cobra.core.model:Ignoring reaction 'EX_asp__L_e' since it already exists.
+  2026-10-06 11:40:02,425 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1203758.e6e4fb91:No community model generated yet. Generating now:
+  2026-10-06 11:40:02,930 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1203758.e6e4fb91:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-06 11:40:02,931 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1203758.e6e4fb91:Note: no products in the objective function, adding biomass to it.
+  2026-10-06 11:40:06,942 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1203758.e6e4fb91:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-06 11:40:06,943 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1203758.e6e4fb91:Note: no products in the objective function, adding biomass to it.
+  2026-10-06 11:40:24,772 - PyCoMo - WARNING - No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
+  WARNING:pycomo.1203758.e6e4fb91:No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
+  2026-10-06 11:40:25,243 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1203758.e6e4fb91:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-06 11:40:25,245 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1203758.e6e4fb91:Generated community model.
+  Objective
+  =========
+  1.0 community_biomass = 0.08836138148860423
+
+  Uptake
+  ------
+               Metabolite                   Reaction      Flux  C-Number C-Flux
+  __iJN678__photon_medium EX___iJN678__photon_medium     43.34         0  0.00%
+               ca2_medium              EX_ca2_medium 0.0003987         0  0.00%
+               co2_medium              EX_co2_medium       3.7         1 99.99%
+           cobalt2_medium          EX_cobalt2_medium 0.0002854         0  0.00%
+               cu2_medium              EX_cu2_medium 0.0002658         0  0.00%
+               fe2_medium              EX_fe2_medium 0.0006614         0  0.00%
+               fe3_medium              EX_fe3_medium 0.0006023         0  0.00%
+               h2o_medium              EX_h2o_medium     1.623         0  0.00%
+                 k_medium                EX_k_medium   0.01495         0  0.00%
+               mg2_medium              EX_mg2_medium  0.002542         0  0.00%
+               mn2_medium              EX_mn2_medium 0.0002676         0  0.00%
+              mobd_medium             EX_mobd_medium 0.0002677         0  0.00%
+               na1_medium              EX_na1_medium 0.0003346         0  0.00%
+               nh4_medium              EX_nh4_medium    0.7964         0  0.00%
+                pi_medium               EX_pi_medium   0.06098         0  0.00%
+               so4_medium              EX_so4_medium   0.01677         0  0.00%
+               zn2_medium              EX_zn2_medium 0.0002658         0  0.00%
+       dleu_rdmbzi_dleu_c      dleu_EX_rdmbzi_dleu_c  1.97E-06        14  0.00%
+       dtrp_rdmbzi_dtrp_c      dtrp_EX_rdmbzi_dtrp_c 1.773E-05        14  0.01%
+
+  Secretion
+  ---------
+            Metabolite               Reaction       Flux  C-Number C-Flux
+              h_medium            EX_h_medium    -0.7134         0  0.00%
+             o2_medium           EX_o2_medium     -3.992         0  0.00%
+       cpd11416_medium      community_biomass   -0.08836         0  0.00%
+  dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -5.959E-05         6 10.00%
+  dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.0005363         6 90.00%
 #+end_example
 
-** Configuring community model
-Checking if all extracellular metabolites have one periplasm diffussion reaction per species + input
-#+begin_src jupyter-python :exports both
-  met_extracellular = [len(met.reactions)==3 for met in community_model.metabolites if met.id[-1:]=='e']
+* Community model analysis
 
-  print(all(met_extracellular))
+** Plot composition-biomass
+#+begin_src jupyter-python :exports both :eval query
+  # Iterate over the fractions in steps of 0.01
+
+  rows = []
+  for i in range (0,100,1):  # fraction of Dtrp
+      j = 100-i              # fraction of Dleu
+      
+      abundances = {"dtrp": i/100., "dleu": j/100.}
+
+      # Apply the abundances
+      community_model.apply_fixed_abundance(abundances)
+      
+      # Calculate the optimal growth rate
+      solution = community_model.model.optimize()
+      growth = 0. if str(solution.status) == "infeasible" else solution.objective_value
+      rows.append({"dtrp": i/100., "dleu": j/100., "growth": growth})
+
+  growth_df = pd.DataFrame(rows)
+  # reset to original abundance
+  community_model.apply_fixed_abundance(abundance_dict)
 #+end_src
 
 #+RESULTS:
-: True
 
+#+begin_src jupyter-python :exports both :eval query
+    import matplotlib.pyplot as plt
+    import seaborn as sns
+    sns.set_theme()
 
-#+begin_src jupyter-python :exports both
-  # Community parameters
-  X_total = 2.0
-
-  phi_leu = 0.9
-  phi_trp = 0.1
-
-  X_leu = phi_leu * X_total
-  X_trp = phi_trp * X_total
-
-  # Scaling exchange bounds by abundance
-  # Exchange reactions occur between the periplasm and the extracellular compartment
-  exchange_leu = [rxn for rxn in community_model.reactions if rxn.id[:4]=='dleu' and 'p' in rxn.compartments and 'e' in rxn.compartments]
-
-  exchange_trp = [rxn for rxn in community_model.reactions if rxn.id[:4]=='dtrp' and 'p' in rxn.compartments and 'e' in rxn.compartments]
-
-  for rxn in exchange_leu:
-      rxn.lower_bound *= X_leu
-      rxn.upper_bound *= X_leu
-  for rxn in exchange_trp:
-      rxn.lower_bound *= X_trp
-      rxn.upper_bound *= X_trp
-
-
-  # Enforce equal growth rate
-  biomass_leu = community_model.reactions.get_by_id("dleu_BIOMASS_Ec_SynAuto")
-  biomass_trp = community_model.reactions.get_by_id("dtrp_BIOMASS_Ec_SynAuto")
-
-  equal_growth_constraint = community_model.problem.Constraint(
-      biomass_leu.flux_expression - biomass_trp.flux_expression,
-      lb=0.0,
-      ub=0.0,
-      name='equal_growth_constraint'
-  )
-  # Add to model
-  community_model.add_cons_vars(equal_growth_constraint)
-
-  joint_growth = community_model.problem.Objective(
-      biomass_leu.flux_expression + biomass_trp.flux_expression,
-      direction='max'
-  )
-  community_model.objective = joint_growth
-  community_model.optimize()
+    # Restructure dataframe for heatmap
+    #growth_df_pivot = growth_df.pivot(index="mh", columns="dv", values="growth")
+    growth_df['ratio'] = growth_df['dtrp']/growth_df['dleu']
+    # Draw a heatmap with the numeric values in each cell
+    sns.lineplot(growth_df, y='growth', x='ratio')
 #+end_src
 
 #+RESULTS:
-#+begin_export html
-<strong><em>Optimal</em> solution with objective value 0.177</strong><br><div>
-<style scoped>
-    .dataframe tbody tr th:only-of-type {
-        vertical-align: middle;
-    }
+:RESULTS:
+: <Axes: xlabel='ratio', ylabel='growth'>
+[[file:./.ob-jupyter/e315d5caae08f9642bf8f4067e6f20b67d928dfe.png]]
+:END:
 
-    .dataframe tbody tr th {
-        vertical-align: top;
-    }
+** Preferred metabolite exchanges
+condstrained and unconstrained model -> FVA
+Check differences in metabolite exchanges
 
-    .dataframe thead th {
-        text-align: right;
-    }
-</style>
-<table border="1" class="dataframe">
-  <thead>
-    <tr style="text-align: right;">
-      <th></th>
-      <th>fluxes</th>
-      <th>reduced_costs</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <th>dtrp_HEX1</th>
-      <td>0.000000</td>
-      <td>-2.121113e-15</td>
-    </tr>
-    <tr>
-      <th>dtrp___iJN678__GLUK_syn</th>
-      <td>0.000000</td>
-      <td>2.775558e-17</td>
-    </tr>
-    <tr>
-      <th>dtrp_34DHOXPEGOX</th>
-      <td>0.000000</td>
-      <td>-0.000000e+00</td>
-    </tr>
-    <tr>
-      <th>dtrp_34HPPOR</th>
-      <td>0.000046</td>
-      <td>0.000000e+00</td>
-    </tr>
-    <tr>
-      <th>dtrp___iJN678__3HAD100</th>
-      <td>0.036720</td>
-      <td>0.000000e+00</td>
-    </tr>
-    <tr>
-      <th>...</th>
-      <td>...</td>
-      <td>...</td>
-    </tr>
-    <tr>
-      <th>dleu_PHEtex</th>
-      <td>-0.016322</td>
-      <td>-0.000000e+00</td>
-    </tr>
-    <tr>
-      <th>dleu_PHEperm</th>
-      <td>-0.016322</td>
-      <td>5.879291e-18</td>
-    </tr>
-    <tr>
-      <th>dleu_TYRtex</th>
-      <td>-0.011908</td>
-      <td>-4.908374e-17</td>
-    </tr>
-    <tr>
-      <th>dleu_TYRperm</th>
-      <td>-0.011908</td>
-      <td>-3.379107e-17</td>
-    </tr>
-    <tr>
-      <th>dleu_ASPtex</th>
-      <td>0.000000</td>
-      <td>0.000000e+00</td>
-    </tr>
-  </tbody>
-</table>
-<p>1721 rows × 2 columns</p>
-</div>
-#+end_export
+#+begin_src jupyter-python :exports both
+  # Run fva
+  fva_sol = community_model.cross_feeding_metabolites_from_fva(fraction_of_optimum=0.1,
+                                                               processes=10)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  2026-10-02 09:55:11,791 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:13,135 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:14,485 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:15,795 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:17,134 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:18,705 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:20,057 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:21,391 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:22,719 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:24,039 - PyCoMo - INFO - Logger initialized.
+  2026-10-02 09:55:24,226 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_h2o_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_h2o_dtrp_e
+  2026-10-02 09:55:24,228 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_fru_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_fru_dtrp_e
+  2026-10-02 09:55:24,229 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_arg__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_arg__L_dtrp_e
+  2026-10-02 09:55:24,231 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_h2co3_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_h2co3_dtrp_e
+  2026-10-02 09:55:24,233 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_glc__D_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_glc__D_dtrp_e
+  2026-10-02 09:55:24,234 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_ala__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_ala__L_dtrp_e
+  2026-10-02 09:55:24,235 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF_o2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF_o2_dtrp_e
+  2026-10-02 09:55:24,237 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_co2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_co2_dtrp_e
+  2026-10-02 09:55:24,238 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_glu__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_glu__L_dtrp_e
+  2026-10-02 09:55:24,961 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_gly_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_gly_dtrp_e
+  2026-10-02 09:55:24,962 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_gln__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_gln__L_dtrp_e
+  2026-10-02 09:55:24,964 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_his__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_his__L_dtrp_e
+  2026-10-02 09:55:24,965 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_leu__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_leu__L_dtrp_e
+  2026-10-02 09:55:24,967 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_lys__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_lys__L_dtrp_e
+  2026-10-02 09:55:24,969 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_pro__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_pro__L_dtrp_e
+  2026-10-02 09:55:24,970 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_ser__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_ser__L_dtrp_e
+  2026-10-02 09:55:24,972 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF_no3_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF_no3_dtrp_e
+  2026-10-02 09:55:25,027 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_urea_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_urea_dtrp_e
+  2026-10-02 09:55:25,555 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dtrp_TF_nh4_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dtrp_TF_nh4_dtrp_e
+  2026-10-02 09:55:25,559 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_k_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_k_dtrp_e
+  2026-10-02 09:55:25,673 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_so4_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_so4_dtrp_e
+  2026-10-02 09:55:25,675 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_pi_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_pi_dtrp_e
+  2026-10-02 09:55:25,684 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_mobd_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_mobd_dtrp_e
+  2026-10-02 09:55:25,702 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_fe3_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_fe3_dtrp_e
+  2026-10-02 09:55:25,714 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_fe2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_fe2_dtrp_e
+  2026-10-02 09:55:25,791 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_na1_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_na1_dtrp_e
+  2026-10-02 09:55:25,847 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF_mn2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF_mn2_dtrp_e
+  2026-10-02 09:55:25,965 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_mg2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_mg2_dtrp_e
+  2026-10-02 09:55:26,095 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dtrp_TF_ptrc_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dtrp_TF_ptrc_dtrp_e
+  2026-10-02 09:55:26,483 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_spmd_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_spmd_dtrp_e
+  2026-10-02 09:55:26,731 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_cu2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_cu2_dtrp_e
+  2026-10-02 09:55:26,733 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_zn2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_zn2_dtrp_e
+  2026-10-02 09:55:26,734 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_cobalt2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_cobalt2_dtrp_e
+  2026-10-02 09:55:26,737 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_ni2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_ni2_dtrp_e
+  2026-10-02 09:55:26,741 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_ca2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_ca2_dtrp_e
+  2026-10-02 09:55:26,744 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_ac_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_ac_dtrp_e
+  2026-10-02 09:55:26,790 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF___iJN678__photon_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF___iJN678__photon_dtrp_e
+  2026-10-02 09:55:26,875 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_cynt_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_cynt_dtrp_e
+  2026-10-02 09:55:27,089 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dtrp_TF_h_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dtrp_TF_h_dtrp_e
+  2026-10-02 09:55:27,252 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_pyr_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_pyr_dtrp_e
+  2026-10-02 09:55:27,253 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_fum_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_fum_dtrp_e
+  2026-10-02 09:55:27,320 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_succ_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_succ_dtrp_e
+  2026-10-02 09:55:27,351 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_cit_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_cit_dtrp_e
+  2026-10-02 09:55:27,353 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_h2_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_h2_dtrp_e
+  2026-10-02 09:55:27,700 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_co_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_co_dtrp_e
+  2026-10-02 09:55:27,703 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF_akg_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF_akg_dtrp_e
+  2026-10-02 09:55:27,706 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_mal__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_mal__L_dtrp_e
+  2026-10-02 09:55:27,708 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_glcglyc_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_glcglyc_dtrp_e
+  2026-10-02 09:55:28,064 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dtrp_TF_sucr_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dtrp_TF_sucr_dtrp_e
+  2026-10-02 09:55:28,081 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dtrp_TF_val__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dtrp_TF_val__L_dtrp_e
+  2026-10-02 09:55:28,389 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dtrp_TF_cys__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dtrp_TF_cys__L_dtrp_e
+  2026-10-02 09:55:28,391 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dtrp_TF_ile__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dtrp_TF_ile__L_dtrp_e
+  2026-10-02 09:55:28,392 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dtrp_TF_met__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dtrp_TF_met__L_dtrp_e
+  2026-10-02 09:55:28,395 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dtrp_TF_asn__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dtrp_TF_asn__L_dtrp_e
+  2026-10-02 09:55:28,397 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dtrp_TF_thr__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dtrp_TF_thr__L_dtrp_e
+  2026-10-02 09:55:28,399 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dtrp_TF_trp__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dtrp_TF_trp__L_dtrp_e
+  2026-10-02 09:55:28,794 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dtrp_TF_phe__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dtrp_TF_phe__L_dtrp_e
+  2026-10-02 09:55:28,800 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dtrp_TF_tyr__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dtrp_TF_tyr__L_dtrp_e
+  2026-10-02 09:55:28,844 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dtrp_TF_asp__L_dtrp_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dtrp_TF_asp__L_dtrp_e
+  2026-10-02 09:55:29,708 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_h2o_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_h2o_dleu_e
+  2026-10-02 09:55:29,710 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_o2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_o2_dleu_e
+  2026-10-02 09:55:29,713 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_glc__D_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_glc__D_dleu_e
+  2026-10-02 09:55:29,715 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_fru_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_fru_dleu_e
+  2026-10-02 09:55:29,718 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_glu__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_glu__L_dleu_e
+  2026-10-02 09:55:29,720 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF_h2co3_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF_h2co3_dleu_e
+  2026-10-02 09:55:29,722 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dleu_TF_co2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dleu_TF_co2_dleu_e
+  2026-10-02 09:55:29,723 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_ala__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_ala__L_dleu_e
+  2026-10-02 09:55:29,725 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_arg__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_arg__L_dleu_e
+  2026-10-02 09:55:29,783 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_gly_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_gly_dleu_e
+  2026-10-02 09:55:29,795 - PyCoMo - INFO - Processed 56.5% of fva steps
+  INFO:pycomo.1159001.a01bad08:Processed 56.5% of fva steps
+  2026-10-02 09:55:30,456 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_gln__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_gln__L_dleu_e
+  2026-10-02 09:55:30,458 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_his__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_his__L_dleu_e
+  2026-10-02 09:55:30,460 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_leu__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_leu__L_dleu_e
+  2026-10-02 09:55:30,462 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_lys__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_lys__L_dleu_e
+  2026-10-02 09:55:30,463 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_pro__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_pro__L_dleu_e
+  2026-10-02 09:55:30,549 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_ser__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_ser__L_dleu_e
+  2026-10-02 09:55:30,551 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF_no3_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF_no3_dleu_e
+  2026-10-02 09:55:30,555 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_urea_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_urea_dleu_e
+  2026-10-02 09:55:30,709 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_nh4_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_nh4_dleu_e
+  2026-10-02 09:55:30,713 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dleu_TF_k_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dleu_TF_k_dleu_e
+  2026-10-02 09:55:31,260 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_so4_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_so4_dleu_e
+  2026-10-02 09:55:31,262 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_pi_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_pi_dleu_e
+  2026-10-02 09:55:31,268 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_mobd_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_mobd_dleu_e
+  2026-10-02 09:55:31,353 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_fe3_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_fe3_dleu_e
+  2026-10-02 09:55:31,356 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_fe2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_fe2_dleu_e
+  2026-10-02 09:55:31,450 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_na1_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_na1_dleu_e
+  2026-10-02 09:55:31,452 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_mn2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_mn2_dleu_e
+  2026-10-02 09:55:31,565 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_mg2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_mg2_dleu_e
+  2026-10-02 09:55:31,568 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF_ptrc_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF_ptrc_dleu_e
+  2026-10-02 09:55:31,787 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dleu_TF_spmd_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dleu_TF_spmd_dleu_e
+  2026-10-02 09:55:32,033 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_cu2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_cu2_dleu_e
+  2026-10-02 09:55:32,060 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_zn2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_zn2_dleu_e
+  2026-10-02 09:55:32,062 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_cobalt2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_cobalt2_dleu_e
+  2026-10-02 09:55:32,076 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_ni2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_ni2_dleu_e
+  2026-10-02 09:55:32,242 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_ca2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_ca2_dleu_e
+  2026-10-02 09:55:32,489 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_ac_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_ac_dleu_e
+  2026-10-02 09:55:32,491 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF___iJN678__photon_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF___iJN678__photon_dleu_e
+  2026-10-02 09:55:32,493 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_cynt_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_cynt_dleu_e
+  2026-10-02 09:55:32,497 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_h_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_h_dleu_e
+  2026-10-02 09:55:32,634 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dleu_TF_pyr_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dleu_TF_pyr_dleu_e
+  2026-10-02 09:55:32,857 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_fum_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_fum_dleu_e
+  2026-10-02 09:55:32,860 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_succ_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_succ_dleu_e
+  2026-10-02 09:55:32,893 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_cit_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_cit_dleu_e
+  2026-10-02 09:55:32,968 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_h2_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_h2_dleu_e
+  2026-10-02 09:55:33,087 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_co_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_co_dleu_e
+  2026-10-02 09:55:33,089 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_akg_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_akg_dleu_e
+  2026-10-02 09:55:33,091 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_mal__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_mal__L_dleu_e
+  2026-10-02 09:55:33,093 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF_glcglyc_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF_glcglyc_dleu_e
+  2026-10-02 09:55:33,320 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_sucr_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_sucr_dleu_e
+  2026-10-02 09:55:33,416 - PyCoMo - INFO - worker 1159200: Loop correction will be applied on dleu_TF_val__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159200: Loop correction will be applied on dleu_TF_val__L_dleu_e
+  2026-10-02 09:55:33,769 - PyCoMo - INFO - worker 1159101: Loop correction will be applied on dleu_TF_cys__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159101: Loop correction will be applied on dleu_TF_cys__L_dleu_e
+  2026-10-02 09:55:33,771 - PyCoMo - INFO - worker 1159332: Loop correction will be applied on dleu_TF_ile__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159332: Loop correction will be applied on dleu_TF_ile__L_dleu_e
+  2026-10-02 09:55:33,781 - PyCoMo - INFO - worker 1159134: Loop correction will be applied on dleu_TF_met__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159134: Loop correction will be applied on dleu_TF_met__L_dleu_e
+  2026-10-02 09:55:34,040 - PyCoMo - INFO - worker 1159299: Loop correction will be applied on dleu_TF_asn__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159299: Loop correction will be applied on dleu_TF_asn__L_dleu_e
+  2026-10-02 09:55:34,042 - PyCoMo - INFO - worker 1159069: Loop correction will be applied on dleu_TF_thr__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159069: Loop correction will be applied on dleu_TF_thr__L_dleu_e
+  2026-10-02 09:55:34,044 - PyCoMo - INFO - worker 1159167: Loop correction will be applied on dleu_TF_trp__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159167: Loop correction will be applied on dleu_TF_trp__L_dleu_e
+  2026-10-02 09:55:34,045 - PyCoMo - INFO - worker 1159266: Loop correction will be applied on dleu_TF_phe__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159266: Loop correction will be applied on dleu_TF_phe__L_dleu_e
+  2026-10-02 09:55:34,047 - PyCoMo - INFO - worker 1159233: Loop correction will be applied on dleu_TF_tyr__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159233: Loop correction will be applied on dleu_TF_tyr__L_dleu_e
+  2026-10-02 09:55:34,051 - PyCoMo - INFO - worker 1159365: Loop correction will be applied on dleu_TF_asp__L_dleu_e
+  INFO:pycomo.1159001.a01bad08:worker 1159365: Loop correction will be applied on dleu_TF_asp__L_dleu_e
+  2026-10-02 09:55:35,073 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1159001.a01bad08:Processed 100.0% of fva steps
+#+end_example
+
+#+begin_src jupyter-python :exports both
+  # Analyze it
+  fva_sol = fva_sol[fva_sol['cross_feeding']]
+
+  def cross_feed_status(row):
+      if row['dtrp_min_flux']*row['dtrp_max_flux']>0 and row['dleu_min_flux']*row['dleu_max_flux']>0:
+      # Same sign in dtrp, same sign in leu (only uptake / secretion)
+          if row['dtrp_max_flux']<0:
+              status = "Dtrp uptake"
+          else:
+              status = "Dleu uptake"
+      elif row['dtrp_min_flux']*row['dtrp_max_flux']<0 or row['dleu_min_flux']*row['dleu_max_flux']<0:
+          status = "Bidirectional"
+      else:
+          # ? Fallback
+          status = "Undetermined"
+      return status
+
+
+  fva_sol['cross_feed_status'] = fva_sol.apply(cross_feed_status, axis=1)
+  fva_sol['dtrp_variability'] = abs(fva_sol['dtrp_max_flux'] - fva_sol['dtrp_min_flux'])
+  fva_sol['dleu_variability'] = abs(fva_sol['dleu_max_flux'] - fva_sol['dleu_min_flux'])
+#+end_src
+
+#+RESULTS:
+
+** Testing EFMs/Sampling
+#+begin_src jupyter-python :exports both :eval no
+  import pycomo
+  import os
+  import pandas as pd
+
+  from pycomo.pycomo_models import community_matrix_sbml
+
+  S_matrix, rxn_names, met_names, revs = pycomo.helper.efmtool_interface.community_matrix_sbml(community_model.model, ["dtrp", "dleu"])
+
+  # Point to java path (installed in conda - openjdk)
+  conda_env_path = os.path.expanduser('~/.miniconda/envs/auxo-model')
+  os.environ['JAVA_HOME'] = os.path.join(conda_env_path, 'lib', 'jvm')
+  #os.environ['LD_LIBRARY_PATH'] = os.path.join(conda_env_path, 'lib', 'jvm', 'server', 'libjvm.so')
+
+  # Run EFMtool
+  %time EFM = pycomo.helper.efmtool_interface.run_efmtool(S_matrix, rxn_names, met_names, revs)
+  EFM.to_csv("../results/EFM.csv")
+
+  ## Run Sampling
+  #from cobra.sampling import sample
+
+  #community_model = pycomo.CommunityModel.load('../models/community-models/cyano-auxo_aaconstr.sbml')
+  #%time s1 = sample(community_model.model, n=10,  processes=10, method='chrr')
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+#+begin_example
+  ERROR:efmtool.efmtool:Error running the efmtool Java process:
+  ERROR:efmtool.efmtool:Traceback (most recent call last):
+    File "/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/efmtool/efmtool.py", line 143, in _efmtool_process
+      jpype.startJVM(*jvm_options, classpath=[libs_path])
+    File "/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/jpype/_core.py", line 281, in startJVM
+      jvmpath = getDefaultJVMPath()
+                ^^^^^^^^^^^^^^^^^^^
+    File "/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/jpype/_jvmfinder.py", line 70, in getDefaultJVMPath
+      return finder.get_jvm_path()
+             ^^^^^^^^^^^^^^^^^^^^^
+    File "/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/jpype/_jvmfinder.py", line 204, in get_jvm_path
+      raise JVMNotFoundException("No JVM shared library file ({0}) "
+  jpype._jvmfinder.JVMNotFoundException: No JVM shared library file (libjvm.so) found. Try setting up the JAVA_HOME environment variable properly.
+
+  ERROR:efmtool.efmtool:EFM computation failed.
+#+end_example
+# [goto error]
+#+begin_example
+  ---------------------------------------------------------------------------
+  RuntimeError                              Traceback (most recent call last)
+  Cell In[7], line 8
+        4 S_matrix, rxn_names, met_names, revs = pycomo.helper.efmtool_interface.community_matrix_sbml(community_model.model, ["dtrp", "dleu"])
+        5 
+        6 # Point to java path (installed in conda - openjdk)
+        7 os.environ['JAVA_PATH'] = os.path.join('~/.miniconda/envs/auxo-model/lib/jvm')
+  ----> 8 pycomo.helper.efmtool_interface.run_efmtool(S_matrix, rxn_names, met_names, revs)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/pycomo/helper/efmtool_interface.py:49, in run_efmtool(matrix, rxn_names, met_names, revs)
+       47 if not revs:
+       48     revs = reversibilities = [0]*matrix.shape[1]
+  ---> 49 modes = efmtool.calculate_efms(stoichiometry = matrix,
+       50                                reversibilities = revs,
+       51                                reaction_names = rxn_names,
+       52                                metabolite_names = met_names,
+       53                                options = options)
+       55 nice_modes = make_nice_results(modes, rxn_names)
+       57 return nice_modes
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/efmtool/efmtool.py:93, in calculate_efms(stoichiometry, reversibilities, reaction_names, metabolite_names, options, jvm_options)
+       91 # Call efmtool, read result and clean up temporary directory.
+       92 try:
+  ---> 93     call_efmtool(args, jvm_options)
+       94     efms = _read_efms_from_mat(tmp_dir.name)
+       95 except:
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/efmtool/efmtool.py:130, in call_efmtool(args, jvm_options)
+      128 logger.error("Error running the efmtool Java process:")
+      129 logger.error(result.value)
+  --> 130 raise RuntimeError("Error running the efmtool Java process")
+
+  RuntimeError: Error running the efmtool Java process
+#+end_example
+:END:
+
+** Testing growth rates under individual exchange blocking
