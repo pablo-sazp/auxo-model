@@ -6,6 +6,7 @@ results/*
 # Temporary files
 */no
 */.ob-jupyter
+.Rhistory
 
 # Distribution / packaging
 .bin/

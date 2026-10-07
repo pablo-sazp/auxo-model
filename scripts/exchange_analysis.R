@@ -8,9 +8,7 @@ data <- read.csv("./results/exchange_scanning/2026-10-05.csv") %>%
            flux_relative = (flux-mean(flux))/sd(flux),
            width = flux - lag(flux),
            species = str_extract(reaction, "d(leu|trp)"),
-           metabolite = str_replace(reaction, "d(leu|trp)\\_TF\\_(.*?)_(d.*)", "TF_\\2"))
-
-    
+           metabolite = str_replace(reaction, "d(leu|trp)\\_TF\\_(.*?)_(d.*)", "TF_\\2"))    
 
 
 

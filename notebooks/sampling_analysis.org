@@ -1,0 +1,96 @@
+#+Title: Analyzing sampling data
+
+* Analysis
+** Data reading
+
+#+begin_src R :session :results output :exports both
+  library(tidyverse)
+
+  setwd("./notebooks")
+  data <- read_csv("../results/flux_sampling/sampling_2026-10-06_10k_nonreduced.csv")
+#+end_src
+
+#+RESULTS:
+#+begin_example
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+indexing sampling_2026-10-06_10k_nonreduced.csv [=----------------------------------------------------------------------------------------------------------------------------------] 96.64GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [====================================================================================================================================] 4.49GB/s, eta:  0s                                                                                                                                                                                                                                            New names:
+• `` -> `...1`
+Rows: 10005 Columns: 4157
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (4157): ...1, dtrp_HEX1_dtrp_c, dtrp___iJN678__GLUK_syn_dtrp_c, dtrp__34DHOXPEGOX_dtrp_c, dtrp__34HPPOR_dtrp_c, dtrp___iJN678__3HAD100_dtrp_c, dtrp___iJN678__3HAD120_dtrp_c, dtrp___iJN678__3HAD...
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+#+end_example
+
+** PCA
+#+begin_src R :session :results output :exports both
+  library(ggpubr)
+  library(janitor)
+
+  data_clean <- data[,-1] %>%
+    #janitor::clean_names() %>%
+    ## Remove ub and lb reactions
+    select(!matches("(_lb|_ub)$"))
+
+  ggplot(data_clean, aes(x = community_biomass))+
+    geom_histogram(bins=500)+
+    theme_pubr(base_size=25)
+
+  # Pearson correlation
+  com_biomass <- data_clean$community_biomass
+  correlation <- data_clean %>%
+    lapply(., function(col) {
+    cor(col, com_biomass, method="spearman")
+  }) %>% unlist() %>%
+    data.frame() %>%
+    tibble::rownames_to_column("reaction") %>%
+    rename(., spearman_correlation = `.`) %>%
+    mutate(reaction = fct_reorder(reaction, spearman_correlation),
+           species = stringr::str_extract(reaction, "(dleu|dtrp)")) 
+
+  correlation %>%
+    filter(abs(spearman_correlation) >= 0.999) %>%
+    ggplot(aes(x = spearman_correlation, y = reaction, fill = species))+
+    geom_col()+
+    scale_fill_brewer(type="qual", na.value="grey50")+
+    theme_bw(base_size=25)
+#+end_src
+
+#+RESULTS:
+: `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
+
+
+#+begin_src R :session :results output :exports both
+  pca <- prcomp(data_clean, scale = TRUE)
+
+  dev.new(width=120, height=100, unit="mm")
+  plot(pca$sdev^2)
+
+  pca_data <- cbind(data.frame(pca$x), community_biomass = data_clean$community_biomass)
+  variance_explained <- round(pca$sdev^2 / sum(pca$sdev^2)*100, 2)
+
+  ggplot(pca_data, aes(x=PC1, y=PC2, color = community_biomass))+
+    geom_point()+
+    scale_color_viridis_c()+
+    theme_bw(base_size=30)+
+    labs(x=paste0("PC1 (",variance_explained[1], " %)"),
+         y=paste0("PC2 (",variance_explained[2], " %)"))
+#+end_src
+
+** TF correlations
+#+begin_src R :session :results output :exports both
+  ggplot(data_clean, aes(x = dleu_TF_leu__L_dleu_e, y=EX_leu__L_medium, color=community_biomass))+
+    geom_point()+
+    scale_color_viridis_c()
+#+end_src
