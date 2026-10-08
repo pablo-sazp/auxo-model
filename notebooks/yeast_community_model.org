@@ -1,0 +1,295 @@
+#+Title: Building a yeast-cyanobacteria community model
+#+PROPERTY: header-args:jupyter-python :kernel auxo-model :session ../jupyter-remote.json
+
+* Preparing models
+** Auxotrophic /Synechocystis/ + sucrose secretion
+
+#+begin_src jupyter-python :exports both
+  import cobra
+  import pycomo
+  from auxomodel import modify_model
+
+  cyano_model = cobra.io.read_sbml_model("../models/iJN678/iJN678_WT_aaT.sbml") # iJN678 with modified and constrained aminoacid transport
+
+  # Same model but with auxotrophies
+  cyano_dtrp = cobra.io.read_sbml_model("../models/iJN678/iJN678_dtrp.sbml")
+  cyano_dleu = cobra.io.read_sbml_model("../models/iJN678/iJN678_dleu.sbml")
+
+
+  # Create a sucrose-producing version of all models
+  cyano_x48 = modify_model.make_sucrose_secreter(cyano_model)
+  #cobra.io.write_sbml_model(cyano_x48, "../models/iJN678/iJN678_X48.sbml")
+
+  cyano_x48_dtrp = modify_model.make_sucrose_secreter(cyano_dtrp)
+  #cobra.io.write_sbml_model(cyano_x48_dtrp, "../models/iJN678/iJN678_X48_dtrp.sbml")
+
+  cyano_x48_dleu = modify_model.make_sucrose_secreter(cyano_dleu)
+  #cobra.io.write_sbml_model(cyano_x48_dleu, "../models/iJN678/iJN678_X48_dleu.sbml")
+#+end_src
+
+#+RESULTS:
+: 2026-10-08 14:22:08,430 - PyCoMo - INFO - Logger initialized.
+: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+:   warn("need to pass in a list")
+: 
+
+
+** Yeast
+#+begin_src jupyter-python :exports both
+  import yeastgem as yg
+  from yeastgem import read_yeast_model
+
+  yeast_model = read_yeast_model()
+  yeast_model = yg.conditions.apply(yeast_model, 'minimal_Y6')
+
+  # Yeast tryptophan exchange (r_1219) only allows uptake
+  yeast_model.reactions.r_1219.lower_bound = -1000.0 # Allow secretion also
+
+  # Setting glucose uptake constraint to the transport reaction so that it propagates to the community model
+  # As sucrose is hydrolized outside of the cell, this also constrains growth on sucrose
+  yeast_model.reactions.r_1166.lower_bound = yeast_model.reactions.r_1714.lower_bound
+#+end_src
+
+#+RESULTS:
+
+* Community model
+#+begin_src jupyter-python :exports both
+  import pycomo
+  from auxomodel.modify_model import harmonize_chebi_annotations
+
+  harmonize_chebi_annotations(cyano_x48_dtrp, yeast_model)
+  single_org_models = [
+      pycomo.SingleOrganismModel(cyano_x48_dtrp, "cyano"),
+      pycomo.SingleOrganismModel(yeast_model, "yeast"),
+  ]
+
+  # They are merged by id, harmonize_chebi_annotations overwrites extracellular yeast metabolite ids to their more readable counterpart in cyano_model
+  #(this is better than having CHEBI IDs as metabolite names)
+  community_model = pycomo.CommunityModel(single_org_models, "cyano_yeast_model__preliminary_")
+                                          #merge_via_annotation='chebi')
+
+  community_model.model
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+#+begin_example
+  2026-10-08 17:02:10,790 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1230278.3557ae0a:No community model generated yet. Generating now:
+  2026-10-08 17:02:10,883 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1230278.3557ae0a:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-08 17:02:10,884 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1230278.3557ae0a:Note: no products in the objective function, adding biomass to it.
+  2026-10-08 17:02:15,077 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.1230278.3557ae0a:Identified biomass reaction from objective: r_2111
+  2026-10-08 17:02:15,078 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1230278.3557ae0a:Note: no products in the objective function, adding biomass to it.
+  2026-10-08 17:02:15,082 - PyCoMo - INFO - Biomass reaction r_2111 is a boundary reaction.
+  INFO:pycomo.1230278.3557ae0a:Biomass reaction r_2111 is a boundary reaction.
+  2026-10-08 17:02:15,083 - PyCoMo - INFO - Moving reactant s_0450 out of the boundary compartment into compartment 'bio', to avoid further boundary reactions being added to it.
+  INFO:pycomo.1230278.3557ae0a:Moving reactant s_0450 out of the boundary compartment into compartment 'bio', to avoid further boundary reactions being added to it.
+  2026-10-08 17:02:23,295 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,296 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,297 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,298 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,299 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,299 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,300 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,301 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,302 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,303 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,303 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,306 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,307 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,308 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,309 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,310 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,311 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,312 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,313 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,314 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,315 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,316 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:02:23,317 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.1230278.3557ae0a:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-08 17:03:11,436 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.1230278.3557ae0a:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-08 17:03:11,548 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1230278.3557ae0a:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-08 17:03:11,549 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1230278.3557ae0a:Generated community model.
+#+end_example
+#+begin_export html
+
+        <table>
+            <tr>
+                <td><strong>Name</strong></td>
+                <td>cyano_yeast_model__preliminary_</td>
+            </tr><tr>
+                <td><strong>Memory address</strong></td>
+                <td>77c3a21c5850</td>
+            </tr><tr>
+                <td><strong>Number of metabolites</strong></td>
+                <td>10944</td>
+            </tr><tr>
+                <td><strong>Number of reactions</strong></td>
+                <td>12384</td>
+            </tr><tr>
+                <td><strong>Number of genes</strong></td>
+                <td>1818</td>
+            </tr><tr>
+                <td><strong>Number of groups</strong></td>
+                <td>54</td>
+            </tr><tr>
+                <td><strong>Objective expression</strong></td>
+                <td>1.0*community_biomass - 1.0*community_biomass_reverse_44dc1</td>
+            </tr><tr>
+                <td><strong>Compartments</strong></td>
+                <td>cyano_c, cyano_p, cyano_u, cyano_e, cyano_medium, medium, fraction_reaction, yeast_c, yeast_m, yeast_ce, yeast_er, yeast_p, yeast_n, yeast_e, yeast_erm, yeast_g, yeast_v, yeast_lp, yeast_bio, yeast_medium, yeast_vm, yeast_gm, yeast_mm</td>
+            </tr>
+          </table>
+#+end_export
+:END:
+
+** Media composition
+#+begin_src jupyter-python :exports both
+  CoY_BG11_medium = {
+          "EX_co2_medium": 1000.0,  # Not constrained for now
+          "EX___iJN678__photon_medium": 100.0, # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+          "EX_o2_medium": 1000.0,                # Culture is not anaerobic
+          "EX_h2o_medium": 1000.0,
+          "EX_h_medium": 1000.0,
+          # The rest of the exchanges are from the BG-11 media composition
+          "EX_na1_medium": 1000.0,
+          "EX_no3_medium": 1000.0,
+          "EX_k_medium": 1000.0,
+          "EX_so4_medium": 1000.0,
+          "EX_ca2_medium": 1000.0,
+          #"EX_cit_medium": 1000.0, # If citrate is present, it is the only form of carbon used
+          #"EX_h2co3_medium": 1000.0, # Same for carbonate
+          "EX_fe3_medium": 1000.0,
+          "EX_nh4_medium": 1000.0,
+          "EX_zn2_medium": 1000.0,
+          "EX_cobalt2_medium": 1000.0,
+          "EX_mn2_medium": 1000.0,
+          "EX_cu2_medium": 1000.0,
+          "EX_mobd_medium": 1000.0,
+          "EX_pi_medium": 1000.0,
+          "EX_s_4200_medium": 1000.0, # Chloride (only on the yeast model)
+          # Not explicitly stated but needed for auxotrophy
+          "EX_mg2_medium": 1000.0,
+          "EX_zn2_medium": 1000.0,
+          "EX_fe2_medium": 1000.0,
+          "cyano_EX_rdmbzi_cyano_c": 1000.0,
+          # Yeast model metabolites that do not get matched by CHEBI ID (salt ions)
+          "EX_s_1438_medium": 1000.0, # Sodium exchange
+          "EX_s_1374_medium": 1000.0, # Potassium
+          "EX_s_3936_medium": 1000.0  # Iron (3+)
+    }
+
+  community_model.medium = CoY_BG11_medium
+  community_model.apply_medium()
+#+end_src
+
+#+RESULTS:
+#+begin_export html
+
+        <table>
+            <tr>
+                <td><strong>Name</strong></td>
+                <td>cyano_yeast_model__preliminary_</td>
+            </tr><tr>
+                <td><strong>Memory address</strong></td>
+                <td>77c3a21c5850</td>
+            </tr><tr>
+                <td><strong>Number of metabolites</strong></td>
+                <td>10944</td>
+            </tr><tr>
+                <td><strong>Number of reactions</strong></td>
+                <td>12384</td>
+            </tr><tr>
+                <td><strong>Number of genes</strong></td>
+                <td>1818</td>
+            </tr><tr>
+                <td><strong>Number of groups</strong></td>
+                <td>54</td>
+            </tr><tr>
+                <td><strong>Objective expression</strong></td>
+                <td>1.0*community_biomass - 1.0*community_biomass_reverse_44dc1</td>
+            </tr><tr>
+                <td><strong>Compartments</strong></td>
+                <td>cyano_c, cyano_p, cyano_u, cyano_e, cyano_medium, medium, fraction_reaction, yeast_c, yeast_m, yeast_ce, yeast_er, yeast_p, yeast_n, yeast_e, yeast_erm, yeast_g, yeast_v, yeast_lp, yeast_bio, yeast_medium, yeast_vm, yeast_gm, yeast_mm</td>
+            </tr>
+          </table>
+#+end_export
+
+
+* Model analysis
+** Composition-Biomass plot
+
+#+begin_src jupyter-python :exports both :eval query
+  import pandas as pd
+
+  community_model.convert_to_fixed_abundance()
+  # Iterate over the fractions in steps of 0.01
+
+  rows = []
+  for i in range(0,101,1):  # fraction of Dtrp
+      j = 100-i              # fraction of Dleu
+      
+      abundances = {"cyano": i/100., "yeast": j/100.}
+
+      # Apply the abundances
+      community_model.apply_fixed_abundance(abundances)
+      
+      # Calculate the optimal growth rate
+      solution = community_model.model.optimize()
+      growth = 0. if str(solution.status) == "infeasible" or abs(solution.objective_value) < community_model.model.tolerance else solution.objective_value
+      rows.append({"cyano": i/100., "yeast": j/100., "growth": growth})
+
+  growth_df = pd.DataFrame(rows)
+
+#+end_src
+
+#+RESULTS:
+
+#+begin_src jupyter-python :exports both :eval query
+  import matplotlib.pyplot as plt
+  import seaborn as sns
+  sns.set_theme()
+
+  # Restructure dataframe for heatmap
+  #growth_df_pivot = growth_df.pivot(index="mh", columns="dv", values="growth")
+  #growth_df['ratio'] = growth_df['cyano']/growth_df['yeast']
+  # Draw a heatmap with the numeric values in each cell
+  sns.lineplot(growth_df, y='growth', x='cyano')
+  plt.ylim(-0.000)
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+| -0.0 | 1.4986324810300622 |
+[[file:./.ob-jupyter/a34776afc563ca4ccd30c4b7f31550fcadc0cbca.png]]
+:END:

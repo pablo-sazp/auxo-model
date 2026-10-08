@@ -1,4 +1,5 @@
 import pandas as pd
+import re
 from cobra.core.model import Model as CobraModel
 from cobra.flux_analysis import flux_variability_analysis, pfba
 
@@ -100,3 +101,30 @@ def get_community_exchanges(model: CommunityModel, fva_results: pd.DataFrame | N
     transfer_pivot.sort_values('combined', inplace=True)
             
     return transfer_pivot
+
+def search_met(model: CobraModel, query, compartment:str|None = None, ignore_case:bool = True):
+    if ignore_case:        
+        rexp = re.compile(query, re.IGNORECASE)
+    else:
+        rexp = re.compile(query)
+    
+    match_met = model.metabolites.query(rexp, attribute="name")
+    if compartment:
+        match_met = [met for met in match_met if met.compartment == compartment]
+
+    for met in match_met:
+        print(f"ID: {met.id}, Name: {met.name}, Compartment: {met.compartment}")
+
+def search_rxn(model: CobraModel, query, compartment:str|list[str]|None = None, ignore_case:bool = True):
+    if ignore_case:        
+        rexp = re.compile(query, re.IGNORECASE)
+    else:
+        rexp = re.compile(query)
+
+    match_rxn = model.reactions.query(rexp, attribute="name")
+    if compartment:
+        match_rxn = [rxn for rxn in match_rxn if set(compartment).issubset(list(rxn.compartments))]
+
+    
+    for rxn in match_rxn:
+        print(f"ID: {rxn.id}, Name: {rxn.name}, Compartment: {rxn.compartments}")
