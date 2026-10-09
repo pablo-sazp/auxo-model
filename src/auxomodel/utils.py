@@ -1,9 +1,9 @@
 import pandas as pd
 import re
-from cobra.core.model import Model as CobraModel
+from cobra.core.model import Model
 from cobra.flux_analysis import flux_variability_analysis, pfba
 
-def get_bounds(model: CobraModel):
+def get_bounds(model: Model):
     """Iterates over all reactions to find those with non-default upper or lower bounds.
     Default bounds are treated as either 0 or +- 1000"""
     print("Reactions that do not have default constraints:")
@@ -16,7 +16,7 @@ def get_bounds(model: CobraModel):
             print(f"\033[31mBlocked\033[0m -> {r.name} ({r.id}): [{r.lower_bound}, {r.upper_bound}]")
 
             
-def get_exchanges(model: CobraModel, filter_fluxes=False):
+def get_exchanges(model: Model, filter_fluxes=False):
     """Pretty print parsimonious flux of exchange reactions (and flux variability) for an optimized model"""
     # TODO: use solver tolerance instead of 0 to check if a flux is off
     fva_solution = flux_variability_analysis(model, model.exchanges, fraction_of_optimum = 0.99).reset_index(names='id')
@@ -102,7 +102,7 @@ def get_community_exchanges(model: CommunityModel, fva_results: pd.DataFrame | N
             
     return transfer_pivot
 
-def search_met(model: CobraModel, query, compartment:str|None = None, ignore_case:bool = True):
+def search_met(model: Model, query, compartment:str|None = None, ignore_case:bool = True):
     if ignore_case:        
         rexp = re.compile(query, re.IGNORECASE)
     else:
@@ -115,7 +115,7 @@ def search_met(model: CobraModel, query, compartment:str|None = None, ignore_cas
     for met in match_met:
         print(f"ID: {met.id}, Name: {met.name}, Compartment: {met.compartment}")
 
-def search_rxn(model: CobraModel, query, compartment:str|list[str]|None = None, ignore_case:bool = True):
+def search_rxn(model: Model, query, compartment:str|list[str]|None = None, ignore_case:bool = True):
     if ignore_case:        
         rexp = re.compile(query, re.IGNORECASE)
     else:
