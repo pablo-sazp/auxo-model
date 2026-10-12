@@ -482,6 +482,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     scale_fill_viridis_c() +
     labs(x = "Highest observed growth rate (µ) (h^-1)", y = "Experiment")
 #+end_src
+
 * Yeast growth rates
 
 #+begin_src R :session :results output :exports both
@@ -498,21 +499,21 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
       OD = log10(OD),
       ## model = slide(., ~lm(OD ~ time, data=.x)), .before = 1, .after = 0, .complete=FALSE
       slope = (OD - lag(OD)) / (time - lag(time)),
-      time_used = paste("Days:", floor(lag(time)), "-", time)
+      time_used = paste("Hours:", floor(lag(time)), "-", time)
     ) %>%
     ungroup() %>%
     filter(time %% 1 == 0,
-           time > 1)
+           time > 24)
 
   mu_averaged <- mu_data %>%
     summarize(.by=c(experiment_class, time, sucrose_conc, salt, time_used),
               slope_mean = mean(slope, na.rm=TRUE),
               slope_sd = sd(slope, na.rm=TRUE),
               ) %>%
-    ungroup() %>%
-    ## Adjust the units to h^-1
-    mutate(slope_mean = slope_mean/24,
-           slope_sd = slope_sd/24)
+    ungroup()
+    ## Time is in hours for yeast data
+    ## mutate(slope_mean = slope_mean/24,
+    ##        slope_sd = slope_sd/24)
 #+end_src
 
 #+RESULTS:
@@ -526,13 +527,14 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
 #+begin_src R :session :results output :exports both
   library(ggpubr)
   ## Rank experiments by growht rate
-   mu_averaged %>%
+  growth_plot <-  mu_averaged %>%
       #filter(time > 2) %>% # First two time points are not steady state
      group_by(experiment_class) %>%
          ## Get max growth rate for each experiment
       filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
       ungroup() %>%
-     mutate(experiment_class = fct_reorder(experiment_class, slope_mean)) %>%
+     mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
+            sucrose_conc = as.factor(sucrose_conc)) %>%
       ggplot(aes(x = slope_mean, y = experiment_class, fill = sucrose_conc))+
       geom_col(color="black")+
       geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
@@ -541,18 +543,19 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
       scale_x_continuous(limits=c(-0.0051, 0.12),
                          breaks=seq(0,0.12,0.01))+
       ## Indicate the period of the data
-      facet_wrap(~salt, scales="free_y", space="free_y")+
+      #facet_wrap(~salt, scales="free_y", space="free_y")+
       # Add data points at the same time point than the highest µ average
       geom_point(data =
                    ~ .x %>% 
                      select(experiment_class, time) %>% 
-                     inner_join(mu_data, by = c("experiment_class", "time")) %>%
-                     mutate(slope = slope / 24),
+                     inner_join(mu_data, by = c("experiment_class", "time")),
                  aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
                  position=position_jitter(height=0.25, width=0))+
-      theme_pubr(base_size=30)+
-     #scale_fill_viridis_c(type="seq", palette="Set2")+
-      labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+      theme_pubr(base_size=7)+
+     scale_fill_brewer(type="seq", palette="Set2")+
+     labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+  ggsave("../results/figures/yeast_growth.svg", growth_plot, width = 210, height =120, units = "mm")
+
 
     # Heatmap of growth_rates
   yeast_growth_rates %>%

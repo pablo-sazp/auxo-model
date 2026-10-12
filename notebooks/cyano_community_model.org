@@ -9,6 +9,14 @@
 
   #yeast_model = read_yeast_model()
   cyano_model = read_sbml_model('../models/iJN678/iJN678.biggr.sbml')
+
+  # Replace colons in reaction IDs with underscores
+  # Also clean numeric reaction IDs
+  for rxn in cyano_model.reactions:
+      if ':' in rxn.id:
+          rxn.id = rxn.id.replace(':', '_')
+      if rxn.id[0].isdigit():
+          rxn.id = f"R_{rxn.id}"
 #+end_src
 
 
@@ -163,6 +171,12 @@
 #+end_src
 
 #+RESULTS:
+: Read LP format model from file /tmp/tmpiwlitbhb.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1776 columns, 7966 nonzeros
+: Read LP format model from file /tmp/tmpi5avl82b.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1776 columns, 7966 nonzeros
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -230,23 +244,38 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  2026-10-08 11:22:58,930 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1226320.1bd4a765:No community model generated yet. Generating now:
-  2026-10-08 11:22:59,046 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1226320.1bd4a765:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-08 11:22:59,048 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1226320.1bd4a765:Note: no products in the objective function, adding biomass to it.
-  2026-10-08 11:23:03,002 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1226320.1bd4a765:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-08 11:23:03,003 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1226320.1bd4a765:Note: no products in the objective function, adding biomass to it.
-  2026-10-08 11:23:23,509 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1226320.1bd4a765:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-08 11:23:23,510 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1226320.1bd4a765:Generated community model.
+  Read LP format model from file /tmp/tmpqw0tj3zr.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  Read LP format model from file /tmp/tmp6qavldcp.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:06,939 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1302988.f684d8e8:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp0pluih1p.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:08,245 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-12 14:46:08,246 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpx4nxn06d.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:12,553 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-12 14:46:12,554 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpvs5haa8f.lp
+  Reading time = 0.01 seconds
+  : 2032 rows, 4208 columns, 15142 nonzeros
+  2026-10-12 14:46:24,346 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1302988.f684d8e8:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-12 14:46:24,347 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1302988.f684d8e8:Generated community model.
   Objective
   =========
-  1.0 community_biomass = 0.08835813408027629
+  1.0 community_biomass = 0.08835330630568677
 
   Uptake
   ------
@@ -254,18 +283,18 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   __iJN678__photon_medium EX___iJN678__photon_medium     43.34         0  0.00%
                ca2_medium              EX_ca2_medium 0.0003987         0  0.00%
                co2_medium              EX_co2_medium       3.7         1 99.99%
-           cobalt2_medium          EX_cobalt2_medium 0.0002854         0  0.00%
+           cobalt2_medium          EX_cobalt2_medium 0.0002874         0  0.00%
                cu2_medium              EX_cu2_medium 0.0002658         0  0.00%
                fe2_medium              EX_fe2_medium 0.0006614         0  0.00%
                fe3_medium              EX_fe3_medium 0.0006022         0  0.00%
                h2o_medium              EX_h2o_medium     1.623         0  0.00%
                  k_medium                EX_k_medium   0.01495         0  0.00%
-               mg2_medium              EX_mg2_medium  0.002542         0  0.00%
+               mg2_medium              EX_mg2_medium  0.002541         0  0.00%
                mn2_medium              EX_mn2_medium 0.0002676         0  0.00%
-              mobd_medium             EX_mobd_medium 0.0002677         0  0.00%
+              mobd_medium             EX_mobd_medium 0.0002676         0  0.00%
                na1_medium              EX_na1_medium 0.0003346         0  0.00%
                nh4_medium              EX_nh4_medium    0.7964         0  0.00%
-                pi_medium               EX_pi_medium   0.06098         0  0.00%
+                pi_medium               EX_pi_medium   0.06099         0  0.00%
                so4_medium              EX_so4_medium   0.01676         0  0.00%
                zn2_medium              EX_zn2_medium 0.0002658         0  0.00%
        dleu_rdmbzi_dleu_c      dleu_EX_rdmbzi_dleu_c  1.97E-06        14  0.00%
@@ -276,7 +305,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
             Metabolite               Reaction       Flux  C-Number C-Flux
               h_medium            EX_h_medium    -0.7134         0  0.00%
              o2_medium           EX_o2_medium     -3.992         0  0.00%
-       cpd11416_medium      community_biomass   -0.08836         0  0.00%
+       cpd11416_medium      community_biomass   -0.08835         0  0.00%
   dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -5.959E-05         6 10.00%
   dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.0005363         6 90.00%
 #+end_example
