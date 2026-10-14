@@ -32,3 +32,43 @@ def map_composition_growth_space(community_model: pycomo.CommunityModel, num_dat
     
     return growth_df
 
+def find_and_block_zero_flux_reactions(community_model: pycomo.CommunityModel):
+    """
+    Find reactions that carry zero flux in all possible conditions and set their bounds to 0
+    """
+    pycomo_rxn_ids = [rxn.id for rxn in community_model.f_reactions] # Dummy pycomo reactions (ub, lb)
+    pycomo_rxn_ids.extend(['cyano_fraction_reaction', 'yeast_fraction_reaction', 'community_biomass', 'abundance_reaction', 'f_final'])
+    
+    all_rxn = {rxn.id for rxn in community_model.model.reactions}
+    #exchanges = {rxn.id for rxn in community_model.model.exchanges} # Exchanges are also not to be removed
+    metabolic_reactions = list(all_rxn - set(pycomo_rxn_ids))
+
+    community_model.apply_fixed_growth_rate(0.0)
+    
+    print("Running fva")
+    fva_results = community_model.run_fva(
+        composition_agnostic=True,
+        fraction_of_optimum=0.0,
+        loopless=False,
+        only_exchange_reactions=False,
+        reactions = metabolic_reactions # All "real" reactions
+    )
+
+    # Filter reactions for which max and min are under tolerance
+    tolerance = community_model.model.tolerance
+    zero_cutoff = 1e-12         # Lower than tolerance, but some reactions might really need a flux under tolerance
+    
+    zero_flux_rxns = fva_results[
+        (fva_results["min_flux"].abs() <= zero_cutoff) & 
+        (fva_results["max_flux"].abs() <= zero_cutoff)
+    ].index.tolist()
+
+    print(f"Found {len(zero_flux_rxns)} blocked reactions for given medium.")
+
+    for rxn_id in zero_flux_rxns:
+        community_model.change_reaction_bounds(rxn_id, lower_bound=0., upper_bound=0.)
+    
+    print("Changed bounds for blocked reactions")
+    community_model.model.repair()
+
+    return zero_flux_rxns

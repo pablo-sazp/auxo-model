@@ -5,6 +5,7 @@
 # Test max biomass when constraining those reactions at e.g. 100 regularly spaced fluxes between max and min.
 
 import os
+import re
 import numpy as np
 import pandas as pd
 import cobra
@@ -155,4 +156,5 @@ if __name__=="__main__":
 
     os.makedirs("./results/exchange_scanning", exist_ok=True)
     date_str = datetime.datetime.now().strftime("%Y-%m-%d")
-    result.to_csv(f"./results/exchange_scanning/exchange_scanning_{date_str}_{model}.csv")
+    model_name = re.match(re.compile(r'.*?\/([a-zA-z0-9]+)(?:.sbml)$'), args.model).group(1)
+    result.to_csv(f"./results/exchange_scanning/{date_str}_{model_name}.csv")
