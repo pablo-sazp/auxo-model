@@ -4,7 +4,7 @@ import re
 import numpy as np
 import pandas as pd
 import cobra
-from cobra.sampling import HopsySampler
+from cobra.sampling import OptGPSampler
 import pycomo
 
 import logging
@@ -12,6 +12,7 @@ import argparse
 import time
 import datetime
 from pathlib import Path
+import json
 
 ## Configure logger
 logging.basicConfig(
@@ -33,11 +34,10 @@ def main(model_path:str, chain_number:int, samples_per_chain:int, thinning:int):
     
     # Initialize sampler
     logger.info("Initializing sampler")
-    sampler = HopsySampler(
+    sampler = OptGPSampler(
         model=model,
         thinning=thinning,
         processes=chain_number,
-        rounding=True
     )
 
     # Sample n samples_per_chain for each chain
@@ -77,13 +77,13 @@ if __name__=="__main__":
         "--samples-per-chain",
         type=int,
         required=False,
-        default=5000
+        default=3000
     )
     _ = parser.add_argument(
         "--thinning",
         type=int,
         required=False,
-        default=100
+        default=10000
     )
     
     args = parser.parse_args()
@@ -94,8 +94,8 @@ if __name__=="__main__":
     # model_name = re.match(re.compile(r'.*?\/([a-zA-Z0-9]+)(?:.sbml)$'), args.model).group(1)
     
     os.makedirs("./results/flux_sampling", exist_ok=True)
-    output_dir = f"./results/flux_sampling/{date_str}_{model_name}"
-    os.makedirs(output_dir)
+    output_dir = f"./results/flux_sampling/{date_str}_{model_name}_t{args.thinning}"
+    os.makedirs(output_dir, exist_ok=True)
 
     # Logger file handler
     fh = logging.FileHandler(os.path.join(output_dir, "sampling.log"))
@@ -112,12 +112,38 @@ if __name__=="__main__":
 
     # Write results
     logger.info(f"Writing results to {output_dir}")
-    results.to_csv(os.path.join(output_dir, "results.csv"))
+    results.to_csv(os.path.join(output_dir, "results.csv.gz"), compression="gzip") # Compressed, they are pretty large (> 5 GB)
     if results_valid is not None:
-        results_valid.to_csv(os.path.join(output_dir, "valid_results.csv"))
+        results_valid.to_csv(os.path.join(output_dir, "valid_results.csv.gz"), compression="gzip")
     
 
     end_cpu = time.process_time()
     end_wall = time.perf_counter()
     logger.info(f"CPU Time: {round((end_cpu - start_cpu)/3600, 4)} hours")
     logger.info(f"Wall Time: {round((end_wall - start_wall)/3600, 4)} hours")
+
+    # Write run metadata to JSON
+    valid_count = len(results_valid) if results_valid is not None else len(results)
+    metadata = {
+        "model_name": model_name,
+        "model_file": str(args.model),
+        "run_date": date_str,
+        "parameters": {
+            "chain_number": args.chain_number,
+            "samples_per_chain": args.samples_per_chain,
+            "thinning": args.thinning,
+            "total_samples_requested": args.chain_number * args.samples_per_chain
+        },
+        "results": {
+            "total_samples_generated": len(results),
+            "valid_samples": valid_count,
+            "fraction_valid": round(valid_count / len(results), 4)
+        },
+        "performance": {
+            "cpu_time_hours": round((end_cpu - start_cpu)/3600, 4),
+            "wall_time_hours": round((end_wall - start_wall)/3600, 4)
+        }
+    }
+    with open(f"{output_dir}/run_metadata.json", "w") as f:
+        json.dump(metadata, f, indent=4)
+    logger.info(f"Run metadata written to {output_dir}/run_metadata.json")

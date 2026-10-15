@@ -1,5 +1,84 @@
 #+Title: Analyzing sampling data
 
+* Data parsing
+#+begin_src R :session :results output :exports both
+  setwd("notebooks/")
+  library(tidyverse)
+  library(coda)
+  library(jsonlite)
+
+  parse_mcmc_sampling <- function(data_dir, return_mcmc = FALSE){
+    # Read metadata
+    metadata_path <- file.path(data_dir, "run_metadata.json")
+    if (!file.exists(metadata_path)) {
+      stop(paste("Metadata file not found at:", metadata_path))
+    }
+    
+    metadata <- jsonlite::fromJSON(metadata_path)
+
+    # Read sampling results
+    if(metadata$results$fraction_valid == 1){
+      target_file <- file.path(data_dir, "results.csv")
+    }
+    else{
+    # If not all results are valid read the valid results
+      target_file <- file.path(data_dir, "valid_results.csv")
+      warning("Not all samples were valid, reading valid_results.csv")
+    }
+
+    raw_data <- readr::read_csv(target_file, show_col_types = FALSE)
+
+    if(return_mcmc) {
+    # If required, transform data into mcmc object, with data from the metadata file
+    chains <- raw_data %>%
+      split(., .$chain_id) %>%
+      lapply(., function(chain) {
+        clean_chain_data <- chain %>%
+          select(-chain_id, -matches("^\\...\\d+$|^Unnamed")) %>% # Remove chain id and pandas index column
+          as.matrix()
+        
+        coda::mcmc(
+                data=clean_chain_data,
+                thin=metadata$parameters$thinning
+              )
+      }) %>%
+      coda::mcmc.list(.)
+    
+      return(chains)
+    }
+    else{
+      # Return the full dataframe
+      clean_data <- raw_data %>%
+        select(-chain_id)
+      return(clean_data)
+    }
+  }
+
+  # Test data
+  sample_data <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_WT_1sample/")
+  sample_chains <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_WT_1sample/", return_mcmc = TRUE)
+#+end_src
+
+
+* Analyzing convergence
+#+begin_src R :session :results output :exports both
+  #Make up sampling chains
+  samples_per_chain <- nrow(data_clean)/15
+
+  data_chains <- data_clean %>%
+    mutate(chain_id = ceiling(row_number()/samples_per_chain))
+
+  # Check trace
+  library(coda)
+  chains <- split(data_chains, data_chains$chain_id) %>%
+    lapply(., function(x) {
+      coda::mcmc(x, thin = 100)
+    }) %>%
+    mcmc.list(.)
+
+  #plot(chains[[1]])
+#+end_src
+
 * Analysis
 ** Data reading
 
@@ -22,7 +101,7 @@
 ✖ dplyr::filter() masks stats::filter()
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
-indexing sampling_2026-10-06_10k_nonreduced.csv [=----------------------------------------------------------------------------------------------------------------------------------] 96.64GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [====================================================================================================================================] 4.49GB/s, eta:  0s                                                                                                                                                                                                                                            New names:
+indexing sampling_2026-10-06_10k_nonreduced.csv [=---------------------------------------------------------------------------------------------------------------------------------] 137.83GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===========================================================================================-----------------------------------------] 2.65GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=============================================================================================---------------------------------------] 2.58GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=================================================================================================-----------------------------------] 2.57GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [========================================================================================================----------------------------] 2.56GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===========================================================================================================-------------------------] 2.45GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=============================================================================================================-----------------------] 2.39GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===============================================================================================================---------------------] 2.33GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [==================================================================================================================------------------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=======================================================================================================================-------------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [============================================================================================================================--------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===================================================================================================================================-] 2.35GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [====================================================================================================================================] 2.36GB/s, eta:  0s                                                                                                                                                                                                                                            New names:
 • `` -> `...1`
 Rows: 10005 Columns: 4157
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,3 +173,4 @@ dbl (4157): ...1, dtrp_HEX1_dtrp_c, dtrp___iJN678__GLUK_syn_dtrp_c, dtrp__34DHOX
     geom_point()+
     scale_color_viridis_c()
 #+end_src
+
