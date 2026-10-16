@@ -1,8 +1,8 @@
 #+Title: Analyzing sampling data
-
+#+PROPERTY: header-args:jupyter-R :kernel auxo-model-R :session /-:pablo@mumin.dyn.scilifelab.se:/home/pablo/.local/share/jupyter/runtime/kernel-a0ceda6d-f2df-4178-b7d1-d437b154641a.json
 * Data parsing
 #+begin_src R :session :results output :exports both
-  setwd("notebooks/")
+  setwd("./notebooks/")
   library(tidyverse)
   library(coda)
   library(jsonlite)
@@ -18,11 +18,11 @@
 
     # Read sampling results
     if(metadata$results$fraction_valid == 1){
-      target_file <- file.path(data_dir, "results.csv")
+      target_file <- file.path(data_dir, "results.csv.gz")
     }
     else{
     # If not all results are valid read the valid results
-      target_file <- file.path(data_dir, "valid_results.csv")
+      target_file <- file.path(data_dir, "valid_results.csv.gz")
       warning("Not all samples were valid, reading valid_results.csv")
     }
 
@@ -53,31 +53,56 @@
       return(clean_data)
     }
   }
-
-  # Test data
-  sample_data <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_WT_1sample/")
-  sample_chains <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_WT_1sample/", return_mcmc = TRUE)
 #+end_src
+
+#+RESULTS:
+#+begin_example
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+
+Attaching package: ‘jsonlite’
+
+The following object is masked from ‘package:purrr’:
+
+    flatten
+#+end_example
 
 
 * Analyzing convergence
+** Comparing sampling runs in the large model
+
 #+begin_src R :session :results output :exports both
-  #Make up sampling chains
-  samples_per_chain <- nrow(data_clean)/15
-
-  data_chains <- data_clean %>%
-    mutate(chain_id = ceiling(row_number()/samples_per_chain))
-
-  # Check trace
   library(coda)
-  chains <- split(data_chains, data_chains$chain_id) %>%
-    lapply(., function(x) {
-      coda::mcmc(x, thin = 100)
-    }) %>%
-    mcmc.list(.)
 
-  #plot(chains[[1]])
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  mcmc_list <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t10000/",
+                             return_mcmc=TRUE)
+
+
+  # Raftery diagnostics (Nmin, I)
+  results <- raftery.diag(mcmc_list, s=0.9)
+
+  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+                                                        summary()})
+
+  # Community biomass plots
+  com_biomass <- mcmc_list[, c("community_biomass", "cyano_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
 #+end_src
+
+#+RESULTS:
+: Error in parse_mcmc_sampling("../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100",  (from #5) : 
+:   Metadata file not found at: ../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100/run_metadata.json
+
 
 * Analysis
 ** Data reading

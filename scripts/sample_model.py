@@ -32,29 +32,47 @@ def main(model_path:str, chain_number:int, samples_per_chain:int, thinning:int):
     com_biomass_reaction = model.reactions.get_by_id('community_biomass')
     com_biomass_reaction.bounds = (0.0, 100.0)
     
-    # Initialize sampler
-    logger.info("Initializing sampler")
-    sampler = OptGPSampler(
-        model=model,
-        thinning=thinning,
-        processes=chain_number,
-    )
-
-    # Sample n samples_per_chain for each chain
     total_sample_number = chain_number*samples_per_chain
     logger.info(f"Starting sampling process for {chain_number} chains with n={samples_per_chain} each (thinning: {thinning})")
     
+    all_chain_results = []
+    all_valid_results = []
+
+    # One independent run for each chain
+    for chain_id in range(chain_number):
+        # Initialize sampler
+        logger.info(f"Initializing sampler for chain {chain_id}")
+        sampler = OptGPSampler(
+            model=model,
+            thinning=thinning,
+            processes=15,       # Uses almost all CPU cores, should be changed in a different computer
+        )                       # Default seed settings use init timestamp at seed, ensuring different seeds for different chains
+
+        # Draw samples for this specific chain
+        logger.info(f"Sampling chain {chain_id}")
+        chain_samples = sampler.sample(n=samples_per_chain)
+        # Validate feasibility before adding metadata columns (so reaction IDs match)
+        is_valid = sampler.validate(chain_samples) == "v"
+        valid_chain_samples = chain_samples[is_valid].copy()
+        # Assign chain id
+        chain_samples = chain_samples.assign(chain_id=chain_id)
+        valid_chain_samples = valid_chain_samples.assign(chain_id=chain_id)
+
+        all_chain_results.append(chain_samples)
+        all_valid_results.append(valid_chain_samples)
+
+    # Convert results into a dataframe
+    results_df = pd.concat(all_chain_results, ignore_index=True)
+    valid_df = pd.concat(all_valid_results, ignore_index=True)
     
-    sample_results = sampler.sample(n = total_sample_number)
-    sample_results_with_chain_id = sample_results.assign(chain_id=np.repeat(np.arange(sampler.processes), samples_per_chain))
-
     # Validate feasibility of results
-    sample_valid = sample_results_with_chain_id[sampler.validate(sample_results) == "v"] #Count how many samples are valid
-    if len(sample_valid) < total_sample_number:
+    invalid_count = len(results_df) - len(valid_df)
+    
+    if invalid_count > 0:
         logger.warning(f"Not all samples are numerically valid, valid datapoints can be found in valid_results.csv")
-        return sample_results_with_chain_id, sample_valid
+        return all_chain_results, all_valid_results
 
-    return sample_results_with_chain_id, None
+    return all_chain_results, None
 
 if __name__=="__main__":
     start_cpu = time.process_time()
@@ -71,19 +89,19 @@ if __name__=="__main__":
         "--chain-number",
         type=int,
         required=False,
-        default=5
+        default=4
     )
     _ = parser.add_argument(
         "--samples-per-chain",
         type=int,
         required=False,
-        default=3000
+        default=3000            # 200 samples per CPU core used
     )
     _ = parser.add_argument(
         "--thinning",
         type=int,
         required=False,
-        default=10000
+        default=1e5
     )
     
     args = parser.parse_args()
@@ -111,7 +129,7 @@ if __name__=="__main__":
     
 
     # Write results
-    logger.info(f"Writing results to {output_dir}")
+    logger.info(f"All samples done. Writing results to {output_dir}")
     results.to_csv(os.path.join(output_dir, "results.csv.gz"), compression="gzip") # Compressed, they are pretty large (> 5 GB)
     if results_valid is not None:
         results_valid.to_csv(os.path.join(output_dir, "valid_results.csv.gz"), compression="gzip")
@@ -132,7 +150,7 @@ if __name__=="__main__":
             "chain_number": args.chain_number,
             "samples_per_chain": args.samples_per_chain,
             "thinning": args.thinning,
-            "total_samples_requested": args.chain_number * args.samples_per_chain
+            "total_samples_requested_per_chain": args.samples_per_chain * args.thinning
         },
         "results": {
             "total_samples_generated": len(results),
