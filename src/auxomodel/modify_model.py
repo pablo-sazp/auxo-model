@@ -264,6 +264,72 @@ def harmonize_chebi_annotations(cyano_model: Model, yeast_model: Model):
     cyano_model.repair()
     yeast_model.repair()
 
-    
 
+# Reducing single organism models
+from cobra.flux_analysis import fastcc
+from cobra.util.solver import linear_reaction_coefficients
+
+def port_constraints(original_model, reduced_model, strict=False):
+    """Transfer reaction bounds and the linear objective to a reduced model."""
+
+    original_ids = {r.id for r in original_model.reactions}
+    reduced_ids = {r.id for r in reduced_model.reactions}
+
+    report = {
+        "bounds_transferred": [],
+        "missing_reactions": sorted(original_ids - reduced_ids),
+        "objective_transferred": [],
+        "missing_objective_reactions": [],
+    }
+
+    # Transfer bounds for reactions that remain
+    for rxn_id in original_ids & reduced_ids:
+        original_rxn = original_model.reactions.get_by_id(rxn_id)
+        reduced_rxn = reduced_model.reactions.get_by_id(rxn_id)
+
+        reduced_rxn.bounds = original_rxn.bounds
+        report["bounds_transferred"].append(rxn_id)
+
+    # Transfer the original linear objective
+    original_objective = linear_reaction_coefficients(original_model)
+    objective_expression = 0
+
+    for original_rxn, coefficient in original_objective.items():
+        rxn_id = original_rxn.id
+
+        if rxn_id in reduced_ids:
+            reduced_rxn = reduced_model.reactions.get_by_id(rxn_id)
+            objective_expression += coefficient * reduced_rxn.flux_expression
+            report["objective_transferred"].append(rxn_id)
+        else:
+            report["missing_objective_reactions"].append(rxn_id)
+
+    if strict and report["missing_objective_reactions"]:
+        raise ValueError(
+            "Objective reactions removed from reduced model: "
+            + ", ".join(report["missing_objective_reactions"])
+        )
+
+    # Assign the objective expression and preserve its direction
+    reduced_model.objective = objective_expression
+    reduced_model.objective_direction = original_model.objective_direction
+
+    return reduced_model, report
+
+def reduce_model(model: Model):
+    """Removes redundant (blocked) reactions the provided model using fastcc."""
+    
+    # Create a working copy
+    working_model = model.copy()
+    # Open all exchanges
+    exchanges = working_model.exchanges
+    for rxn in exchanges:
+        rxn_id = rxn.id
+        working_model.reactions.get_by_id(rxn_id).bounds = (-1000.0, 1000.0)
+
+    # Run Fastcc
+    reduced_model = fastcc(working_model)
+    reduced_clean, _ = port_constraints(model, reduced_model)
+    
+    return reduced_clean
 
