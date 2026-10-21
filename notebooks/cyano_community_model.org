@@ -5,13 +5,18 @@
 * Preparing models
 #+begin_src jupyter-python :exports both
   import os
-
-  os.environ['YEAST_GEM_PATH'] = os.path.join(os.getcwd(), '../models/yeast-GEM-9.1.1/')
-  from yeastgem import read_yeast_model
   from cobra.io import read_sbml_model
 
   #yeast_model = read_yeast_model()
   cyano_model = read_sbml_model('../models/iJN678/iJN678.biggr.sbml')
+
+  # Replace colons in reaction IDs with underscores
+  # Also clean numeric reaction IDs
+  for rxn in cyano_model.reactions:
+      if ':' in rxn.id:
+          rxn.id = rxn.id.replace(':', '_')
+      if rxn.id[0].isdigit():
+          rxn.id = f"R_{rxn.id}"
 #+end_src
 
 
@@ -37,10 +42,13 @@
   for r_id, (lb, ub) in autotrophy_conditions.items():
       cyano_model.reactions.get_by_id(r_id).bounds = (lb, ub)
 
-  # Changing the objective reaction to Ec_SynAuto and blocking the alternative biomass reactions (for sampling)
+  # Changing the objective reaction to Ec_SynAuto and removing the alternative biomass reactions (for sampling)
   cyano_model.objective = 'BIOMASS_Ec_SynAuto'
-  cyano_model.reactions.BIOMASS_Ec_SynHetero.knock_out()
-  cyano_model.reactions.BIOMASS_Ec_SynMixo.knock_out()
+
+  cyano_model.remove_reactions([
+      cyano_model.reactions.get_by_id('BIOMASS_Ec_SynHetero'),
+      cyano_model.reactions.get_by_id('BIOMASS_Ec_SynMixo')])
+
   auto_sol = cyano_model.optimize()
 
   # Under aerobic conditions, the bidirectional hydrogenase is not active
@@ -63,6 +71,12 @@
 
 #+RESULTS:
 #+begin_example
+  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+    warn("need to pass in a list")
+
+  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+    warn("need to pass in a list")
+
   INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
   INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
@@ -70,7 +84,6 @@
   INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
   INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
   INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
   INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
@@ -78,24 +91,48 @@
   INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
   INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
   INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
   INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
   INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
   INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
-  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_e, copying val__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite val__L_p, copying val__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for val added (('EX_val__L_e', 'VALtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
+  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_e, copying cys__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_p, copying cys__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for cys added (('EX_cys__L_e', 'CYStex'))
   INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
-  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_e, copying ile__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_p, copying ile__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for ile added (('EX_ile__L_e', 'ILEtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_e, copying met__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite met__L_p, copying met__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for met added (('EX_met__L_e', 'METtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_e, copying asn__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_p, copying asn__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for asn added (('EX_asn__L_e', 'ASNtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_e, copying thr__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_p, copying thr__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for thr added (('EX_thr__L_e', 'THRtex'))
+  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_e, copying trp__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_p, copying trp__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for trp added (('EX_trp__L_e', 'TRPtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
-  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_e, copying phe__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite phe__L_p, copying phe__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for phe added (('EX_phe__L_e', 'PHEtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
-  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
+  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_e, copying tyr__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite tyr__L_p, copying tyr__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for tyr added (('EX_tyr__L_e', 'TYRtex'))
   INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
   INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
+  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_e, copying asp__L_c
+  WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_p, copying asp__L_c
+  INFO:auxomodel.modify_model:Exchange reactions for asp added (('EX_asp__L_e', 'ASPtex'))
 #+end_example
 
 ** Create knockout models
@@ -128,12 +165,18 @@
 
       model.repair()
       model.name = f"iJN678_{strain['prefix']}"
-      #write_sbml_model(model, f"../models/iJN678/{model.name}")
+      #write_sbml_model(model, f"../models/iJN678/{model.name}.sbml")
 
-  #write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT')
+  #write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT.sbml')
 #+end_src
 
 #+RESULTS:
+: Read LP format model from file /tmp/tmpiwlitbhb.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1776 columns, 7966 nonzeros
+: Read LP format model from file /tmp/tmpi5avl82b.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1776 columns, 7966 nonzeros
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -201,25 +244,38 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  2026-10-06 11:40:02,425 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1203758.e6e4fb91:No community model generated yet. Generating now:
-  2026-10-06 11:40:02,930 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1203758.e6e4fb91:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-06 11:40:02,931 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1203758.e6e4fb91:Note: no products in the objective function, adding biomass to it.
-  2026-10-06 11:40:06,942 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1203758.e6e4fb91:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-06 11:40:06,943 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1203758.e6e4fb91:Note: no products in the objective function, adding biomass to it.
-  2026-10-06 11:40:24,772 - PyCoMo - WARNING - No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
-  WARNING:pycomo.1203758.e6e4fb91:No annotation overlap found for matching several metabolites (10). Please make sure that the matched metabolites are indeed representing the same substance in all models! The list of metaboliteswithout annotation overlap can be accessed via 'model.no_annotation_overlap'
-  2026-10-06 11:40:25,243 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1203758.e6e4fb91:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-06 11:40:25,245 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1203758.e6e4fb91:Generated community model.
+  Read LP format model from file /tmp/tmpqw0tj3zr.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  Read LP format model from file /tmp/tmp6qavldcp.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:06,939 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1302988.f684d8e8:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp0pluih1p.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:08,245 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-12 14:46:08,246 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpx4nxn06d.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1776 columns, 7966 nonzeros
+  2026-10-12 14:46:12,553 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-12 14:46:12,554 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpvs5haa8f.lp
+  Reading time = 0.01 seconds
+  : 2032 rows, 4208 columns, 15142 nonzeros
+  2026-10-12 14:46:24,346 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1302988.f684d8e8:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-12 14:46:24,347 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1302988.f684d8e8:Generated community model.
   Objective
   =========
-  1.0 community_biomass = 0.08836138148860423
+  1.0 community_biomass = 0.08835330630568677
 
   Uptake
   ------
@@ -227,19 +283,19 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   __iJN678__photon_medium EX___iJN678__photon_medium     43.34         0  0.00%
                ca2_medium              EX_ca2_medium 0.0003987         0  0.00%
                co2_medium              EX_co2_medium       3.7         1 99.99%
-           cobalt2_medium          EX_cobalt2_medium 0.0002854         0  0.00%
+           cobalt2_medium          EX_cobalt2_medium 0.0002874         0  0.00%
                cu2_medium              EX_cu2_medium 0.0002658         0  0.00%
                fe2_medium              EX_fe2_medium 0.0006614         0  0.00%
-               fe3_medium              EX_fe3_medium 0.0006023         0  0.00%
+               fe3_medium              EX_fe3_medium 0.0006022         0  0.00%
                h2o_medium              EX_h2o_medium     1.623         0  0.00%
                  k_medium                EX_k_medium   0.01495         0  0.00%
-               mg2_medium              EX_mg2_medium  0.002542         0  0.00%
+               mg2_medium              EX_mg2_medium  0.002541         0  0.00%
                mn2_medium              EX_mn2_medium 0.0002676         0  0.00%
-              mobd_medium             EX_mobd_medium 0.0002677         0  0.00%
+              mobd_medium             EX_mobd_medium 0.0002676         0  0.00%
                na1_medium              EX_na1_medium 0.0003346         0  0.00%
                nh4_medium              EX_nh4_medium    0.7964         0  0.00%
-                pi_medium               EX_pi_medium   0.06098         0  0.00%
-               so4_medium              EX_so4_medium   0.01677         0  0.00%
+                pi_medium               EX_pi_medium   0.06099         0  0.00%
+               so4_medium              EX_so4_medium   0.01676         0  0.00%
                zn2_medium              EX_zn2_medium 0.0002658         0  0.00%
        dleu_rdmbzi_dleu_c      dleu_EX_rdmbzi_dleu_c  1.97E-06        14  0.00%
        dtrp_rdmbzi_dtrp_c      dtrp_EX_rdmbzi_dtrp_c 1.773E-05        14  0.01%
@@ -249,7 +305,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
             Metabolite               Reaction       Flux  C-Number C-Flux
               h_medium            EX_h_medium    -0.7134         0  0.00%
              o2_medium           EX_o2_medium     -3.992         0  0.00%
-       cpd11416_medium      community_biomass   -0.08836         0  0.00%
+       cpd11416_medium      community_biomass   -0.08835         0  0.00%
   dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -5.959E-05         6 10.00%
   dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.0005363         6 90.00%
 #+end_example

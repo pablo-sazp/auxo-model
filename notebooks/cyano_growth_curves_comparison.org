@@ -80,9 +80,27 @@
 #+end_src
 
 #+RESULTS:
-: Error in setwd("notebooks/") : cannot change working directory
+#+begin_example
+
+Attaching package: ‘janitor’
+
+The following objects are masked from ‘package:stats’:
+
+    chisq.test, fisher.test
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+#+end_example
 
 
+* Cyanobacteria co-culture data
 ** Data Loading
 #+begin_src R :session :results output :exports both
   auxo_data <- parse_growth_excel("../data/auxotroph_growth_characterization/20260309_All_auxotrophs_v1_Alva/Processed_data_OD730_auxotrophs.xlsx") %>%
@@ -90,7 +108,7 @@
       mutation = stringr::str_replace(experiment, "(.leu[A-Z]|.trp[A-Z])(-YFP)?.*?\\(([+-])\\).*", "\\1\\2"),
       pathway = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\1"),
       supplemented = stringr::str_replace(experiment, ".(leu|trp)[A-Z].*?\\(([+-])\\).*", "\\2"),
-      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
+      experiment_class = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
       set = paste0(mutation, supplemented),
       media = paste0(pathway, supplemented)
     )
@@ -108,19 +126,19 @@
         stringr::str_detect(experiment, "WT") ~ "WT"
       ),
       supplemented = str_extract(experiment, "[+-]"), # Pathway indicates the aminoacid supplemented, supplemented only shows if anything was added
-      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
+      experiment_class = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?$", "\\1"),
       set = paste0(mutation, supplemented),
       media = paste0(pathway, supplemented)
     )
 
   all_auxo_data <- rbind(auxo_data, wt_data) %>%
     ## Detect dilutions and mark them
-    group_by(experiment2, time) %>%
+    group_by(experiment_class, time) %>%
     mutate(backdilution = ifelse(median(OD) == 0.1 & median(time) != 0,
       "dilution",
       "growth"
     )) %>%
-    group_by(experiment2) %>% # Mark the whole experiment as diluted if there is any backdilution in it
+    group_by(experiment_class) %>% # Mark the whole experiment as diluted if there is any backdilution in it
     mutate(backdilution = any(backdilution == "dilution")) %>%
     ## Removing early time points-definitely not at steady state
     filter(time > 0)
@@ -145,7 +163,7 @@
         stringr::str_detect(experiment, "\\:") ~ "Co-culture"
       ),
       supplemented = ifelse(pathway %in% c("Co-culture", "WT"),"-", str_extract(experiment, "[+-]")),
-      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
+      experiment_class = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
       set = paste0(mutation, supplemented),
       media = paste0(pathway, supplemented),
       backdilution = TRUE
@@ -168,7 +186,7 @@
         stringr::str_detect(experiment, "\\:") ~ "Co-culture"
       ),
       supplemented = ifelse(pathway %in% c("Co-culture", "WT"),"-", str_extract(experiment, "[+-]")),
-      experiment2 = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
+      experiment_class = stringr::str_replace(experiment, "(.*?)(\\.[0-9])?(_.*)$", "\\1\\3"),
       set = paste0(mutation, supplemented),
       media = paste0(pathway, supplemented),
       backdilution = TRUE
@@ -202,7 +220,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
 ** Plotting growth curves for auxo data
 #+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
   all_auxo_data_summarized <- all_auxo_data %>%
-    group_by(experiment2, time) %>%
+    group_by(experiment_class, time) %>%
     summarize(
       OD_mean = mean(OD),
       OD_sd = sd(OD),
@@ -258,7 +276,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     filter(time %% 1 == 0) # Remove decimal dates (OD after dilution) due to negative growth rates
 
    mu_averaged <- mu_data %>%
-     summarize(.by=c(experiment2, time),
+     summarize(.by=c(experiment_class, time),
         slope_mean = mean(slope, na.rm=TRUE),
         slope_sd = sd(slope, na.rm=TRUE),
         media = first(media),
@@ -270,7 +288,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
        supplemented = first(supplemented),
       ) %>%
      ungroup() %>%
-     group_by(experiment2) %>%
+     group_by(experiment_class) %>%
        ## Get max growth rate for each experiment
      filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
      ## Adjust the units to h^-1
@@ -280,10 +298,10 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
   ## Rank experiments by growht rate
   growth_plot <- mu_averaged %>%
     ungroup() %>%
-    mutate(experiment2 = fct_reorder(experiment2, slope_mean),
+    mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
            pathway = fct_relevel(pathway, c("WT")),
            supplemented = fct_relevel(supplemented, c("+"))) %>%
-    ggplot(aes(x = slope_mean, y = experiment2, fill = supplemented))+
+    ggplot(aes(x = slope_mean, y = experiment_class, fill = supplemented))+
     geom_col(color="black")+
     geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
                   width = .35)+
@@ -295,8 +313,8 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     # Add data points at the same time point than the highest µ average
     geom_point(data =
                  ~ .x %>% 
-                   select(experiment2, time) %>% 
-                   inner_join(mu_data, by = c("experiment2", "time")) %>%
+                   select(experiment_class, time) %>% 
+                   inner_join(mu_data, by = c("experiment_class", "time")) %>%
                    mutate(pathway = fct_relevel(pathway, c("WT")), # This is for facet order
                           slope = slope / 24),
                aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
@@ -314,7 +332,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
 
 #+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
   co_culture_data_summarized <- co_culture_data %>%
-    group_by(experiment2, time) %>%
+    group_by(experiment_class, time) %>%
     summarize(
       OD_mean = mean(OD),
       OD_sd = sd(OD),
@@ -331,7 +349,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     ungroup()
 
   growth <- co_culture_data_summarized %>%
-    ggplot(aes(x = time, y = OD_mean, color = pathway, shape = mutation, group = experiment2)) +
+    ggplot(aes(x = time, y = OD_mean, color = pathway, shape = mutation, group = experiment_class)) +
     geom_errorbar(aes(ymin = OD_mean - OD_sd, ymax = OD_mean + OD_sd),
       width = .1,
       color = "darkgrey"
@@ -371,7 +389,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     filter(time %% 1 == 0) ## Remove decimal dates (OD after dilution) due to negative growth rates 
 
    mu_averaged <- mu_data %>%
-     summarize(.by=c(experiment2, time),
+     summarize(.by=c(experiment_class, time),
         slope_mean = mean(slope, na.rm=TRUE),
         slope_sd = sd(slope, na.rm=TRUE),
         media = first(media),
@@ -391,14 +409,14 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
   ## Rank experiments by growht rate
   growth_plot <- mu_averaged %>%
     filter(time > 2) %>% # First two time points are not steady state
-    group_by(experiment2) %>%
+    group_by(experiment_class) %>%
        ## Get max growth rate for each experiment
     filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
     ungroup() %>%
-    mutate(experiment2 = fct_reorder(experiment2, slope_mean),
+    mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
            pathway = fct_relevel(pathway, c("WT")),
            supplemented = fct_relevel(supplemented, c("+"))) %>%
-    ggplot(aes(x = slope_mean, y = experiment2, fill = supplemented))+
+    ggplot(aes(x = slope_mean, y = experiment_class, fill = supplemented))+
     geom_col(color="black")+
     geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
                   width = .35)+
@@ -410,8 +428,8 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     # Add data points at the same time point than the highest µ average
     geom_point(data =
                  ~ .x %>% 
-                   select(experiment2, time) %>% 
-                   inner_join(mu_data, by = c("experiment2", "time")) %>%
+                   select(experiment_class, time) %>% 
+                   inner_join(mu_data, by = c("experiment_class", "time")) %>%
                    mutate(pathway = fct_relevel(pathway, c("WT")), # This is for facet order
                           slope = slope / 24),
                aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
@@ -430,15 +448,15 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
   # Heatmap of growth_rates
   mu_averaged %>%
     filter(!is.na(slope_mean)) %>%
-    mutate(experimental_set = ifelse(str_detect(experiment2, "_Alva"), "Data_Alva", "Data_Katerina"),
-           experiment2 = str_replace(experiment2, "(.*?)(_Katerina|_Alva)", "\\1")) %>%
+    mutate(experimental_set = ifelse(str_detect(experiment_class, "_Alva"), "Data_Alva", "Data_Katerina"),
+           experiment_class = str_replace(experiment_class, "(.*?)(_Katerina|_Alva)", "\\1")) %>%
     mutate(
       time_used = fct_reorder(time_used, time),
-      experiment2 = fct_reorder(experiment2, slope_mean),
+      experiment_class = fct_reorder(experiment_class, slope_mean),
       pathway = fct_relevel(pathway, c("WT")),
       supplemented = fct_relevel(supplemented, c("+"))
     ) %>%
-    ggplot(aes(x = time_used, y = experiment2, fill = slope_mean)) +
+    ggplot(aes(x = time_used, y = experiment_class, fill = slope_mean)) +
     geom_tile(color="white") +
     ## geom_text(aes(label = time_used, x = -0.0051)) +
     ## scale_x_continuous(
@@ -451,8 +469,8 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     ## geom_point(
     ##   data =
     ##     ~ .x %>%
-    ##       select(experiment2, time) %>%
-    ##       inner_join(mu_data, by = c("experiment2", "time")) %>%
+    ##       select(experiment_class, time) %>%
+    ##       inner_join(mu_data, by = c("experiment_class", "time")) %>%
     ##       mutate(
     ##         pathway = fct_relevel(pathway, c("WT")), # This is for facet order
     ##         slope = slope / 24
@@ -463,4 +481,94 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     theme_pubr(base_size = 30) +
     scale_fill_viridis_c() +
     labs(x = "Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+#+end_src
+
+* Yeast growth rates
+
+#+begin_src R :session :results output :exports both
+  yeast_growth_rates <- parse_growth_excel("../data/yeast_growth_characterization/yeast_OD_600_different_conc_sucrose_media_09_10.xlsx") %>%
+    mutate(experiment_class = stringr::str_replace(experiment, "^(.*?)(?:\\.|$)(.*)", "\\1"),
+           sucrose_conc = as.numeric(str_replace(experiment_class, "[A-Z0-9]{2} \\(([0-9]{1,2}) .*?\\)", "\\1")),
+           salt = stringr::str_detect(experiment_class, "NaCl"))
+
+
+  mu_data <- yeast_growth_rates %>%
+    group_by(experiment) %>%
+    arrange(time, .by_group = TRUE) %>%
+    mutate(
+      OD = log10(OD),
+      ## model = slide(., ~lm(OD ~ time, data=.x)), .before = 1, .after = 0, .complete=FALSE
+      slope = (OD - lag(OD)) / (time - lag(time)),
+      time_used = paste("Hours:", floor(lag(time)), "-", time)
+    ) %>%
+    ungroup() %>%
+    filter(time %% 1 == 0,
+           time > 24)
+
+  mu_averaged <- mu_data %>%
+    summarize(.by=c(experiment_class, time, sucrose_conc, salt, time_used),
+              slope_mean = mean(slope, na.rm=TRUE),
+              slope_sd = sd(slope, na.rm=TRUE),
+              ) %>%
+    ungroup()
+    ## Time is in hours for yeast data
+    ## mutate(slope_mean = slope_mean/24,
+    ##        slope_sd = slope_sd/24)
+#+end_src
+
+#+RESULTS:
+: Warning messages:
+: 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+: 2: There was 1 warning in `mutate()`.
+: ℹ In argument: `sucrose_conc = as.numeric(...)`.
+: Caused by warning:
+: ! NAs introduced by coercion
+
+#+begin_src R :session :results output :exports both
+  library(ggpubr)
+  ## Rank experiments by growht rate
+  growth_plot <-  mu_averaged %>%
+      #filter(time > 2) %>% # First two time points are not steady state
+     group_by(experiment_class) %>%
+         ## Get max growth rate for each experiment
+      filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
+      ungroup() %>%
+     mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
+            sucrose_conc = as.factor(sucrose_conc)) %>%
+      ggplot(aes(x = slope_mean, y = experiment_class, fill = sucrose_conc))+
+      geom_col(color="black")+
+      geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
+                    width = .35)+
+      geom_text(aes(label = time_used, x=-0.0051))+
+      scale_x_continuous(limits=c(-0.0051, 0.12),
+                         breaks=seq(0,0.12,0.01))+
+      ## Indicate the period of the data
+      #facet_wrap(~salt, scales="free_y", space="free_y")+
+      # Add data points at the same time point than the highest µ average
+      geom_point(data =
+                   ~ .x %>% 
+                     select(experiment_class, time) %>% 
+                     inner_join(mu_data, by = c("experiment_class", "time")),
+                 aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
+                 position=position_jitter(height=0.25, width=0))+
+      theme_pubr(base_size=7)+
+     scale_fill_brewer(type="seq", palette="Set2")+
+     labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+  ggsave("../results/figures/yeast_growth.svg", growth_plot, width = 210, height =120, units = "mm")
+
+
+    # Heatmap of growth_rates
+  yeast_growth_rates %>%
+    ungroup() %>%
+    mutate(
+      sucrose_conc = ifelse(is.na(sucrose_conc), 0, sucrose_conc),
+      experiment_class = fct_reorder(experiment_class, sucrose_conc)) %>%
+    ggplot(aes(x=time, y = OD, fill = sucrose_conc)) +
+    geom_point(color="black", shape = 21) +
+    geom_line(aes(group = experiment, color = sucrose_conc))+
+    scale_y_log10()+
+    facet_grid(~experiment_class)+
+    theme_pubr(base_size = 30)
+
+    
 #+end_src

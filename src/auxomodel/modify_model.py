@@ -26,13 +26,10 @@ def __retrieve_or_create_metabolite(metabolite_id: str, model: Model) -> tuple[M
             raise KeyError(f"A cytosolic species of {metabolite_id} could not be found. Ensure that {metabolite_id[:-1]}_c exists")
         
         # Metabolite does not exist in the target compartment but a cytosolic species exists for copying metadata
-        metabolite = Metabolite(
-            id=metabolite_id,
-            formula=metabolite_c.formula,
-            name=metabolite_c.name,
-            charge=metabolite_c.charge,
-            compartment=compartment
-        )
+        metabolite = metabolite_c.copy()
+        metabolite.id = metabolite_id
+        metabolite.compartment = compartment
+
         model.add_metabolites([metabolite])
         
         return metabolite, True
@@ -57,10 +54,11 @@ def get_transport_reactions(periplasm_metabolite_id: str, model: Model) -> list[
 from pathlib import Path
 import math
 
-def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptake: bool = False):
+def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptake: bool = False) -> None:
     """
     Modifies aminoacid transport on the iJN678 model based on the data from Labarre et al. (1987) and Quintanas et al. (2011)
     If constrain_uptake is set to True, upper bound of aminoacid uptake will be set according to the data of Labarre et al. (1987)
+    WARNING: Modifies model in-place.
     
     Assumptions:
     - There is an uncharacterized bidirectional hydrogen symporter for aminoacids with both capacity for uptake and secretion.
@@ -182,4 +180,164 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
             periplasm_diffussion_reaction.upper_bound = max_uptake
             
             
+
+def make_sucrose_secreter(model: Model) -> Model:
+    """
+    Adds the mutations present in the X48 strain needed to make a strain sucrose-secreting.
+    Returns a new model based on the one provided with the relevant mutations.
+
+    Mutations:
+    - ΔggpS: deletion of Glucosylglycerol-phosphate synthase -> eliminates glucosylglycerol sink
+    - +sps: Overexpression of sucrose phosphate synthase (not modeled)
+    - +cscB: Heterologous E. coli sucrose permease
+    """
+
+    new_model = model.copy() # avoid modifying the original model and return a copy
+    
+    # Knock-out of ggpS
+    GGPS = new_model.reactions.get_by_id('GGPS')
+    new_model.remove_reactions([GGPS]) # Fully removed from the model to simplify sampling
+
+    # Adds cscB - a proton symporter for glucose
+    # Sucrose is already present in the iJN678 model as an exchanged metabolite, only adding the permease is needed
+    SUCRcscb = Reaction(
+        id="SUCRcscb",
+        name="Heterologous cscB sucrose permease",
+        lower_bound=-1000.0,
+        upper_bound=1000.0
+    )
+    SUCRcscb.add_metabolites({
+        new_model.metabolites.get_by_id('h_p'): -1.0,
+        new_model.metabolites.get_by_id('sucr_p'): -1.0,
+        new_model.metabolites.get_by_id('h_c'): 1.0,
+        new_model.metabolites.get_by_id('sucr_c'): 1.0,
+    })
+    new_model.add_reactions([SUCRcscb])
+    return new_model
+    
+
+def harmonize_chebi_annotations(cyano_model: Model, yeast_model: Model):
+    """
+    Made for matching CHEBI annotations between the Yeast9 and iJN678 models
+    iJN678 has lists whereas Yeast9 only has one id per metabolite.
+    Assigns the cyano metabolite id to the exchange metabolite if both are in the extracellular compartment.
+     """
+    
+    for met_cyano in cyano_model.metabolites:
+        chebi1 = met_cyano.annotation.get("chebi")
+        if not chebi1:
+            continue
+            
+        # Standardize to list for comparison
+        if isinstance(chebi1, str):
+            chebi1 = [chebi1]
+            
+        for met_yeast in yeast_model.metabolites:
+            chebi2 = met_yeast.annotation.get("chebi")
+            if not chebi2:
+                continue
+                
+            # Standardize to list for comparison
+            if isinstance(chebi2, str):
+                chebi2 = [chebi2]
+                
+            # Check for overlapping CHEBI IDs
+            common_chebi = set(chebi1).intersection(set(chebi2))
+            
+            if common_chebi:
+                # Extract the single common ID
+                shared_id = list(common_chebi)[0]
+                #print(f"Common_metabolite: {met_cyano.id, met_yeast.id}. Shared ID: {shared_id}")
+                
+                # Overwrite both models to use the exact same single string
+                met_cyano.annotation["chebi"] = shared_id
+                met_yeast.annotation["chebi"] = shared_id
+
+                # Set the yeast metabolite formula to that in the cyano model (disabled for now)
+                # met_yeast.formula = met_cyano.formula
+                # met_yeast.charge = met_cyano.charge
+
+                # If both metabolites are in the extracellular compartment, assign the cyano id to both
+                if met_cyano.compartment == 'e' and met_yeast.compartment == 'e':
+                    met_yeast.id = met_cyano.id
+    # Repair both models
+    cyano_model.repair()
+    yeast_model.repair()
+
+
+# Reducing single organism models
+from cobra.flux_analysis import fastcc
+from cobra.util.solver import linear_reaction_coefficients
+
+def port_constraints(original_model, reduced_model, strict=False):
+    """Transfer reaction bounds and the linear objective to a reduced model."""
+
+    original_ids = {r.id for r in original_model.reactions}
+    reduced_ids = {r.id for r in reduced_model.reactions}
+
+    report = {
+        "bounds_transferred": [],
+        "missing_reactions": sorted(original_ids - reduced_ids),
+        "objective_transferred": [],
+        "missing_objective_reactions": [],
+    }
+
+    # Transfer bounds for reactions that remain
+    for rxn_id in original_ids & reduced_ids:
+        original_rxn = original_model.reactions.get_by_id(rxn_id)
+        reduced_rxn = reduced_model.reactions.get_by_id(rxn_id)
+
+        reduced_rxn.bounds = original_rxn.bounds
+        report["bounds_transferred"].append(rxn_id)
+
+    # Transfer the original linear objective
+    original_objective = linear_reaction_coefficients(original_model)
+    objective_expression = 0
+
+    for original_rxn, coefficient in original_objective.items():
+        rxn_id = original_rxn.id
+
+        if rxn_id in reduced_ids:
+            reduced_rxn = reduced_model.reactions.get_by_id(rxn_id)
+            objective_expression += coefficient * reduced_rxn.flux_expression
+            report["objective_transferred"].append(rxn_id)
+        else:
+            report["missing_objective_reactions"].append(rxn_id)
+
+    if strict and report["missing_objective_reactions"]:
+        raise ValueError(
+            "Objective reactions removed from reduced model: "
+            + ", ".join(report["missing_objective_reactions"])
+        )
+
+    # Assign the objective expression and preserve its direction
+    reduced_model.objective = objective_expression
+    reduced_model.objective_direction = original_model.objective_direction
+
+    return reduced_model, report
+
+def reduce_model(model: Model):
+    """Removes redundant (blocked) reactions the provided model using fastcc."""
+    
+    # Create a working copy
+    working_model = model.copy()
+    # Open all exchanges
+    exchanges = working_model.exchanges
+    for rxn in exchanges:
+        rxn_id = rxn.id
+        working_model.reactions.get_by_id(rxn_id).bounds = (-1000.0, 1000.0)
+
+    # Allow all transport reactions to work both ways so that fastcc does not prune metabolite production pathways
+    for rxn in working_model.reactions:
+        compartments = {met.compartment for met in rxn.metabolites}
+        if len(compartments) > 1:  # Transport reaction
+            rxn.lower_bound = -1000.0
+            rxn.upper_bound = 1000.0
+
+    # Run Fastcc
+    working_model.tolerance = 1e-8 # Increase model tolerance just in case - for low flux reactions
+    reduced_model = fastcc(working_model)
+    reduced_clean, _ = port_constraints(model, reduced_model)
+    
+    return reduced_clean
 

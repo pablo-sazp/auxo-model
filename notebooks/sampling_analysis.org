@@ -1,4 +1,108 @@
 #+Title: Analyzing sampling data
+#+PROPERTY: header-args:jupyter-R :kernel auxo-model-R :session /-:pablo@mumin.dyn.scilifelab.se:/home/pablo/.local/share/jupyter/runtime/kernel-a0ceda6d-f2df-4178-b7d1-d437b154641a.json
+* Data parsing
+#+begin_src R :session :results output :exports both
+  setwd("./notebooks/")
+  library(tidyverse)
+  library(coda)
+  library(jsonlite)
+
+  parse_mcmc_sampling <- function(data_dir, return_mcmc = FALSE){
+    # Read metadata
+    metadata_path <- file.path(data_dir, "run_metadata.json")
+    if (!file.exists(metadata_path)) {
+      stop(paste("Metadata file not found at:", metadata_path))
+    }
+    
+    metadata <- jsonlite::fromJSON(metadata_path)
+
+    # Read sampling results
+    if(metadata$results$fraction_valid == 1){
+      target_file <- file.path(data_dir, "results.csv.gz")
+    }
+    else{
+    # If not all results are valid read the valid results
+      target_file <- file.path(data_dir, "valid_results.csv.gz")
+      warning("Not all samples were valid, reading valid_results.csv")
+    }
+
+    raw_data <- readr::read_csv(target_file, show_col_types = FALSE)
+
+    if(return_mcmc) {
+    # If required, transform data into mcmc object, with data from the metadata file
+    chains <- raw_data %>%
+      split(., .$chain_id) %>%
+      lapply(., function(chain) {
+        clean_chain_data <- chain %>%
+          select(-chain_id, -matches("^\\...\\d+$|^Unnamed")) %>% # Remove chain id and pandas index column
+          as.matrix()
+        
+        coda::mcmc(
+                data=clean_chain_data,
+                thin=metadata$parameters$thinning
+              )
+      }) %>%
+      coda::mcmc.list(.)
+    
+      return(chains)
+    }
+    else{
+      # Return the full dataframe
+      clean_data <- raw_data %>%
+        select(-chain_id)
+      return(clean_data)
+    }
+  }
+#+end_src
+
+#+RESULTS:
+#+begin_example
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+
+Attaching package: ‘jsonlite’
+
+The following object is masked from ‘package:purrr’:
+
+    flatten
+#+end_example
+
+
+* Analyzing convergence
+** Comparing sampling runs in the large model
+
+#+begin_src R :session :results output :exports both
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  mcmc_list <- parse_mcmc_sampling("../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t10000/",
+                             return_mcmc=TRUE)
+
+
+  # Raftery diagnostics (Nmin, I)
+  results <- raftery.diag(mcmc_list, s=0.9)
+
+  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+                                                        summary()})
+
+  # Community biomass plots
+  com_biomass <- mcmc_list[, c("community_biomass", "cyano_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
+#+RESULTS:
+: Error in parse_mcmc_sampling("../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100",  (from #5) : 
+:   Metadata file not found at: ../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100/run_metadata.json
+
 
 * Analysis
 ** Data reading
@@ -22,7 +126,7 @@
 ✖ dplyr::filter() masks stats::filter()
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
-indexing sampling_2026-10-06_10k_nonreduced.csv [=----------------------------------------------------------------------------------------------------------------------------------] 96.64GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [====================================================================================================================================] 4.49GB/s, eta:  0s                                                                                                                                                                                                                                            New names:
+indexing sampling_2026-10-06_10k_nonreduced.csv [=---------------------------------------------------------------------------------------------------------------------------------] 137.83GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===========================================================================================-----------------------------------------] 2.65GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=============================================================================================---------------------------------------] 2.58GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=================================================================================================-----------------------------------] 2.57GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [========================================================================================================----------------------------] 2.56GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===========================================================================================================-------------------------] 2.45GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=============================================================================================================-----------------------] 2.39GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===============================================================================================================---------------------] 2.33GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [==================================================================================================================------------------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [=======================================================================================================================-------------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [============================================================================================================================--------] 2.29GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [===================================================================================================================================-] 2.35GB/s, eta:  0sindexing sampling_2026-10-06_10k_nonreduced.csv [====================================================================================================================================] 2.36GB/s, eta:  0s                                                                                                                                                                                                                                            New names:
 • `` -> `...1`
 Rows: 10005 Columns: 4157
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,3 +198,4 @@ dbl (4157): ...1, dtrp_HEX1_dtrp_c, dtrp___iJN678__GLUK_syn_dtrp_c, dtrp__34DHOX
     geom_point()+
     scale_color_viridis_c()
 #+end_src
+

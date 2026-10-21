@@ -1,0 +1,74 @@
+import cobra
+from cobra.core import Model
+import pycomo
+import pandas as pd
+import numpy as np
+
+def map_composition_growth_space(community_model: pycomo.CommunityModel, num_datapoints: int = 100) -> pd.DataFrame:
+    """Maps the composition-growth rate relationship in a two species community model"""
+    community_model.convert_to_fixed_abundance()
+
+    community_members = community_model.get_member_names()
+    
+    # Iterate over the fractions in steps
+    rows = []
+    for i in np.linspace(0,100,num_datapoints):  # fraction of species 1
+        j = 100-i                    # fraction of species 2
+      
+        abundances = {community_members[0]: i/100., community_members[1]: j/100.}
+
+        # Apply the abundances
+        community_model.apply_fixed_abundance(abundances)
+      
+        # Calculate the optimal growth rate
+        solution = community_model.model.optimize()
+        growth = 0. if str(solution.status) == "infeasible" or abs(solution.objective_value) < community_model.model.tolerance else solution.objective_value
+        rows.append({community_members[0]: i/100., community_members[1]: j/100., "growth": growth})
+
+    growth_df = pd.DataFrame(rows)
+    # Returns model to initial state
+    community_model.convert_to_fixed_growth_rate()
+    community_model.apply_fixed_growth_rate(0.08) # Just to set it at a reasonable number
+    
+    return growth_df
+
+def find_and_block_zero_flux_reactions(community_model: pycomo.CommunityModel):
+    """
+    Find reactions that carry zero flux in all possible conditions and set their bounds to 0
+    """
+    pycomo_rxn_ids = [rxn.id for rxn in community_model.f_reactions] # Dummy pycomo reactions (ub, lb)
+    pycomo_rxn_ids.extend(['cyano_fraction_reaction', 'yeast_fraction_reaction', 'community_biomass', 'abundance_reaction', 'f_final'])
+    
+    all_rxn = {rxn.id for rxn in community_model.model.reactions}
+    #exchanges = {rxn.id for rxn in community_model.model.exchanges} # Exchanges are also not to be removed
+    metabolic_reactions = list(all_rxn - set(pycomo_rxn_ids))
+
+    community_model.apply_fixed_growth_rate(0.0)
+    
+    print("Running fva")
+    fva_results = community_model.run_fva(
+        composition_agnostic=True,
+        fraction_of_optimum=0.0,
+        loopless=False,
+        only_exchange_reactions=False,
+        reactions = metabolic_reactions # All "real" reactions
+    )
+
+    # Filter reactions for which max and min are under tolerance
+    tolerance = community_model.model.tolerance
+    zero_cutoff = 1e-12         # Lower than tolerance, but some reactions might really need a flux under tolerance
+    
+    zero_flux_rxns = fva_results[
+        (fva_results["min_flux"].abs() <= zero_cutoff) & 
+        (fva_results["max_flux"].abs() <= zero_cutoff)
+    ].index.tolist()
+
+    print(f"Found {len(zero_flux_rxns)} blocked reactions for given medium.")
+
+    for rxn_id in zero_flux_rxns:
+        community_model.change_reaction_bounds(rxn_id, lower_bound=0., upper_bound=0.)
+    
+    print("Changed bounds for blocked reactions")
+    community_model.model.repair()
+
+    return zero_flux_rxns

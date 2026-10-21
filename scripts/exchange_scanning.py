@@ -5,6 +5,7 @@
 # Test max biomass when constraining those reactions at e.g. 100 regularly spaced fluxes between max and min.
 
 import os
+import re
 import numpy as np
 import pandas as pd
 import cobra
@@ -68,7 +69,8 @@ def pre_process_data(com_model_obj: pycomo.CommunityModel, fva_fraction_of_optim
     logger.info(f"Performing initial fva at {fva_fraction_of_optimum} of optimum growth rate")
     cross_feed_fva = com_model_obj.cross_feeding_metabolites_from_fva(
         fraction_of_optimum=fva_fraction_of_optimum,
-        loopless=True,        
+        loopless=True,
+        composition_agnostic=True
     )
     cross_feeding_metabolites = cross_feed_fva[cross_feed_fva['cross_feeding']] # Evaluate only metabolites which crossfeed
     cross_feeding_metabolites.loc[:,'reactions'] = cross_feeding_metabolites['metabolite_id'].map( # Map transfer reactions for every relevant medium metabolite
@@ -129,20 +131,19 @@ if __name__=="__main__":
     _ = parser.add_argument(
         "--model",
         type=str,
-        required=False,
-        default="./models/community-models/cyano-auxo_aaconstr.sbml"
+        required=True
     )
     _ = parser.add_argument(
         "--fva-fraction-of-optimum",
         type=float,
         required=False,
-        default=0.01
+        default=0.
     )
     _ = parser.add_argument(
         "--stepsize",
         type=int,
         required=False,
-        default=150
+        default=200
     )
 
     args = parser.parse_args()
@@ -151,8 +152,9 @@ if __name__=="__main__":
     #end_cpu = time.process_time()
     end_wall = time.perf_counter()
     
-    print(f"Wall Time: {round((end_wall - start_wall)/60, 4)} minutes")
+    logger.info(f"Wall Time: {round((end_wall - start_wall)/60, 4)} minutes")
 
     os.makedirs("./results/exchange_scanning", exist_ok=True)
     date_str = datetime.datetime.now().strftime("%Y-%m-%d")
-    result.to_csv(f"./results/exchange_scanning/{date_str}.csv")
+    model_name = re.match(re.compile(r'.*?\/([a-zA-z0-9]+)(?:.sbml)$'), args.model).group(1)
+    result.to_csv(f"./results/exchange_scanning/{date_str}_{model_name}.csv")
