@@ -327,7 +327,15 @@ def reduce_model(model: Model):
         rxn_id = rxn.id
         working_model.reactions.get_by_id(rxn_id).bounds = (-1000.0, 1000.0)
 
+    # Allow all transport reactions to work both ways so that fastcc does not prune metabolite production pathways
+    for rxn in working_model.reactions:
+        compartments = {met.compartment for met in rxn.metabolites}
+        if len(compartments) > 1:  # Transport reaction
+            rxn.lower_bound = -1000.0
+            rxn.upper_bound = 1000.0
+
     # Run Fastcc
+    working_model.tolerance = 1e-8 # Increase model tolerance just in case - for low flux reactions
     reduced_model = fastcc(working_model)
     reduced_clean, _ = port_constraints(model, reduced_model)
     

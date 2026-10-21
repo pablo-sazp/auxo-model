@@ -1,7 +1,7 @@
 #+Title: Building a yeast-cyanobacteria community model
 #+PROPERTY: header-args:jupyter-python :kernel auxo-model :session ../jupyter-remote.json
 
-* Preparing models
+* Preparing single-species models
 ** Auxotrophic /Synechocystis/ + sucrose secretion
 
 #+begin_src jupyter-python :exports both
@@ -29,26 +29,26 @@
 
 #+RESULTS:
 #+begin_example
-  2026-10-19 16:51:50,333 - PyCoMo - INFO - Logger initialized.
+  2026-10-20 15:13:40,822 - PyCoMo - INFO - Logger initialized.
   Set parameter Username
   Set parameter LicenseID to value 2873879
   Academic license - for non-commercial use only - expires 2027-10-12
-  Read LP format model from file /tmp/tmpgy_iu9oj.lp
+  Read LP format model from file /tmp/tmptasg4fta.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmp2fx9u902.lp
+  Read LP format model from file /tmp/tmpydrpna_u.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
-  Read LP format model from file /tmp/tmpkhloi5gp.lp
+  Read LP format model from file /tmp/tmp3ar9f5ft.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
 #+end_example
 
 *** Reduced cyanobacteria
-#+begin_src jupyter-python :exports code
+#+begin_src jupyter-python :exports code :eval no
   cyano_wt_reduced = modify_model.reduce_model(cyano_model)
   cyano_sucr_reduced = modify_model.reduce_model(cyano_sucr)
   cyano_sucr_dtrp_reduced = modify_model.reduce_model(cyano_sucr_dtrp)
@@ -56,28 +56,28 @@
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpw68pu9v1.lp
+  Read LP format model from file /tmp/tmpdxrx8pwi.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
-  Read LP format model from file /tmp/tmpwub4zgqp.lp
+  Read LP format model from file /tmp/tmp8grtr9h5.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpdhhkiqdx.lp
+  Read LP format model from file /tmp/tmpodzosmeg.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmpyxjaozha.lp
+  Read LP format model from file /tmp/tmp_tb6d5h9.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpzp0fxxoy.lp
+  Read LP format model from file /tmp/tmp61h_poxv.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmpkqrll86b.lp
+  Read LP format model from file /tmp/tmp306g9m4r.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
@@ -112,12 +112,13 @@
       suc_SUCR_dleu = map_sucrose_production(cyano_sucr_dleu).assign(strain = 'SUCR_dleu (+leu)')
   # Reduced models
   #suc_WT_reduced = map_sucrose_production(cyano_wt_reduced).assign(strain = 'WT_reduced')
-  suc_SUCR_reduced = map_sucrose_production(cyano_sucr_reduced).assign(strain = 'SUCR_reduced')
-  with cyano_sucr_dtrp_reduced:
-      cyano_sucr_dtrp_reduced.reactions.EX_trp__L_e.lower_bound = -1000.0
-      suc_SUCR_dtrp_reduced = map_sucrose_production(cyano_sucr_dtrp_reduced).assign(strain = 'SUCR_dtrp_reduced (+trp)')
+  # suc_SUCR_reduced = map_sucrose_production(cyano_sucr_reduced).assign(strain = 'SUCR_reduced')
+  # with cyano_sucr_dtrp_reduced:
+  #     cyano_sucr_dtrp_reduced.reactions.EX_trp__L_e.lower_bound = -1000.0
+  #     suc_SUCR_dtrp_reduced = map_sucrose_production(cyano_sucr_dtrp_reduced).assign(strain = 'SUCR_dtrp_reduced (+trp)')
       
-  suc_all = pd.concat([suc_WT, suc_SUCR, suc_SUCR_dtrp, suc_SUCR_dleu, suc_SUCR_reduced, suc_SUCR_dtrp_reduced])
+  suc_all = pd.concat([suc_WT, suc_SUCR, suc_SUCR_dtrp, suc_SUCR_dleu])
+                       #suc_SUCR_reduced, suc_SUCR_dtrp_reduced])
 
   import seaborn as sns
   import matplotlib.pyplot as plt
@@ -131,7 +132,7 @@
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/7591cc298552dcf673c21d65996ffaf658f274ae.png]]
+[[file:./.ob-jupyter/13fd818619942909b64409280958599d89525524.png]]
 
 ** Yeast
 #+begin_src jupyter-python :exports both
@@ -168,8 +169,8 @@
   yeast_model.reactions.r_1714.lower_bound = 0.0     # Glucose exchange
 
   # Create reduced yeast_model
-  from auxomodel import modify_model
-  yeast_reduced = modify_model.reduce_model(yeast_model)
+  #from auxomodel import modify_model
+  #yeast_reduced = modify_model.reduce_model(yeast_model)
 #+end_src
 
 #+RESULTS:
@@ -177,10 +178,10 @@
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpjj4ucfht.lp
+  Read LP format model from file /tmp/tmpvqk0on2x.lp
   Reading time = 0.01 seconds
   : 2748 rows, 8208 columns, 30918 nonzeros
-  Read LP format model from file /tmp/tmpohigq3di.lp
+  Read LP format model from file /tmp/tmpfmncjddl.lp
   Reading time = 0.01 seconds
   : 2748 rows, 8208 columns, 30918 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
@@ -278,231 +279,231 @@
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpi4z2gf0w.lp
+  Read LP format model from file /tmp/tmpp2zeelh7.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
-  Read LP format model from file /tmp/tmpj0fkmv40.lp
+  Read LP format model from file /tmp/tmpk35e1ah2.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:55:18,269 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.2253099.fab75973:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpianbtcxy.lp
+  2026-10-20 15:20:46,374 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpt5v8_66x.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7966 nonzeros
-  2026-10-19 16:55:19,189 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-19 16:55:19,191 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.2253099.fab75973:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpwa6iu6o1.lp
+  2026-10-20 15:20:47,282 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:20:47,283 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp7le_08m6.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:55:27,232 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: r_2111
-  2026-10-19 16:55:55,114 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,115 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,116 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,117 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,118 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,119 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,120 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,121 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,121 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,122 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,123 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,124 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,124 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,125 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,126 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,127 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,127 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,128 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,129 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,130 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,131 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,131 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:55:55,132 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  Read LP format model from file /tmp/tmprdz340je.lp
+  2026-10-20 15:20:54,655 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:21:23,172 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,173 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,173 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,174 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,175 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,176 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,176 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,177 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,178 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,178 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,179 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,180 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,181 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,181 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,182 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,183 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,183 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,184 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,185 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,185 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,186 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,187 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:21:23,187 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmpek_spvgf.lp
   Reading time = 0.04 seconds
   : 8957 rows, 20642 columns, 67624 nonzeros
-  2026-10-19 16:56:32,402 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  WARNING:pycomo.2253099.fab75973:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  2026-10-19 16:56:32,505 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.2253099.fab75973:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-19 16:56:32,506 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.2253099.fab75973:Generated community model.
-  Read LP format model from file /tmp/tmplrkv45zd.lp
-  Reading time = 0.00 seconds
+  2026-10-20 15:22:00,432 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:22:00,540 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:22:00,541 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
+  Read LP format model from file /tmp/tmpfacfr6lp.lp
+  Reading time = 0.01 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmpoxakebva.lp
+  Read LP format model from file /tmp/tmp7cxowxc4.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:56:39,833 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.2253099.fab75973:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpkxzxegm_.lp
+  2026-10-20 15:22:07,927 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpkkwj35dn.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  2026-10-19 16:56:40,757 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-19 16:56:40,758 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.2253099.fab75973:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmph85nyiog.lp
+  2026-10-20 15:22:08,837 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:22:08,838 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmphf1i0ztb.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:56:49,387 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: r_2111
-  2026-10-19 16:57:17,406 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,407 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,408 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,409 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,410 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,411 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,412 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,413 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,414 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,415 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,415 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,416 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,417 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,418 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,419 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,421 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,422 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,423 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,424 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,425 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,426 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,426 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:57:17,427 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  Read LP format model from file /tmp/tmpci_x41kl.lp
+  2026-10-20 15:22:16,163 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:22:43,962 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,963 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,963 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,964 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,965 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,965 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,966 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,967 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,967 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,968 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,969 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,969 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,970 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,973 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,973 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,974 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,975 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,975 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,976 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,977 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,977 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,978 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:22:43,979 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmpu7vlg9mr.lp
   Reading time = 0.04 seconds
   : 8957 rows, 20642 columns, 67624 nonzeros
-  2026-10-19 16:57:55,169 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  WARNING:pycomo.2253099.fab75973:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  2026-10-19 16:57:55,276 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.2253099.fab75973:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-19 16:57:55,277 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.2253099.fab75973:Generated community model.
-  Read LP format model from file /tmp/tmpzhbjvb4p.lp
+  2026-10-20 15:23:22,710 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:23:22,818 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:23:22,819 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
+  Read LP format model from file /tmp/tmpivwx4d90.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmpcwujajo3.lp
+  Read LP format model from file /tmp/tmp42bjkqxt.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:58:01,633 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.2253099.fab75973:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp3afcp1t9.lp
+  2026-10-20 15:23:29,182 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp79fm5u_z.lp
   Reading time = 0.00 seconds
   : 815 rows, 1776 columns, 7964 nonzeros
-  2026-10-19 16:58:02,552 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-19 16:58:02,554 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.2253099.fab75973:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpiq3dizj0.lp
+  2026-10-20 15:23:30,130 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:23:30,131 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpr8g023oo.lp
   Reading time = 0.01 seconds
   : 2749 rows, 8208 columns, 30920 nonzeros
-  2026-10-19 16:58:11,517 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
-  INFO:pycomo.2253099.fab75973:Identified biomass reaction from objective: r_2111
-  2026-10-19 16:58:39,569 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,571 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,572 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,572 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,574 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,575 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,576 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,577 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,578 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,579 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,580 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,581 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,582 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,583 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,584 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,585 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,585 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,586 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,587 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,588 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,589 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,590 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  2026-10-19 16:58:39,590 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  WARNING:pycomo.2253099.fab75973:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
-  Read LP format model from file /tmp/tmpf0p2gzib.lp
+  2026-10-20 15:23:39,184 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:24:07,173 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,174 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,175 - PyCoMo - WARNING - Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite asp__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,176 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,177 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,178 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,178 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,179 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,180 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,181 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,182 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,183 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,183 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,184 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,185 - PyCoMo - WARNING - Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite h2co3 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,186 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,187 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,187 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,188 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,189 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,190 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,191 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:24:07,192 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmpigzjglb6.lp
   Reading time = 0.04 seconds
   : 8957 rows, 20642 columns, 67624 nonzeros
-  2026-10-19 16:59:17,843 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  WARNING:pycomo.2253099.fab75973:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
-  2026-10-19 16:59:17,950 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.2253099.fab75973:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-19 16:59:17,951 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.2253099.fab75973:Generated community model.
+  2026-10-20 15:24:45,336 - PyCoMo - WARNING - There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 16 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:24:45,442 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:24:45,443 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
 #+end_example
 
 *** Saving to file
@@ -511,6 +512,14 @@
   cyanoWT_yeastWT.save("../models/community-models/cyanoWT_yeastWT.sbml")
   cyanoSUCR_yeastWT.save("../models/community-models/cyanoSUCR_yeastWT.sbml")
   cyanoSUCR_dtrp_yeastWT.save("../models/community-models/cyanoSUCR_dtrp_yeastWT.sbml")
+#+end_src
+
+** Model saving
+#+begin_src jupyter-python :exports both :eval no
+  # Saving original models
+  cyanoWT_yeastWT = pycomo.CommunityModel.save(cyanoWT_yeastWT,"../models/community-models/cyanoWT_yeastWT.sbml")
+  cyanoSUCR_yeastWT = pycomo.CommunityModel.save(cyanoSUCR_yeastWT, "../models/community-models/cyanoSUCR_yeastWT.sbml")
+  cyanoSUCR_dtrp_yeastWT = pycomo.CommunityModel.save(cyanoSUCR_dtrp_yeastWT, "../models/community-models/cyanoSUCR_dtrp_yeastWT.sbml")
 #+end_src
 
 ** Reduced community models
@@ -528,8 +537,225 @@
 
 #+end_src
 
-** Model loading
-#+begin_src jupyter-python :exports both :eval query
+#+RESULTS:
+#+begin_example
+  Read LP format model from file /tmp/tmp5ub8sx_l.lp
+  Reading time = 0.00 seconds
+  : 651 rows, 1518 columns, 6778 nonzeros
+  Read LP format model from file /tmp/tmpqtj0ogt_.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:25:17,698 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpq6k1jesf.lp
+  Reading time = 0.00 seconds
+  : 651 rows, 1518 columns, 6778 nonzeros
+  2026-10-20 15:25:18,460 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:25:18,462 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp9oifox32.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:25:24,196 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:25:43,106 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,107 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,108 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,109 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,110 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,111 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,111 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,113 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,114 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,115 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,115 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,116 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,117 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,117 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,118 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,119 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,119 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,120 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,121 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,121 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:25:43,122 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmp2v2p_mah.lp
+  Reading time = 0.03 seconds
+  : 7276 rows, 17360 columns, 56572 nonzeros
+  2026-10-20 15:26:12,437 - PyCoMo - WARNING - There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:26:12,526 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:26:12,527 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
+  Read LP format model from file /tmp/tmpb0ag3av4.lp
+  Reading time = 0.00 seconds
+  : 647 rows, 1510 columns, 6748 nonzeros
+  Read LP format model from file /tmp/tmpmy9crw2n.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:26:17,537 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp8y3utyy5.lp
+  Reading time = 0.00 seconds
+  : 647 rows, 1510 columns, 6748 nonzeros
+  2026-10-20 15:26:18,302 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:26:18,303 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpdcf2k5wv.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:26:24,132 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:26:43,056 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,057 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,058 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,058 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,059 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,060 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,061 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,062 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,062 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,063 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,064 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,064 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,065 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,066 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,066 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,067 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,068 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,068 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,069 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,070 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:26:43,070 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmpobgtjy4q.lp
+  Reading time = 0.03 seconds
+  : 7276 rows, 17360 columns, 56572 nonzeros
+  2026-10-20 15:27:12,571 - PyCoMo - WARNING - There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:27:12,662 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:27:12,663 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
+  Read LP format model from file /tmp/tmpagb16p3t.lp
+  Reading time = 0.00 seconds
+  : 643 rows, 1500 columns, 6704 nonzeros
+  Read LP format model from file /tmp/tmpkmp2q6v6.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:27:17,607 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.2260105.dd920be9:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpyjseuoqn.lp
+  Reading time = 0.00 seconds
+  : 643 rows, 1500 columns, 6704 nonzeros
+  2026-10-20 15:27:18,365 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-20 15:27:18,366 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.2260105.dd920be9:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpy6paushj.lp
+  Reading time = 0.01 seconds
+  : 2049 rows, 6906 columns, 25728 nonzeros
+  2026-10-20 15:27:24,045 - PyCoMo - INFO - Identified biomass reaction from objective: r_2111
+  INFO:pycomo.2260105.dd920be9:Identified biomass reaction from objective: r_2111
+  2026-10-20 15:27:42,954 - PyCoMo - WARNING - Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cit is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,955 - PyCoMo - WARNING - Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ca2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,955 - PyCoMo - WARNING - Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ac is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,956 - PyCoMo - WARNING - Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite glu__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,957 - PyCoMo - WARNING - Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite arg__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,957 - PyCoMo - WARNING - Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mal__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,958 - PyCoMo - WARNING - Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mg2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,959 - PyCoMo - WARNING - Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pi is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,960 - PyCoMo - WARNING - Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite zn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,961 - PyCoMo - WARNING - Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fe2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,962 - PyCoMo - WARNING - Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite spmd is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,962 - PyCoMo - WARNING - Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite so4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,963 - PyCoMo - WARNING - Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite ptrc is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,964 - PyCoMo - WARNING - Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite lys__L is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,964 - PyCoMo - WARNING - Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite mn2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,965 - PyCoMo - WARNING - Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite pyr is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,965 - PyCoMo - WARNING - Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite fum is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,967 - PyCoMo - WARNING - Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite cu2 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,967 - PyCoMo - WARNING - Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite succ is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,968 - PyCoMo - WARNING - Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite akg is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  2026-10-20 15:27:42,969 - PyCoMo - WARNING - Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  WARNING:pycomo.2260105.dd920be9:Matching of the metabolite nh4 is unbalanced (mass and/or charge). Please manually curate this metabolite for a mass and charge balanced model!
+  Read LP format model from file /tmp/tmps078ongr.lp
+  Reading time = 0.03 seconds
+  : 7276 rows, 17360 columns, 56572 nonzeros
+  2026-10-20 15:28:12,567 - PyCoMo - WARNING - There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  WARNING:pycomo.2260105.dd920be9:There are 11 metabolites without elements in the model. Mass balance checks may be unreliable.
+  2026-10-20 15:28:12,656 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.2260105.dd920be9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-20 15:28:12,657 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.2260105.dd920be9:Generated community model.
+#+end_example
+
+* Model loading
+#+begin_src jupyter-python :exports both :eval no
   # # Load original models
   cyanoWT_yeastWT = pycomo.CommunityModel.load("../models/community-models/cyanoWT_yeastWT.sbml")
   cyanoSUCR_yeastWT = pycomo.CommunityModel.load("../models/community-models/cyanoSUCR_yeastWT.sbml")
@@ -622,12 +848,12 @@
   growth_SUCR = map_composition_growth_space(cyanoSUCR_yeastWT, num_datapoints=50).assign(community = 'SUCR_WT')
   growth_dtrp = map_composition_growth_space(cyanoSUCR_dtrp_yeastWT, num_datapoints=50).assign(community = 'SUCR-dtrp_WT')
 
-  growth_WT_reduced = map_composition_growth_space(cyanoWT_yeastWT_reduced, num_datapoints=50).assign(community = 'WT_WT_reduced')
-  growth_SUCR_reduced = map_composition_growth_space(cyanoSUCR_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR_WT_reduced')
-  growth_dtrp_reduced = map_composition_growth_space(cyanoSUCR_dtrp_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR-dtrp_WT_reduced')
+  # growth_WT_reduced = map_composition_growth_space(cyanoWT_yeastWT_reduced, num_datapoints=50).assign(community = 'WT_WT_reduced')
+  # growth_SUCR_reduced = map_composition_growth_space(cyanoSUCR_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR_WT_reduced')
+  # growth_dtrp_reduced = map_composition_growth_space(cyanoSUCR_dtrp_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR-dtrp_WT_reduced')
 
-  growth_all = pd.concat([growth_WT, growth_SUCR, growth_dtrp,
-                          growth_WT_reduced, growth_SUCR_reduced, growth_dtrp_reduced])
+  growth_all = pd.concat([growth_WT, growth_SUCR, growth_dtrp])
+                          #growth_WT_reduced, growth_SUCR_reduced, growth_dtrp_reduced])
 #+end_src
 
 #+RESULTS:
