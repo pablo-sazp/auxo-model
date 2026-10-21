@@ -21,6 +21,9 @@
 
 
 #+RESULTS:
+: Set parameter Username
+: Set parameter LicenseID to value 2873879
+: Academic license - for non-commercial use only - expires 2027-10-12
 
 ** Apply constraints
 
@@ -71,12 +74,10 @@
 
 #+RESULTS:
 #+begin_example
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+  /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+  /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
-
   INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
   INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
   INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
@@ -105,18 +106,23 @@
   WARNING:auxomodel.modify_model:Model is missing metabolite cys__L_p, copying cys__L_c
   INFO:auxomodel.modify_model:Exchange reactions for cys added (('EX_cys__L_e', 'CYStex'))
   INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for cys (CYSperm)
   WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_e, copying ile__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite ile__L_p, copying ile__L_c
   INFO:auxomodel.modify_model:Exchange reactions for ile added (('EX_ile__L_e', 'ILEtex'))
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ile (ILEperm)
   WARNING:auxomodel.modify_model:Model is missing metabolite met__L_e, copying met__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite met__L_p, copying met__L_c
   INFO:auxomodel.modify_model:Exchange reactions for met added (('EX_met__L_e', 'METtex'))
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for met (METperm)
   WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_e, copying asn__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite asn__L_p, copying asn__L_c
   INFO:auxomodel.modify_model:Exchange reactions for asn added (('EX_asn__L_e', 'ASNtex'))
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asn (ASNperm)
   WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_e, copying thr__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite thr__L_p, copying thr__L_c
   INFO:auxomodel.modify_model:Exchange reactions for thr added (('EX_thr__L_e', 'THRtex'))
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for thr (THRperm)
   WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_e, copying trp__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite trp__L_p, copying trp__L_c
   INFO:auxomodel.modify_model:Exchange reactions for trp added (('EX_trp__L_e', 'TRPtex'))
@@ -133,6 +139,7 @@
   WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_e, copying asp__L_c
   WARNING:auxomodel.modify_model:Model is missing metabolite asp__L_p, copying asp__L_c
   INFO:auxomodel.modify_model:Exchange reactions for asp added (('EX_asp__L_e', 'ASPtex'))
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asp (ASPperm)
 #+end_example
 
 ** Create knockout models
@@ -171,12 +178,12 @@
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmpiwlitbhb.lp
+: Read LP format model from file /tmp/tmp5n228gds.lp
 : Reading time = 0.00 seconds
-: : 815 rows, 1776 columns, 7966 nonzeros
-: Read LP format model from file /tmp/tmpi5avl82b.lp
+: : 815 rows, 1788 columns, 8014 nonzeros
+: Read LP format model from file /tmp/tmp46slasw0.lp
 : Reading time = 0.00 seconds
-: : 815 rows, 1776 columns, 7966 nonzeros
+: : 815 rows, 1788 columns, 8014 nonzeros
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -244,38 +251,40 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpqw0tj3zr.lp
+  2026-10-21 16:32:44,563 - PyCoMo - INFO - Logger initialized.
+  INFO:pycomo.487138.f30fb186:Logger initialized.
+  Read LP format model from file /tmp/tmpc5alfd4l.lp
   Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  Read LP format model from file /tmp/tmp6qavldcp.lp
+  : 815 rows, 1788 columns, 8014 nonzeros
+  Read LP format model from file /tmp/tmpiwoj2neh.lp
   Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  2026-10-12 14:46:06,939 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1302988.f684d8e8:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp0pluih1p.lp
+  : 815 rows, 1788 columns, 8014 nonzeros
+  2026-10-21 16:32:46,561 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.487138.f30fb186:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpg1ai7opq.lp
   Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  2026-10-12 14:46:08,245 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-12 14:46:08,246 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpx4nxn06d.lp
+  : 815 rows, 1788 columns, 8014 nonzeros
+  2026-10-21 16:32:47,436 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.487138.f30fb186:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-21 16:32:47,437 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.487138.f30fb186:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpadz312by.lp
   Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  2026-10-12 14:46:12,553 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1302988.f684d8e8:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-10-12 14:46:12,554 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1302988.f684d8e8:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpvs5haa8f.lp
+  : 815 rows, 1788 columns, 8014 nonzeros
+  2026-10-21 16:32:52,095 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.487138.f30fb186:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-10-21 16:32:52,096 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.487138.f30fb186:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp7lnw_6ea.lp
   Reading time = 0.01 seconds
-  : 2032 rows, 4208 columns, 15142 nonzeros
-  2026-10-12 14:46:24,346 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1302988.f684d8e8:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-10-12 14:46:24,347 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1302988.f684d8e8:Generated community model.
+  : 2038 rows, 4232 columns, 15226 nonzeros
+  2026-10-21 16:32:58,892 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.487138.f30fb186:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-10-21 16:32:58,893 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.487138.f30fb186:Generated community model.
   Objective
   =========
-  1.0 community_biomass = 0.08835330630568677
+  1.0 community_biomass = 0.08835330630568716
 
   Uptake
   ------
@@ -352,7 +361,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+RESULTS:
 :RESULTS:
 : <Axes: xlabel='ratio', ylabel='growth'>
-[[file:./.ob-jupyter/e315d5caae08f9642bf8f4067e6f20b67d928dfe.png]]
+[[file:./.ob-jupyter/e344f16b136d222994055e05047bd9a4888c1691.png]]
 :END:
 
 ** Preferred metabolite exchanges
@@ -727,5 +736,3 @@ Check differences in metabolite exchanges
   RuntimeError: Error running the efmtool Java process
 #+end_example
 :END:
-
-** Testing growth rates under individual exchange blocking

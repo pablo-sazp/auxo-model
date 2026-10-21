@@ -65,10 +65,17 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
     - Already assigned aminoacid transporters are correct and they exist parallel to the bidirectional transporter 
     """    
     local_aa_data = aminoacid_data.copy()
-    local_aa_data['assigned_uptake'] = ((local_aa_data['Uptake']>0) &
-                                         (local_aa_data[['Nat', 'Bgt', 'Gtls', 'Gtr']].eq('+').any(axis=1)))
-    local_aa_data['bidirectional_flux'] = ((local_aa_data['Uptake']>0) & local_aa_data['Excretion'].eq('+'))
-    local_aa_data['exchanged'] = (local_aa_data['Uptake']>0 | local_aa_data['Excretion'].eq('+') )
+    local_aa_data['assigned_uptake'] = (
+        (local_aa_data['Uptake']>0) &
+        (local_aa_data[['Nat', 'Bgt', 'Gtls', 'Gtr']].eq('+').any(axis=1))
+    )
+    # Aminoacids that need a transporter not present in the model - hydrogen symporter will be assumed
+    local_aa_data['needs_putative_transporter'] = (
+        ~local_aa_data['assigned_uptake']
+    )
+    #local_aa_data['exchanged'] = (local_aa_data['Uptake']>0 | local_aa_data['Excretion'].eq('+') )
+    local_aa_data['secretion_evidence'] = local_aa_data['Excretion'].eq('+')
+    #local_aa_data['bidirectional_flux'] = ((local_aa_data['Uptake']>0) & local_aa_data['Excretion'].eq('+'))
 
     # Iterate over aminoacids to change their associated transport reactions
     for row in local_aa_data.itertuples():
@@ -147,11 +154,11 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
             logger.info(f"Added ABC transporter for {row.Aminoacid} ({abcpp.id})")
     
         # 5. Add a bidirectional permease to aminoacids whith evidence for both uptake and secretion
-        if row.bidirectional_flux:
+        if row.needs_putative_transporter or row.secretion_evidence:
             # Assuming a bidirectional proton symporter
             permease = Reaction(id=f"{row.Aminoacid.upper()}perm",
                                 name=f"Hypothetical {met_cytoplasm.name} bidirectional transporter",
-                                lower_bound=-1000.0,
+                                lower_bound=0.0, # By default no secretion
                                 upper_bound=1000.0)
             permease.add_metabolites({
                 model.metabolites.get_by_id('h_p'): -1.0,
@@ -160,6 +167,9 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
                 met_cytoplasm: 1.0
             })
             model.add_reactions([permease])
+            if row.secretion_evidence:
+                # If there is evidence for excretion, assume this transporter can act in both directions
+                permease.lower_bound = -1000.0
             logger.info(f"Added hypothetical proton symport for {row.Aminoacid} ({permease.id})")
 
         #6. If aminoacid uptake needs to be bounded, use the data of Labarre et al.,
