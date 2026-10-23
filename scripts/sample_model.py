@@ -119,9 +119,9 @@ if __name__=="__main__":
     
     # Write results
     logger.info(f"All samples done. Writing results to {output_dir}")
-    results.to_csv(os.path.join(output_dir, "results.csv.gz"), compression="gzip") # Compressed, they are pretty large (> 5 GB)
+    results.to_csv(os.path.join(output_dir, "results.csv.gz"), compression="gzip", index=False) # Compressed, they are pretty large (> 5 GB)
     if results_valid is not None:
-        results_valid.to_csv(os.path.join(output_dir, "valid_results.csv.gz"), compression="gzip")
+        results_valid.to_csv(os.path.join(output_dir, "valid_results.csv.gz"), compression="gzip", index=False)
     
     # Finalize
     end_cpu = time.process_time()

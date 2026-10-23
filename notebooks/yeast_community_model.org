@@ -29,18 +29,27 @@
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpmx03l_eo.lp
-  Reading time = 0.00 seconds
+  Read LP format model from file /tmp/tmpslar0bv0.lp
+  INFO:gurobipy:Read LP format model from file /tmp/tmpslar0bv0.lp
+  Reading time = 0.01 seconds
+  INFO:gurobipy:Reading time = 0.01 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
+  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpxgxt9sxw.lp
+  Read LP format model from file /tmp/tmpamaqo9ak.lp
+  INFO:gurobipy:Read LP format model from file /tmp/tmpamaqo9ak.lp
   Reading time = 0.00 seconds
+  INFO:gurobipy:Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  Read LP format model from file /tmp/tmpdnz98d0h.lp
+  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
+  Read LP format model from file /tmp/tmpgy7m0ma_.lp
+  INFO:gurobipy:Read LP format model from file /tmp/tmpgy7m0ma_.lp
   Reading time = 0.00 seconds
+  INFO:gurobipy:Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
+  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
 #+end_example
 
 *** Reduced cyanobacteria
@@ -260,7 +269,7 @@
 #+end_src
 
 #+RESULTS:
-: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+: 2026-10-23 13:12:10,561 - WARNING - /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
 :   warn("need to pass in a list")
 : 
 
@@ -314,87 +323,50 @@
 : Reading time = 0.01 seconds
 : : 2748 rows, 8208 columns, 30918 nonzeros
 
-* Community model
+* Community model building
 ** Media
 #+begin_src jupyter-python :exports both
-    CoY_BG11_medium = {
-          "EX_co2_medium": 1000.0,  # Not constrained for now
-          "EX___iJN678__photon_medium": 100.0, # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
-          "EX_o2_medium": 1000.0,                # Culture is not anaerobic
-          "EX_h2o_medium": 1000.0,
-          "EX_h_medium": 1000.0,
-          # The rest of the exchanges are from the BG-11 media composition
-          "EX_na1_medium": 1000.0,
-          "EX_no3_medium": 1000.0,
-          "EX_k_medium": 1000.0,
-          "EX_so4_medium": 1000.0,
-          "EX_ca2_medium": 1000.0,
-          #"EX_cit_medium": 1000.0, # If citrate is present, it is the only form of carbon used
-          #"EX_h2co3_medium": 1000.0, # Same for carbonate
-          "EX_fe3_medium": 1000.0,
-          "EX_nh4_medium": 1000.0,
-          "EX_zn2_medium": 1000.0,
-          "EX_cobalt2_medium": 1000.0,
-          "EX_mn2_medium": 1000.0,
-          "EX_cu2_medium": 1000.0,
-          "EX_mobd_medium": 1000.0,
-          "EX_pi_medium": 1000.0,
-          "EX_s_4200_medium": 1000.0, # Chloride (only on the yeast model)
-          # Not explicitly stated but needed for auxotrophy
-          "EX_mg2_medium": 1000.0,
-          "EX_zn2_medium": 1000.0,
-          "EX_fe2_medium": 1000.0,
-          "cyano_EX_rdmbzi_cyano_c": 1000.0,
-          # Yeast model metabolites that do not get matched by CHEBI ID (salt ions)
-          "EX_s_1438_medium": 1000.0, # Sodium exchange
-          "EX_s_1374_medium": 1000.0, # Potassium
-          "EX_s_3936_medium": 1000.0  # Iron (3+)
-    }
+  CoY_BG11_medium = {
+        "EX_co2_medium": 1000.0,  # Not constrained for now
+        "EX___iJN678__photon_medium": 100.0, # Photon exchange (corresponds to maximum irradiation of 24 to 39 µE m-2.s-1 | photosynthesis yields of 6% or 4.6% respectively)
+        "EX_o2_medium": 1000.0,                # Culture is not anaerobic
+        "EX_h2o_medium": 1000.0,
+        "EX_h_medium": 1000.0,
+        # The rest of the exchanges are from the BG-11 media composition
+        "EX_na1_medium": 1000.0,
+        "EX_no3_medium": 1000.0,
+        "EX_k_medium": 1000.0,
+        "EX_so4_medium": 1000.0,
+        "EX_ca2_medium": 1000.0,
+        #"EX_cit_medium": 1000.0, # If citrate is present, it is the only form of carbon used
+        #"EX_h2co3_medium": 1000.0, # Same for carbonate
+        "EX_fe3_medium": 1000.0,
+        "EX_nh4_medium": 1000.0,
+        "EX_zn2_medium": 1000.0,
+        "EX_cobalt2_medium": 1000.0,
+        "EX_mn2_medium": 1000.0,
+        "EX_cu2_medium": 1000.0,
+        "EX_mobd_medium": 1000.0,
+        "EX_pi_medium": 1000.0,
+        "EX_s_4200_medium": 1000.0, # Chloride (only on the yeast model)
+        # Not explicitly stated but needed for auxotrophy
+        "EX_mg2_medium": 1000.0,
+        "EX_zn2_medium": 1000.0,
+        "EX_fe2_medium": 1000.0,
+        "cyano_EX_rdmbzi_cyano_c": 1000.0,
+        # Yeast model metabolites that do not get matched by CHEBI ID (salt ions)
+        "EX_s_1438_medium": 1000.0, # Sodium exchange
+        "EX_s_1374_medium": 1000.0, # Potassium
+        "EX_s_3936_medium": 1000.0  # Iron (3+)
+  }
 #+end_src
 
 #+RESULTS:
 
 ** Model building
 #+begin_src jupyter-python :exports both
-  import pycomo
-  from auxomodel.modify_model import harmonize_chebi_annotations
-  from cobra.core import Metabolite
-
-
-  def make_c_y_community(cyano_model: cobra.core.Model, yeast_model: cobra.core.Model, model_name:str, medium: dict = CoY_BG11_medium):
-      # Use context manager to avoid modifying the original models
-      with cyano_model:
-          with yeast_model:
-              # Normalize extracellular metabolite ids and match them by CHEBI annotation
-              harmonize_chebi_annotations(cyano_model, yeast_model)
-      
-              # Adding a dummy biomass metabolite for PyCoMO
-              pycomo_biomass = Metabolite(
-                  "pycomo_biomass_c", 
-                  name="PyCoMo Biomass Linker", 
-                  compartment="c" # In the cytosol alongside s_0450
-              )
-              yeast_model.reactions.r_2111.add_metabolites({pycomo_biomass: 1.0}) # End product of the biomass reaction
-              yeast_model.objective = "r_2111"
-              
-              # Create organism list
-              single_org_models = [
-                  pycomo.SingleOrganismModel(cyano_model, "cyano"),
-                  pycomo.SingleOrganismModel(yeast_model, "yeast"),
-              ]
-              
-              # Models are merged by id, harmonize_chebi_annotations overwrites extracellular yeast metabolite ids to their more readable counterpart in cyano_model
-              #(this is better than having CHEBI IDs as metabolite names)
-              community_model = pycomo.CommunityModel(single_org_models, model_name)
-              community_model.model       # Forces the model to be created
-              
-              # Applies media (CoY_BG11 by default)
-              community_model.medium = medium
-              community_model.apply_medium()
-
-              community_model.apply_fixed_growth_rate(0.0) # Starts at no growth rate
-      
-              return community_model
+  # Import the function for making a cyano_yeast community
+  from auxomodel.build_community_model import make_c_y_community
 #+end_src
 
 #+RESULTS:
@@ -644,7 +616,7 @@
   cyanoSUCR_dtrp_yeastWT.save("../models/community-models/cyanoSUCR_dtrp_yeastWT.sbml")
 #+end_src
 
-** Model saving
+*** Default model saving
 #+begin_src jupyter-python :exports both :eval no
   # Saving original models
   cyanoWT_yeastWT = pycomo.CommunityModel.save(cyanoWT_yeastWT,"../models/community-models/cyanoWT_yeastWT.sbml")

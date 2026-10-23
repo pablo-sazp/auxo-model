@@ -224,55 +224,6 @@ def make_sucrose_secreter(model: Model) -> Model:
     })
     new_model.add_reactions([SUCRcscb])
     return new_model
-    
-
-def harmonize_chebi_annotations(cyano_model: Model, yeast_model: Model):
-    """
-    Made for matching CHEBI annotations between the Yeast9 and iJN678 models
-    iJN678 has lists whereas Yeast9 only has one id per metabolite.
-    Assigns the cyano metabolite id to the exchange metabolite if both are in the extracellular compartment.
-     """
-    
-    for met_cyano in cyano_model.metabolites:
-        chebi1 = met_cyano.annotation.get("chebi")
-        if not chebi1:
-            continue
-            
-        # Standardize to list for comparison
-        if isinstance(chebi1, str):
-            chebi1 = [chebi1]
-            
-        for met_yeast in yeast_model.metabolites:
-            chebi2 = met_yeast.annotation.get("chebi")
-            if not chebi2:
-                continue
-                
-            # Standardize to list for comparison
-            if isinstance(chebi2, str):
-                chebi2 = [chebi2]
-                
-            # Check for overlapping CHEBI IDs
-            common_chebi = set(chebi1).intersection(set(chebi2))
-            
-            if common_chebi:
-                # Extract the single common ID
-                shared_id = list(common_chebi)[0]
-                #print(f"Common_metabolite: {met_cyano.id, met_yeast.id}. Shared ID: {shared_id}")
-                
-                # Overwrite both models to use the exact same single string
-                met_cyano.annotation["chebi"] = shared_id
-                met_yeast.annotation["chebi"] = shared_id
-
-                # Set the yeast metabolite formula to that in the cyano model (disabled for now)
-                # met_yeast.formula = met_cyano.formula
-                # met_yeast.charge = met_cyano.charge
-
-                # If both metabolites are in the extracellular compartment, assign the cyano id to both
-                if met_cyano.compartment == 'e' and met_yeast.compartment == 'e':
-                    met_yeast.id = met_cyano.id
-    # Repair both models
-    cyano_model.repair()
-    yeast_model.repair()
 
 
 # Reducing single organism models
