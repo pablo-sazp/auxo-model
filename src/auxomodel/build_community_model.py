@@ -27,7 +27,6 @@ CoY_BG11_medium = {
       "EX_s_4200_medium": 1000.0, # Chloride (only on the yeast model)
       # Not explicitly stated but needed for auxotrophy
       "EX_mg2_medium": 1000.0,
-      "EX_zn2_medium": 1000.0,
       "EX_fe2_medium": 1000.0,
       "cyano_EX_rdmbzi_cyano_c": 1000.0,
       # Yeast model metabolites that do not get matched by CHEBI ID (salt ions)

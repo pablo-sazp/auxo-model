@@ -29,28 +29,30 @@
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpslar0bv0.lp
-  INFO:gurobipy:Read LP format model from file /tmp/tmpslar0bv0.lp
-  Reading time = 0.01 seconds
-  INFO:gurobipy:Reading time = 0.01 seconds
+  2026-10-27 10:36:42,070 - PyCoMo - INFO - Logger initialized.
+  Set parameter Username
+  Set parameter LicenseID to value 2873879
+  Academic license - for non-commercial use only - expires 2027-10-12
+  Read LP format model from file /tmp/tmp_8u_xskf.lp
+  Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpamaqo9ak.lp
-  INFO:gurobipy:Read LP format model from file /tmp/tmpamaqo9ak.lp
+  Read LP format model from file /tmp/tmpa6cbcs9k.lp
   Reading time = 0.00 seconds
-  INFO:gurobipy:Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
-  Read LP format model from file /tmp/tmpgy7m0ma_.lp
-  INFO:gurobipy:Read LP format model from file /tmp/tmpgy7m0ma_.lp
+  Read LP format model from file /tmp/tmppj84ki_3.lp
   Reading time = 0.00 seconds
-  INFO:gurobipy:Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  INFO:gurobipy:: 815 rows, 1788 columns, 8014 nonzeros
 #+end_example
+
+*** Biomass reaction
+#+begin_src jupyter-python :exports both
+  met_biomass = [(met.id, cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites[met]) for met in cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites if met.elements.get('C', 0) > 1 and met.elements.get('N', 0) > 0]
+
+   sorted_data = sorted(met_biomass, key=lambda x: x[1])
+#+end_src
 
 *** Reduced cyanobacteria
 #+begin_src jupyter-python :exports code :eval no
@@ -1098,7 +1100,7 @@
   INFO:pycomo.505310.85c78ce7:Generated community model.
 #+end_example
 
-* Model loading
+** Model loading
 #+begin_src jupyter-python :exports both :eval query
   import pycomo
   # # Load original models

@@ -53,7 +53,6 @@ def test_model_growth(model: Model, comparison_growth_rate: float|None = None) -
         return growth_rate > tolerance
 
     
-
 def find_cyano_knockout_reaction(metabolite_id: str, model: Model) -> list[Reaction]:
     """Given a specific metabolite, find reactions that can be knocked out to create an auxotroph.
     Metabolite id given should be for the cytosolic species"""
@@ -94,6 +93,7 @@ def find_cyano_knockout_reaction(metabolite_id: str, model: Model) -> list[React
                 potential_ko_rxn.append(rxn)
 
     return potential_ko_rxn
+
 
 def create_auxo_community(cyano_model_path: str, yeast_model_path: str, auxo_metabolite: str) -> tuple[pycomo.CommunityModel | None, dict[str, str]]:
     """
@@ -191,6 +191,7 @@ def analyze_auxo_community(auxo_community: pycomo.CommunityModel) -> None | dict
         "composition_growth_scanning": composition_results
     }
     return results
+
 
 def main(auxo_metabolite: str):
     """Wrapper, calls necessary functions in sequence for a single auxotrophy metabolite"""
