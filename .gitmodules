@@ -1,3 +1,6 @@
 [submodule "models/yeast-GEM"]
 	path = models/yeast-GEM
 	url = https://github.com/SysBioChalmers/yeast-GEM.git
+[submodule "Yarrowia-GEM"]
+	path = models/Yarrowia_lipolytica_W29-GEM
+	url = https://github.com/SysBioChalmers/Yarrowia_lipolytica_W29-GEM.git
