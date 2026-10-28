@@ -302,3 +302,30 @@ def reduce_model(model: Model):
     
     return reduced_clean
 
+def limit_carbon_secretion(model: Model) -> list[tuple[str, str]]:
+    """Forbids secretion of all metabolites with > 1 C"""
+    blocked_secretion = []
+    for rxn in model.exchanges:
+        # Get metabolites in the reaction if they have > 1 carbon
+        c_metabolites = [
+            met for met in rxn.metabolites 
+            if met.elements.get('C', 0) > 1
+        ]
+
+        if c_metabolites:
+            c_metabolite = c_metabolites[0]
+            # Find upstream transfer reactions (not the exchange reaction and involving 2 compartments)
+            transport_rxns = [met_rxn for met_rxn in c_metabolite.reactions if met_rxn.id != rxn.id and len(met_rxn.compartments) == 2]
+            
+            # Block secretion of carbon compounds in the transfer reaction
+            for transport_rxn in transport_rxns:
+                blocked_secretion.append((transport_rxn.id, transport_rxn.name))
+                # Check the position of the extracellular metabolite
+                metabolites = transport_rxn.metabolites
+                e_metabolite_coeff = metabolites[c_metabolite]
+                if e_metabolite_coeff > 0:
+                    #print(f"This reaction is inverted (c <=> e) ({(transport_rxn.id, c_metabolite.name)})")
+                    transport_rxn.upper_bound = 0.0
+                else:
+                    transport_rxn.lower_bound = 0.0
+    return blocked_secretion

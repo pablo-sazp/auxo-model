@@ -3,7 +3,7 @@
 
 * Preparing single-species models
 ** Auxotrophic /Synechocystis/ + sucrose secretion
-
+*** Model loading
 #+begin_src jupyter-python :exports both
   import cobra
   import pycomo
@@ -29,66 +29,22 @@
 
 #+RESULTS:
 #+begin_example
-  2026-10-27 10:36:42,070 - PyCoMo - INFO - Logger initialized.
+  2026-10-28 13:38:49,237 - PyCoMo - INFO - Logger initialized.
   Set parameter Username
   Set parameter LicenseID to value 2873879
   Academic license - for non-commercial use only - expires 2027-10-12
-  Read LP format model from file /tmp/tmp_8u_xskf.lp
+  Read LP format model from file /tmp/tmplop3dyam.lp
   Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmpa6cbcs9k.lp
+  Read LP format model from file /tmp/tmphhin49tw.lp
   Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  Read LP format model from file /tmp/tmppj84ki_3.lp
+  Read LP format model from file /tmp/tmpm4lzoaxi.lp
   Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-#+end_example
-
-*** Biomass reaction
-#+begin_src jupyter-python :exports both
-  met_biomass = [(met.id, cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites[met]) for met in cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites if met.elements.get('C', 0) > 1 and met.elements.get('N', 0) > 0]
-
-   sorted_data = sorted(met_biomass, key=lambda x: x[1])
-#+end_src
-
-*** Reduced cyanobacteria
-#+begin_src jupyter-python :exports code :eval no
-  cyano_wt_reduced = modify_model.reduce_model(cyano_model)
-  cyano_sucr_reduced = modify_model.reduce_model(cyano_sucr)
-  cyano_sucr_dtrp_reduced = modify_model.reduce_model(cyano_sucr_dtrp)
-#+end_src
-
-#+RESULTS:
-#+begin_example
-  Read LP format model from file /tmp/tmpdxrx8pwi.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  Read LP format model from file /tmp/tmp8grtr9h5.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7966 nonzeros
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
-    warn("need to pass in a list")
-
-  Read LP format model from file /tmp/tmpodzosmeg.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmp_tb6d5h9.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7964 nonzeros
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
-    warn("need to pass in a list")
-
-  Read LP format model from file /tmp/tmp61h_poxv.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7964 nonzeros
-  Read LP format model from file /tmp/tmp306g9m4r.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1776 columns, 7964 nonzeros
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
-    warn("need to pass in a list")
 #+end_example
 
 *** Limited secretion models
@@ -225,9 +181,19 @@
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/7ac29573a0019b500a2a6cb87d90912587e24ed4.png]]
+[[file:./.ob-jupyter/62f731a09188ff454e384df761a9abffb4d0600a.png]]
 
-** Yeast
+*** Biomass reaction
+#+begin_src jupyter-python :exports both
+  met_biomass = [(met.id, cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites[met]) for met in cyano_model.reactions.BIOMASS_Ec_SynAuto.metabolites if met.elements.get('C', 0) > 1 and met.elements.get('N', 0) > 0]
+
+  sorted_data = sorted(met_biomass, key=lambda x: x[1])
+#+end_src
+
+#+RESULTS:
+
+** /Saccharomyces cerevisiae/
+*** Pre-processing + bounding
 #+begin_src jupyter-python :exports both
   import yeastgem as yg
   from yeastgem import read_yeast_model
@@ -271,7 +237,7 @@
 #+end_src
 
 #+RESULTS:
-: 2026-10-23 13:12:10,561 - WARNING - /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
 :   warn("need to pass in a list")
 : 
 
@@ -279,31 +245,9 @@
 #+begin_src jupyter-python :exports both
   yeast_limited = yeast_model.copy()
 
-  # Find all exchanges involving at least one metabolite with > 1 carbon
-  blocked_secretion = []
-  for rxn in yeast_limited.exchanges:
-      # Get metabolites in the reaction if they have > 1 carbon
-      c_metabolites = [
-          met for met in rxn.metabolites 
-          if met.elements.get('C', 0) > 1
-      ]
-
-      if c_metabolites:
-          c_metabolite = c_metabolites[0]
-          # Find upstream transfer reactions
-          transport_rxns = [met_rxn for met_rxn in c_metabolite.reactions if met_rxn.id != rxn.id and len(met_rxn.compartments) == 2]
-
-          # Block secretion of carbon compounds in the transfer reaction
-          for transport_rxn in transport_rxns:
-              blocked_secretion.append((transport_rxn.id, transport_rxn.name))
-              # Check the position of the extracellular metabolite
-              metabolites = transport_rxn.metabolites
-              e_metabolite_coeff = metabolites[c_metabolite]
-              if e_metabolite_coeff > 0:
-                  #print(f"This reaction is inverted (c <=> e) ({(transport_rxn.id, c_metabolite.name)})")
-                  transport_rxn.upper_bound = 0.0
-              else:
-                  transport_rxn.lower_bound = 0.0
+  # Forbid all carbon secretion reactions
+  from auxomodel.modify_model import limit_carbon_secretion
+  blocked_rxn = limit_carbon_secretion(yeast_limited)
 
   # Glycolaldehyde excretion is needed
   yeast_limited.reactions.r_1814.upper_bound = 1000.0
@@ -311,7 +255,7 @@
 
   # Write a full limited model - No carbon compound secretion
   from cobra.io import write_sbml_model
-  write_sbml_model(yeast_limited, "../models/yeast-models/sucrose_uptake-LimitedSecretion.sbml")
+  #write_sbml_model(yeast_limited, "../models/yeast-models/sucrose_uptake-LimitedSecretion.sbml")
 
   # Allow tryptophan secretion
   yeast_limited.reactions.r_1219.lower_bound = -1000.0
