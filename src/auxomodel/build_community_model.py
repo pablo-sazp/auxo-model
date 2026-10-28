@@ -1,6 +1,7 @@
 import pycomo
 import cobra
-from cobra.core import Metabolite, Model
+from cobra.core import Metabolite, Reaction, Model
+from cobra.util.solver import linear_reaction_coefficients
 
 CoY_BG11_medium = {
       "EX_co2_medium": 1000.0,  # Not constrained for now
@@ -89,16 +90,24 @@ def make_c_y_community(cyano_model: Model, yeast_model: Model, model_name:str, m
         with yeast_model:
             # Normalize extracellular metabolite ids and match them by CHEBI annotation
             harmonize_chebi_annotations(cyano_model, yeast_model)
-    
-            # Adding a dummy biomass metabolite for PyCoMO
-            pycomo_biomass = Metabolite(
-                "pycomo_biomass_c", 
-                name="PyCoMo Biomass Linker", 
-                compartment="c" # In the cytosol alongside s_0450
-            )
-            yeast_model.reactions.r_2111.add_metabolites({pycomo_biomass: 1.0}) # End product of the biomass reaction
-            yeast_model.objective = "r_2111"
-            
+
+            # Get biomass reaction in yeast
+            # yeast_objective = linear_reaction_coefficients(yeast_model)
+            # yeast_biomass_rxn = next((rxn for rxn in yeast_objective), None)
+            # if yeast_biomass_rxn is None or not isinstance(yeast_biomass_rxn, Reaction):
+            #     raise ValueError("Yeast biomass reaction could not be identified")
+
+            # Saccharomyces requires adding a new biomass metabolite due to the complex biomass reaction
+            if yeast_model.annotation.get('taxonomy') == 559292:
+                # Adding a dummy biomass metabolite for PyCoMO to the yeast biomass reaction
+                pycomo_biomass = Metabolite(
+                    "pycomo_biomass_c", 
+                    name="PyCoMo Biomass Linker", 
+                    compartment="c" # In the cytosol alongside s_0450
+                )
+                yeast_model.reactions.r_2111.add_metabolites({pycomo_biomass: 1.0}) # End product of the biomass reaction
+                yeast_model.objective = "r_2111"
+
             # Create organism list
             single_org_models = [
                 pycomo.SingleOrganismModel(cyano_model, "cyano"),
