@@ -191,10 +191,11 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
             
             
 
-def make_sucrose_secreter(model: Model) -> Model:
+def make_sucrose_secreter(model: Model, constrain_secretion: bool = True) -> Model:
     """
     Adds the mutations present in the X48 strain needed to make a strain sucrose-secreting.
     Returns a new model based on the one provided with the relevant mutations.
+    If constrain_scretion is True, limit maximum sucrose secretion based on experimental data
 
     Mutations:
     - ΔggpS: deletion of Glucosylglycerol-phosphate synthase -> eliminates glucosylglycerol sink
@@ -222,6 +223,8 @@ def make_sucrose_secreter(model: Model) -> Model:
         new_model.metabolites.get_by_id('h_c'): 1.0,
         new_model.metabolites.get_by_id('sucr_c'): 1.0,
     })
+    if constrain_secretion:
+        SUCRcscb.lower_bound = -0.13 # Adds maximum observed sucrose production as a limit on permease secretion
     new_model.add_reactions([SUCRcscb])
     return new_model
 
