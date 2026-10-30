@@ -189,7 +189,9 @@
 #+RESULTS:
 
 ** /Saccharomyces cerevisiae/
-*** Pre-processing + bounding
+*** Pre-processing + constraining
+Sucrose uptake rate has an unrealistic top value for now (from [cite:@rodriguesAerobicGrowthPhysiology2021])
+
 #+begin_src jupyter-python :exports both
   import yeastgem as yg
   from yeastgem import read_yeast_model
@@ -197,15 +199,8 @@
   yeast_model = read_yeast_model()
   yeast_model = yg.conditions.apply(yeast_model, 'minimal_Y6')
 
-  # Yeast tryptophan exchange (r_1219) only allows uptake
-  yeast_model.reactions.r_1219.lower_bound = -1000.0 # Allow secretion also
-
-  # Assign the glucose uptake rate constraint to the transport reaction so that it propagates to the community model
-  # As sucrose is hydrolized outside of the cell, this also constrains growth on sucrose
-  yeast_model.reactions.r_1166.upper_bound = abs(yeast_model.reactions.r_1714.lower_bound)
-
   # Sucrose uptake rate added as a limit on sucrose hydrolysis, as all extracellular sucrose passes through it in Yeast9
-  yeast_model.reactions.r_1024.upper_bound = 0.59 # From Marques et al., (2015)
+  yeast_model.reactions.r_1024.upper_bound = 6.42 # From Rodrigues et al., (2021)
 
   # Nitrogen amount in CoY_BG11 is likely not the best for yeast, activation of glutamine synthase and glycin cleavage systems are feasible
   yeast_model.reactions.r_0472.upper_bound = 1000.0 # glutamate synthase — enable
@@ -229,7 +224,7 @@
 
   # Save the model
   from cobra.io import write_sbml_model
-  #write_sbml_model(yeast_model, "../models/yeast-models/sucrose_uptake-trp_secretion.sbml")
+  write_sbml_model(yeast_model, "../models/yeast-models/sucrose_uptake-trp_secretion.sbml")
 #+end_src
 
 #+RESULTS:
@@ -272,16 +267,18 @@
   yali_model = read_sbml_model("../models/Yarrowia_lipolytica_W29-GEM/model/iYali.xml")
 
   # No glucose in media + add sucrose
-  yali_model.reactions.y001714.bounds = (0.0, 0.0) # Also disallows glucose secretion as a way to bypass no constraints on fructose uptake
-  yali_model.reactions.y002058.bounds = (-1000.0, 1000.0)
+  yali_model.reactions.y001714.bounds = (0.0, 1000.0) # Glucose
+  yali_model.reactions.y002058.bounds = (-1000.0, 1000.0) # Sucrose
 
   # Move glucose bounds to transfer reaction
-  yali_model.reactions.y001166.bounds = (0.0, 1.0)
+  #yali_model.reactions.y001166.bounds = (0.0, 1.0)
 
   # No bicarbonate formation in the extracellular space, same reason as saccharomyces
   yali_model.reactions.y001668.remove_from_model()
 
   # Invertase is already in the model, no need to introduce it
+  ## Just as a placeholder, use the same saccharomyces bounds for sucrose uptake
+  yali_model.reactions.y001024.upper_bound = 6.42
 #+end_src
 
 #+RESULTS:
@@ -548,7 +545,7 @@ Using them to annotate the model:
   cyanoWT_yeastWT = make_c_y_community(cyano_model, yeast_model, "cyanoWT_yeastWT")
   cyanoSUCR_yeastWT = make_c_y_community(cyano_sucr, yeast_model, "cyanoSUCR_yeastWT")
   cyanoSUCR_dtrp_yeastWT = make_c_y_community(cyano_sucr_dtrp, yeast_model, "cyanoSUCR_dtrp_yeastWT")
-  # Making the models returns a lot of warnings, probably because the yeast model is not mass balanced (complex biomass equations) - the photosystem is also unbalanced in synechocystis
+  # Making the models returns a lot of warnings, because the photosystem is unbalanced in synechocystis and extracellular metabolites have different formulas between models (different ionic forms)
 #+end_src
 
 #+RESULTS:
@@ -1028,7 +1025,7 @@ Using them to annotate the model:
   INFO:pycomo.2260105.dd920be9:Generated community model.
 #+end_example
 
-** Simplified exchange models
+** Limited exchange models
 #+begin_src jupyter-python :exports both :eval query
   cyanoWT_yeastLIM = make_c_y_community(cyano_model, yeast_limited, 'cyanoWT_yeastWT_LimitedSecretion')
   cyanoSUCR_yeastLIM = make_c_y_community(cyano_sucr, yeast_limited, 'cyanoSUCR_yeastWT_LimitedSecretion')

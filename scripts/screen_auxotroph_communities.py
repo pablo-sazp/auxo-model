@@ -157,7 +157,7 @@ def create_auxo_community(cyano_model_path: str, yeast_model_path: str, auxo_met
     model_dir = "./models/community-models/auxo-communities/"
     os.makedirs(model_dir, exist_ok=True)
     auxo_community.save(os.path.join(model_dir, f"{auxo_metabolite}_auxocommunity.sbml"))
-    logger.info(f"{auxo_metabolite} auxo-community built, saved in {model_dir}.")
+    logger.info(f"{auxo_metabolite} auxo-community built, saved in {model_dir}")
 
     build_data = {
         "cyano_ko_reaction": ko_rxn[0].id,
@@ -278,8 +278,8 @@ if __name__ == "__main__":
 
     # Base models to be used to build auxotrophs + overexpression
     default_cyano_model = "./models/iJN678/iJN678_SUCR-LimitedSecretion.sbml"
-    #default_yeast_model = "./models/yarrowia-models/yali-LimitedSecretion.sbml" # Yarrowia
-    default_yeast_model = "./models/yeast-models/sucrose_uptake-LimitedSecretion.sbml" # Saccharomyces
+    default_yeast_model = "./models/yarrowia-models/yali-LimitedSecretion.sbml" # Yarrowia
+    #default_yeast_model = "./models/yeast-models/sucrose_uptake-LimitedSecretion.sbml" # Saccharomyces
 
     # Run parallel process for each metabolite to scan
     with ProcessPoolExecutor(max_workers=7) as executor:

@@ -76,6 +76,17 @@ def harmonize_chebi_annotations(cyano_model: Model, yeast_model: Model):
                 # Set the yeast metabolite formula to that in the cyano model (disabled for now)
                 # met_yeast.formula = met_cyano.formula
                 # met_yeast.charge = met_cyano.charge
+                
+                # If both metabolites are in the extracellular compartment, assign the cyano id to both
+                if met_cyano.compartment == 'e' and met_yeast.compartment == 'e':
+                    met_yeast.id = met_cyano.id
+                    
+            # Exception, hydron/proton have a different chebi id between models
+            elif chebi1 == 'CHEBI:15378' and chebi2 == 'CHEBI:24636':
+                joint_chebi = ['CHEBI:15378', 'CHEBI:24636']
+
+                met_cyano.annotation["chebi"] = joint_chebi
+                met_yeast.annotation["chebi"] = joint_chebi
 
                 # If both metabolites are in the extracellular compartment, assign the cyano id to both
                 if met_cyano.compartment == 'e' and met_yeast.compartment == 'e':
