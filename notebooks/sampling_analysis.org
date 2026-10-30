@@ -1,5 +1,5 @@
 #+Title: Analyzing sampling data
-#+PROPERTY: header-args:jupyter-R :kernel auxo-model-R :session /-:pablo@mumin.dyn.scilifelab.se:/home/pablo/.local/share/jupyter/runtime/kernel-a0ceda6d-f2df-4178-b7d1-d437b154641a.json
+
 * Data parsing
 #+begin_src R :session :results output :exports both
   setwd("./notebooks/")
