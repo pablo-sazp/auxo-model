@@ -280,14 +280,15 @@
         "EX_h_medium": 1000.0,
         # The rest of the exchanges are from the BG-11 media composition
         "EX_na1_medium": 1000.0,
-        "EX_no3_medium": 1000.0,
+        #"EX_no3_medium": 1000.0,
+        #"EX_nh4_medium": 1000.0,
+        "EX_urea_medium": 1000.0,  # Urea as a nitrogen source
         "EX_k_medium": 1000.0,
         "EX_so4_medium": 1000.0,
         "EX_ca2_medium": 1000.0,
         #"EX_cit_medium": 1000.0, # If citrate is present, it is the only form of carbon used
         #"EX_h2co3_medium": 1000.0, # Same for carbonate
         "EX_fe3_medium": 1000.0,
-        "EX_nh4_medium": 1000.0,
         "EX_zn2_medium": 1000.0,
         "EX_cobalt2_medium": 1000.0,
         "EX_mn2_medium": 1000.0,
@@ -297,7 +298,6 @@
         "EX_s_4200_medium": 1000.0, # Chloride (only on the yeast model)
         # Not explicitly stated but needed for auxotrophy
         "EX_mg2_medium": 1000.0,
-        "EX_zn2_medium": 1000.0,
         "EX_fe2_medium": 1000.0,
         "cyano_EX_rdmbzi_cyano_c": 1000.0,
         # Yeast model metabolites that do not get matched by CHEBI ID (salt ions)
