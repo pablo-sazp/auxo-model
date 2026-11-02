@@ -99,7 +99,7 @@ def make_c_y_community(cyano_model: Model, yeast_model: Model, model_name:str, m
             #     raise ValueError("Yeast biomass reaction could not be identified")
 
             # Saccharomyces requires adding a new biomass metabolite due to the complex biomass reaction
-            if yeast_model.annotation.get('taxonomy') == 559292:
+            if yeast_model.annotation.get('taxonomy') == '559292':
                 # Adding a dummy biomass metabolite for PyCoMO to the yeast biomass reaction
                 pycomo_biomass = Metabolite(
                     "pycomo_biomass_c", 
