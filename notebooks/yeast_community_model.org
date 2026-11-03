@@ -195,11 +195,15 @@
 ** /Saccharomyces cerevisiae/
 *** Pre-processing + bounding
 #+begin_src jupyter-python :exports both
+  import os
+  os.environ['YEAST_GEM_PATH'] = "../models/yeast-GEM/"
   import yeastgem as yg
   from yeastgem import read_yeast_model
 
+
   yeast_model = read_yeast_model()
   yeast_model = yg.conditions.apply(yeast_model, 'minimal_Y6')
+
 
   # Yeast tryptophan exchange (r_1219) only allows uptake
   yeast_model.reactions.r_1219.lower_bound = -1000.0 # Allow secretion also

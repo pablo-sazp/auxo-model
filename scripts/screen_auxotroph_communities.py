@@ -7,7 +7,7 @@
 # 2. Knock out pathway in cyanobacteria
 # 3. Allow secretion in yeast
 # 4. Build community model (Saved in models/community-models/auxo-communities/)
-# 5. Scan the community composition - max. community growth rate
+# 5. Scan the community composition - max. community growth rate + lipid composition in saccharomyces
 # 6. Get max growth rate
 # 7. Save results as csv
 # --------------------------------------------------------------------------------
@@ -27,8 +27,8 @@ from cobra.core.model import Model, Reaction
 from cobra.io import read_sbml_model
 import pycomo
 
-from auxomodel.build_community_model import make_c_y_community
-from auxomodel.analyze_community_model import map_composition_growth_space
+from auxomodel.build_community_model import make_c_y_community # Community model builder function
+from auxomodel.analyze_community_model import map_composition_growth_space, get_lipid_abundances # Analysis pipeline is here
 
 # Init logger
 logger = logging.getLogger("SCREENING")
@@ -178,23 +178,29 @@ def analyze_auxo_community(auxo_community: pycomo.CommunityModel) -> None | dict
         return None
 
     # Find maximum community growth rate
-    max_growth_rate = auxo_community.max_growth_rate(return_abundances=True).to_dict(orient='records')
+    opt_growth = auxo_community.max_growth_rate(return_abundances=True)
+    max_growth_rate = opt_growth.loc[opt_growth['reaction_id'] == 'community_biomass', 'max_flux'].item()
+    
     logger.info(f"Maximum community growth rate: {max_growth_rate}")
 
     # Map species ratios - max growth
     composition_results = map_composition_growth_space(auxo_community, num_datapoints=100)
 
     # Return all data
-    logger.info("Analysis done")
+    logger.info("Growth analysis done")
     results = {
         "max_growth_rate": max_growth_rate,
+        "optimal_growth": opt_growth.to_dict(orient='records'), # Will be saved in the metadata JSON
         "composition_growth_scanning": composition_results
     }
     return results
 
 
 def main(auxo_metabolite: str):
-    """Wrapper, calls necessary functions in sequence for a single auxotrophy metabolite"""
+    """
+    Wrapper, calls necessary functions in sequence for a single auxotrophy metabolite.
+    Returns tuple with three elements -> metadata, growth_data, lipid_data
+    """
 
     # Configure logger
     ## Delete prior handlers
@@ -244,26 +250,38 @@ def main(auxo_metabolite: str):
         if auxo_community is None:
             # Community model could not be built from some reason (in log)
             default_results["status"] = "community_build_failed"
-            return default_results, None
+            return default_results, None, None
         
         # Analyze it
         growth_results = analyze_auxo_community(auxo_community)
-        growth_data = growth_results or {}
-
+        growth_data = growth_results or {} # Empty if no growth, used to return None with .get()
+        
         # Wrap all returns
         results = {
             "auxotrophy_metabolite": auxo_metabolite,
             "community_model_data": build_data,
             "max_model_growth_rate": growth_data.get('max_growth_rate'), # None if no growth
-            #"composition_growth_scanning":  # Same here
+            "optimal_growth": growth_data.get("optimal_growth") # Same
         }
         
-        return results, growth_data.get('composition_growth_scanning')
+        # Get also lipid composition if there is growth
+        growth_rate = results.get('max_model_growth_rate')
+        if growth_rate is not None and growth_rate > 1e-7:
+            logger.info("Calculating lipid composition in yeast species")
+            # Set community to max growth rate
+            auxo_community.apply_fixed_growth_rate(growth_rate)
+
+            # Get lipid composition at optimum
+            lipid_results = get_lipid_abundances(auxo_community, processes = 5) # processes should be limited as several are running in parallel
+            logger.info("Lipid analysis done")
+            return results, growth_data.get('composition_growth_scanning'), lipid_results
+
+        return results, growth_data.get('composition_growth_scanning'), None
 
     except Exception as e:
         logger.error(f"Error in worker process for {auxo_metabolite}: {e}", exc_info=True)
         default_results["status"] = f"error: {str(e)}"
-        return default_results, None
+        return default_results, None, None
     
 
 if __name__ == "__main__":
@@ -275,18 +293,20 @@ if __name__ == "__main__":
     os.makedirs("./results/screening_auxo_communities", exist_ok=True)
     output_dir = f"./results/screening_auxo_communities/{date_str}"
     os.makedirs(os.path.join(output_dir, "growth_scanning"), exist_ok=True)
+    os.makedirs(os.path.join(output_dir, "lipid_composition"), exist_ok=True)
 
     # Read list of metabolites to scan
     metabolites = pd.read_csv("./data/cross_feeding_metabolites_in_community_curated.csv")['metabolite_id'].to_list()
 
     # Run parallel process for each metabolite to scan
-    with ProcessPoolExecutor(max_workers=7) as executor:
+    with ProcessPoolExecutor(max_workers=6) as executor:
         raw_results = list(executor.map(main, metabolites))
 
     # Unpack results into a nicer data format
-    model_data, growth_scanning = zip(*raw_results)
+    model_data, growth_scanning, lipid_composition = zip(*raw_results)
     model_data = list(model_data)
     growth_scanning = list(growth_scanning)
+    lipid_composition = list(lipid_composition)
 
     # Write model data 
     with open(f"{output_dir}/model_data.json", "w",encoding='utf-8') as f:
@@ -295,10 +315,21 @@ if __name__ == "__main__":
     # Write growth scanning
     for data_frame, metadata in zip(growth_scanning, model_data):
         if isinstance(data_frame, pd.DataFrame):
-            data_frame.to_csv(os.path.join(output_dir, "growth_scanning", f"{metadata.get('auxotrophy_metabolite')}.csv"), index=False)
+            data_frame.to_csv(os.path.join(output_dir, "growth_scanning",
+                                           f"{metadata.get('auxotrophy_metabolite')}.csv"),
+                              index=False)
         else:                   # No growth
             continue
 
+    # Write lipid composition
+    for data_frame, metadata in zip(lipid_composition, model_data):
+        if isinstance(data_frame, pd.DataFrame):
+            data_frame.to_csv(os.path.join(output_dir, "lipid_composition",
+                                           f"{metadata.get('auxotrophy_metabolite')}.csv"),
+                              index=False)
+        else:                   # No growth -> Lipids not analyzed
+            continue
+    
     # Time
     end_cpu = time.process_time()
     end_wall = time.perf_counter()
