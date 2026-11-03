@@ -29,20 +29,16 @@
 
 #+RESULTS:
 #+begin_example
-  2026-10-28 13:38:49,237 - PyCoMo - INFO - Logger initialized.
-  Set parameter Username
-  Set parameter LicenseID to value 2873879
-  Academic license - for non-commercial use only - expires 2027-10-12
-  Read LP format model from file /tmp/tmplop3dyam.lp
-  Reading time = 0.00 seconds
+  Read LP format model from file /tmp/tmpxgvkhyh6.lp
+  Reading time = 0.01 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
     warn("need to pass in a list")
 
-  Read LP format model from file /tmp/tmphhin49tw.lp
-  Reading time = 0.00 seconds
+  Read LP format model from file /tmp/tmp4gbqkhrk.lp
+  Reading time = 0.01 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
-  Read LP format model from file /tmp/tmpm4lzoaxi.lp
+  Read LP format model from file /tmp/tmpr0vvslkv.lp
   Reading time = 0.00 seconds
   : 815 rows, 1788 columns, 8014 nonzeros
 #+end_example
@@ -181,7 +177,7 @@
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/62f731a09188ff454e384df761a9abffb4d0600a.png]]
+[[file:./.ob-jupyter/6b719c2fdc0c4af60d9bed176a9e86abec1e15b8.png]]
 
 *** Biomass reaction
 #+begin_src jupyter-python :exports both
@@ -255,7 +251,7 @@
 
   # Write a full limited model - No carbon compound secretion
   from cobra.io import write_sbml_model
-  #write_sbml_model(yeast_limited, "../models/yeast-models/sucrose_uptake-LimitedSecretion.sbml")
+  write_sbml_model(yeast_limited, "../models/yeast-models/sucrose_uptake-LimitedSecretion.sbml")
 
   # Allow tryptophan secretion
   yeast_limited.reactions.r_1219.lower_bound = -1000.0
@@ -265,10 +261,240 @@
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmp0gq3oo0x.lp
+: Read LP format model from file /tmp/tmpwt1rwefs.lp
 : Reading time = 0.01 seconds
 : : 2748 rows, 8208 columns, 30918 nonzeros
 
+** /Yarrowia lipolytica/
+*** Loading and adding necessary mutations
+#+begin_src jupyter-python :exports both
+  from cobra.io import read_sbml_model
+  yali_model = read_sbml_model("../models/Yarrowia_lipolytica_W29-GEM/model/iYali.xml")
+
+  # No glucose in media + add sucrose
+  yali_model.reactions.y001714.bounds = (0.0, 0.0) # Also disallows glucose secretion as a way to bypass no constraints on fructose uptake
+  yali_model.reactions.y002058.bounds = (-1000.0, 1000.0)
+
+  # Move glucose bounds to transfer reaction
+  yali_model.reactions.y001166.bounds = (0.0, 1.0)
+
+  # No bicarbonate formation in the extracellular space, same reason as saccharomyces
+  yali_model.reactions.y001668.remove_from_model()
+
+  # Invertase is already in the model, no need to introduce it
+#+end_src
+
+#+RESULTS:
+
+
+*** Annotating extracellular metabolites with a chebi ID and fixing chemical formulas
+Extracellular metabolites in the community model are matched by chebi ID. No metabolite annotations in the  /Y. lipolytica/ model, they will be added manually for extracellular metabolites
+
+Writing all extracellular metabolites to a file
+#+begin_src jupyter-python :exports both :eval no
+  import pandas as pd
+
+  e_met = [{"id": met.id,
+            "name": met.name}
+           for met in yali_model.metabolites if met.compartment == 'e']
+  e_met = pd.DataFrame(e_met).to_csv("../data/model_data/yarrowia_extracellular_metabolites.csv")
+
+  # Use the cyano metabolites as reference
+  e_cyano = [{"id": met.id, "name": met.name, "chebi": met.annotation.get("chebi", None)} for met in cyano_sucr.metabolites if met.compartment == 'e']
+  e_cyano = pd.DataFrame(e_cyano).to_csv("../data/model_data/cyano_extracellular_metabolites.csv")
+#+end_src
+
+#+RESULTS:
+
+Using them to annotate the model: 
+#+begin_src jupyter-python :exports both
+  import pandas as pd
+  import ast
+  from ast import literal_eval
+
+  # Load the annotated file and apply it
+  e_yali_annotated = pd.read_csv("../data/model_data/yarrowia_extracellular_metabolites_annotated.csv")
+  e_yali_annotated = e_yali_annotated[~e_yali_annotated['chebi'].isna()]
+  # Deal with annoying list reading
+  def parse_to_list(val):
+      if pd.isna(val):
+          return []
+      if isinstance(val, str) and val.startswith('['):
+          return ast.literal_eval(val)
+      return [val]
+
+  e_yali_annotated['chebi'] = e_yali_annotated['chebi'].apply(parse_to_list)
+
+  for met in e_yali_annotated.itertuples():
+      met_id = met.id
+      chebi_id = met.chebi
+
+      metabolite = yali_model.metabolites.get_by_id(met_id)
+      formula = metabolite.formula
+      # Add the annotation
+      metabolite.annotation = {'chebi': chebi_id}
+      # Try to add the annotation to the cytosolic species too
+      for rxn in metabolite.reactions:
+          if rxn.compartments == {'e', 'c'}:
+              transported_metabolites = rxn.metabolites
+              for transported_met in transported_metabolites:
+                  if transported_met.compartment == 'c' and transported_met.formula == formula:
+                      # Likely the same metabolite, add same chebi id
+                      transported_met.annotation = {'chebi': chebi_id}
+                      print(f"Added {metabolite.name} annotation also to cytosolic {transported_met.name} ({metabolite.id} -> {transported_met.id})")
+
+
+  # Additionally, add formula to a couple metabolites missing it (not catched in limit_carbon_secretion)
+  yali_model.metabolites.m1826.formula = 'C4H10O4' # Erythrytol
+  yali_model.metabolites.m1824.formula = 'C6H14O6' # D-Mannitol
+
+  # Fix formulas which break mass balance checks - removes parenthesis, etc.
+  # Mass balances are not accurate anymore
+  import re
+  broken_formula = re.compile(r"^([A-Z0-9]+)(\([nA-Z0-9]+\)n?)?([A-Z0-9]+)?$")
+  for met in yali_model.metabolites:
+      formula = met.formula
+      if formula is not None:
+          match = re.search(broken_formula, formula)
+          if match and match.group(2):
+              # Replace formula
+              met.formula = match.group(1) + (match.group(3) or "")
+              print(f"{met.name}: Replaced {formula} with {match.group(1) + (match.group(3) or '')}")
+
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  Added ammonium annotation also to cytosolic ammonium (s_0420 -> s_0419)
+  Added D-fructose annotation also to cytosolic D-fructose (s_0554 -> s_0553)
+  Added D-glucose annotation also to cytosolic D-glucose (s_0565 -> s_0563)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H+ annotation also to cytosolic H+ (s_0796 -> s_0794)
+  Added H2O annotation also to cytosolic H2O (s_0805 -> s_0803)
+  Added L-alanine annotation also to cytosolic L-alanine (s_0956 -> s_0955)
+  Added L-arginine annotation also to cytosolic L-arginine (s_0966 -> s_0965)
+  Added L-asparagine annotation also to cytosolic L-asparagine (s_0970 -> s_0969)
+  Added L-aspartate annotation also to cytosolic L-aspartate (s_0974 -> s_0973)
+  Added L-cysteine annotation also to cytosolic L-cysteine (s_0982 -> s_0981)
+  Added L-glutamate annotation also to cytosolic L-glutamate (s_0992 -> s_0991)
+  Added L-glutamine annotation also to cytosolic L-glutamine (s_1000 -> s_0999)
+  Added L-glycine annotation also to cytosolic L-glycine (s_1004 -> s_1003)
+  Added L-histidine annotation also to cytosolic L-histidine (s_1007 -> s_1006)
+  Added L-isoleucine annotation also to cytosolic L-isoleucine (s_1017 -> s_1016)
+  Added L-leucine annotation also to cytosolic L-leucine (s_1022 -> s_1021)
+  Added L-lysine annotation also to cytosolic L-lysine (s_1026 -> s_1025)
+  Added L-methionine annotation also to cytosolic L-methionine (s_1030 -> s_1029)
+  Added L-phenylalanine annotation also to cytosolic L-phenylalanine (s_1033 -> s_1032)
+  Added L-proline annotation also to cytosolic L-proline (s_1036 -> s_1035)
+  Added L-serine annotation also to cytosolic L-serine (s_1041 -> s_1039)
+  Added L-threonine annotation also to cytosolic L-threonine (s_1046 -> s_1045)
+  Added L-tryptophan annotation also to cytosolic L-tryptophan (s_1049 -> s_1048)
+  Added L-tyrosine annotation also to cytosolic L-tyrosine (s_1052 -> s_1051)
+  Added L-valine annotation also to cytosolic L-valine (s_1057 -> s_1056)
+  Added phosphate annotation also to cytosolic phosphate (s_1324 -> s_1322)
+  Added potassium annotation also to cytosolic potassium (s_1374 -> s_1373)
+  Added pyruvate annotation also to cytosolic pyruvate (s_1400 -> s_1399)
+  Added sodium annotation also to cytosolic sodium (s_1438 -> s_1437)
+  Added spermidine annotation also to cytosolic spermidine (s_1440 -> s_1439)
+  Added sulphate annotation also to cytosolic sulphate (s_1468 -> s_1467)
+  Added urea annotation also to cytosolic urea (s_1553 -> s_1552)
+  Added acetate annotation also to cytosolic acetate (s_0364 -> s_0362)
+  Added (S)-malate annotation also to cytosolic (S)-malate (s_0067 -> s_0066)
+  Added (S)-malate annotation also to cytosolic (S)-malate (s_0067 -> s_0066)
+  Added 2-oxoglutarate annotation also to cytosolic 2-oxoglutarate (s_0181 -> s_0180)
+  Added 2-oxoglutarate annotation also to cytosolic 2-oxoglutarate (s_0181 -> s_0180)
+  Added carbon dioxide annotation also to cytosolic carbon dioxide (s_0458 -> s_0456)
+  Added citrate annotation also to cytosolic citrate (s_0523 -> s_0522)
+  Added fumarate annotation also to cytosolic fumarate (s_0726 -> s_0725)
+  Added oxygen annotation also to cytosolic oxygen (s_1277 -> s_1275)
+  Added succinate annotation also to cytosolic succinate (s_1459 -> s_1458)
+  alpha-D-mannosyl-beta-D-mannosyldiacetylchitobiosyldiphosphodolichol: Replaced C38H68N2O27P2(C5H8)n with C38H68N2O27P2
+  beta-D-mannosyldiacetylchitobiosyldiphosphodolichol: Replaced C32H58N2O22P2(C5H8)n with C32H58N2O22P2
+  beta-D-mannosyldiacetylchitobiosyldiphosphodolichol: Replaced C32H58N2O22P2(C5H8)n with C32H58N2O22P2
+  dolichol: Replaced C20H36O(C5H8)n with C20H36O
+  dolichyl D-mannosyl phosphate: Replaced C26H47O9P(C5H8)n with C26H47O9P
+  dolichyl phosphate: Replaced C20H37O4P(C5H8)n with C20H37O4P
+  dolichyl phosphate: Replaced C20H37O4P(C5H8)n with C20H37O4P
+  lipoylprotein: Replaced C12H18N2O4S2R2(C2H2NOR)n with C12H18N2O4S2R2
+  N,N'-diacetylchitobiosyldiphosphodolichol: Replaced C36H64N2O17P2(C5H8)n with C36H64N2O17P2
+#+end_example
+
+
+*** Limit secretion
+#+begin_src jupyter-python :exports both
+  from auxomodel.modify_model import limit_carbon_secretion
+
+  yali_limited = yali_model.copy()
+  blocked_rxns = limit_carbon_secretion(yali_limited)
+
+  from cobra.io import write_sbml_model
+  write_sbml_model(yali_limited, "../models/yarrowia-models/yali-LimitedSecretion.sbml")
+#+end_src
+
+#+RESULTS:
+: Read LP format model from file /tmp/tmpdvq455sb.lp
+: Reading time = 0.01 seconds
+: : 1671 rows, 3846 columns, 14278 nonzeros
+
+*** Trp secretion
+#+begin_src jupyter-python :exports both :eval no
+  yali_trp = yali_limited.copy()
+  yali_trp.reactions.y001219.lower_bound = -1000.0
+#+end_src
 * Community model building
 ** Media
 #+begin_src jupyter-python :exports both
@@ -1078,35 +1304,26 @@
   # growth_SUCR_reduced = map_composition_growth_space(cyanoSUCR_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR_WT_reduced')
   # growth_dtrp_reduced = map_composition_growth_space(cyanoSUCR_dtrp_yeastWT_reduced, num_datapoints=50).assign(community = 'SUCR-dtrp_WT_reduced')
 
-  growth_WT_LIM = map_composition_growth_space(cyanoWT_yeastLIM, num_datapoints=50).assign(community = 'WT-LIM_WT-LIM')
-  growth_SUCR_LIM = map_composition_growth_space(cyanoSUCR_yeastLIM, num_datapoints=50).assign(community = 'SUCR-LIM_WT-LIM')
-  growth_dtrp_LIM = map_composition_growth_space(cyanoSUCR_dtrp_yeastLIM, num_datapoints=50).assign(community = 'SUCR-dtrp-LIM_WT-LIM')
+  #growth_WT_LIM = map_composition_growth_space(cyanoWT_yeastLIM, num_datapoints=50).assign(community = 'WT-LIM_WT-LIM')
+  #growth_SUCR_LIM = map_composition_growth_space(cyanoSUCR_yeastLIM, num_datapoints=50).assign(community = 'SUCR-LIM_WT-LIM')
+  #growth_dtrp_LIM = map_composition_growth_space(cyanoSUCR_dtrp_yeastLIM, num_datapoints=50).assign(community = 'SUCR-dtrp-LIM_WT-LIM')
 
   growth_all = pd.concat([growth_WT, growth_SUCR, growth_dtrp,
                           #growth_WT_reduced, growth_SUCR_reduced, growth_dtrp_reduced])
-                          growth_WT_LIM, growth_SUCR_LIM, growth_dtrp_LIM])
+                          #growth_WT_LIM, growth_SUCR_LIM, growth_dtrp_LIM])
+                          ])
 #+end_src
 
 #+RESULTS:
-#+begin_example
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-
-  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
-    warn(f"Solver status is '{status}'.", UserWarning)
-#+end_example
+: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
+:   warn(f"Solver status is '{status}'.", UserWarning)
+: 
+: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
+:   warn(f"Solver status is '{status}'.", UserWarning)
+: 
+: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
+:   warn(f"Solver status is '{status}'.", UserWarning)
+: 
 
 #+begin_src jupyter-python :exports both
   # Plot it
@@ -1137,6 +1354,75 @@
 
 #+RESULTS:
 :RESULTS:
-[[file:./.ob-jupyter/cfdc835ca6c9ed74ce94873c58a92ff3a96c13ae.png]]
-[[file:./.ob-jupyter/6c5ef170d0f0800611ffbdbc3f40838cb14f9fd7.png]]
+# [goto error]
+#+begin_example
+  ---------------------------------------------------------------------------
+  ValueError                                Traceback (most recent call last)
+  Cell In[22], line 19
+       15 plt.tight_layout()
+       16 plt.ylim(-0.000, 0.21)
+       17 
+       18 # Only limited
+  ---> 19 g = sns.FacetGrid(growth_all[growth_all['community'].str.contains('LIM')], col='community', col_wrap=3)
+       20 g.map_dataframe(sns.lineplot, y='growth', x='cyano_perc')
+       21 g.set_axis_labels("", "Community growth rate (h^-1)")
+       22 g.fig.supxlabel("Cyanobacteria proportion over community (%)")
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/seaborn/axisgrid.py:482, in FacetGrid.__init__(self, data, row, col, hue, col_wrap, sharex, sharey, height, aspect, palette, row_order, col_order, hue_order, hue_kws, dropna, legend_out, despine, margin_titles, xlim, ylim, subplot_kws, gridspec_kws)
+      480 n_axes = len(col_names)
+      481 axes = np.empty(n_axes, object)
+  --> 482 axes[0] = fig.add_subplot(nrow, ncol, 1, **subplot_kws)
+      483 if sharex:
+      484     subplot_kws["sharex"] = axes[0]
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/figure.py:775, in FigureBase.add_subplot(self, *args, **kwargs)
+      773         args = tuple(map(int, str(args[0])))
+      774     projection_class, pkw = self._process_projection_requirements(**kwargs)
+  --> 775     ax = projection_class(self, *args, **pkw)
+      776     key = (projection_class, pkw)
+      777 return self._add_axes_internal(ax, key)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/axes/_base.py:710, in _AxesBase.__init__(self, fig, facecolor, frameon, sharex, sharey, label, xscale, yscale, box_aspect, forward_navigation_events, *args, **kwargs)
+      708 else:
+      709     self._position = self._originalPosition = mtransforms.Bbox.unit()
+  --> 710     subplotspec = SubplotSpec._from_subplot_args(fig, args)
+      711 if self._position.width < 0 or self._position.height < 0:
+      712     raise ValueError('Width and height specified must be non-negative')
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/gridspec.py:588, in SubplotSpec._from_subplot_args(figure, args)
+      585 else:
+      586     raise _api.nargs_error("subplot", takes="1 or 3", given=len(args))
+  --> 588 gs = GridSpec._check_gridspec_exists(figure, rows, cols)
+      589 if gs is None:
+      590     gs = GridSpec(rows, cols, figure=figure)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/gridspec.py:211, in GridSpecBase._check_gridspec_exists(figure, nrows, ncols)
+      209             return gs
+      210 # else gridspec not found:
+  --> 211 return GridSpec(nrows, ncols, figure=figure)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/gridspec.py:364, in GridSpec.__init__(self, nrows, ncols, figure, left, bottom, right, top, wspace, hspace, width_ratios, height_ratios)
+      361 self.hspace = hspace
+      362 self.figure = figure
+  --> 364 super().__init__(nrows, ncols,
+      365                  width_ratios=width_ratios,
+      366                  height_ratios=height_ratios)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/matplotlib/gridspec.py:49, in GridSpecBase.__init__(self, nrows, ncols, height_ratios, width_ratios)
+       34 """
+       35 Parameters
+       36 ----------
+     (...)     46     If not given, all rows will have the same height.
+       47 """
+       48 if not isinstance(nrows, Integral) or nrows <= 0:
+  ---> 49     raise ValueError(
+       50         f"Number of rows must be a positive integer, not {nrows!r}")
+       51 if not isinstance(ncols, Integral) or ncols <= 0:
+       52     raise ValueError(
+       53         f"Number of columns must be a positive integer, not {ncols!r}")
+
+  ValueError: Number of rows must be a positive integer, not 0
+#+end_example
+[[file:./.ob-jupyter/3aa84ff3b0947cb550f1afdb7a45311128d1ab8b.png]]
+: <Figure size 900x0 with 0 Axes>
 :END:

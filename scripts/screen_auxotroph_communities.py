@@ -6,7 +6,7 @@
 ## From pd.DataFrame
 # 2. Knock out pathway in cyanobacteria
 # 3. Allow secretion in yeast
-# 4. Build community model (Saved in models/community-models/auxo-communities/)
+# 4. Build community model (Saved in models/community-models/auxo-communities/taxomy_id for the yeast model used/)
 # 5. Scan the community composition - max. community growth rate
 # 6. Get max growth rate
 # 7. Save results as csv
@@ -18,6 +18,7 @@ import time
 import datetime
 import math
 import pandas as pd
+from itertools import repeat
 import logging
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -193,7 +194,7 @@ def analyze_auxo_community(auxo_community: pycomo.CommunityModel) -> None | dict
     return results
 
 
-def main(auxo_metabolite: str):
+def main(auxo_metabolite: str, base_cyano_model_path: str, base_yeast_model_path: str):
     """Wrapper, calls necessary functions in sequence for a single auxotrophy metabolite"""
 
     # Configure logger
@@ -221,10 +222,6 @@ def main(auxo_metabolite: str):
     )
     file_handler.setFormatter(formatter)
     logger.addHandler(file_handler)
-        
-    # Models to be used as a base for doing knockouts / overexpression
-    default_cyano_model = "./models/iJN678/iJN678_SUCR-LimitedSecretion.sbml"
-    default_yeast_model = "./models/yeast-models/sucrose_uptake-LimitedSecretion.sbml"
 
     # Fallback results for error
     default_results = {
@@ -237,8 +234,8 @@ def main(auxo_metabolite: str):
     # Try the whole block. In case an error happens, just stop the analysis for this metabolite
     try:
         # Build community model
-        auxo_community, build_data = create_auxo_community(cyano_model_path=default_cyano_model,
-                                                           yeast_model_path=default_yeast_model,
+        auxo_community, build_data = create_auxo_community(cyano_model_path=base_cyano_model_path,
+                                                           yeast_model_path=base_yeast_model_path,
                                                            auxo_metabolite=auxo_metabolite)
 
         if auxo_community is None:
@@ -279,9 +276,17 @@ if __name__ == "__main__":
     # Read list of metabolites to scan
     metabolites = pd.read_csv("./data/cross_feeding_metabolites_in_community_curated.csv")['metabolite_id'].to_list()
 
+    # Base models to be used to build auxotrophs + overexpression
+    default_cyano_model = "./models/iJN678/iJN678_SUCR-LimitedSecretion.sbml"
+    #default_yeast_model = "./models/yarrowia-models/yali-LimitedSecretion.sbml" # Yarrowia
+    default_yeast_model = "./models/yeast-models/sucrose_uptake-LimitedSecretion.sbml" # Saccharomyces
+
     # Run parallel process for each metabolite to scan
     with ProcessPoolExecutor(max_workers=7) as executor:
-        raw_results = list(executor.map(main, metabolites))
+        raw_results = list(executor.map(main,
+                                        metabolites,
+                                        repeat(default_cyano_model),
+                                        repeat(default_yeast_model)))
 
     # Unpack results into a nicer data format
     model_data, growth_scanning = zip(*raw_results)
