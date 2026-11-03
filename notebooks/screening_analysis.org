@@ -7,143 +7,198 @@
 
   setwd("./notebooks")
 
-  all_data <- tibble()
-  for (file in list.files("../results/screening_auxo_communities/2026-10-23/growth_scanning/", full.names = TRUE)) {
-    metabolite <- str_replace(file, ".*growth_scanning\\/\\/([^/]+)\\.csv", "\\1")
-    # Read data
-    dataset <- read_csv(file) %>%
-      mutate(auxotrophy = metabolite)
-    all_data <- rbind(all_data, dataset)
+  read_screening_data <- function(path) {
+    data_path <- paste0(path, "growth_scanning")
+    
+    # Parse growth at different community compositions
+    all_data <- tibble()
+    for (file in list.files(data_path, full.names = TRUE)) {
+      metabolite <- str_replace(file, ".*?growth_scanning\\/([^/]+)\\.csv", "\\1")
+      # Read data
+      dataset <- read_csv(file) %>%
+        mutate(auxotrophy = metabolite)
+      all_data <- rbind(all_data, dataset)
+    }
+    
+    
+    # Parse metadata json
+    metadata_path <- paste0(path, "model_data.json")
+    metadata <- jsonlite::read_json(metadata_path)
+    growth_rate_data <- setNames(
+      lapply(metadata, function(x) map_dfr(x$max_model_growth_rate, as_tibble)),
+      sapply(metadata, function(x) x$auxotrophy_metabolite)
+    ) %>%
+      bind_rows(.id = "auxotrophy") %>%
+      pivot_wider(
+        names_from = reaction_id,
+        values_from = c(min_flux, max_flux)
+      )
+    
+    return(list(all_data, growth_rate_data))
   }
-
-
-  # Parse metadata json
-  metadata <- jsonlite::read_json("../results/screening_auxo_communities/2026-10-23/model_data.json")
-  growth_rate_data <- setNames(
-    lapply(metadata, function(x) map_dfr(x$max_model_growth_rate, as_tibble)),
-    sapply(metadata, function(x) x$auxotrophy_metabolite)
-  ) %>%
-    bind_rows(.id = "auxotrophy") %>%
-    pivot_wider(names_from = reaction_id,
-                values_from = c(min_flux, max_flux))
 #+end_src
 
 #+RESULTS:
 #+begin_example
-Error in setwd("./notebooks") : cannot change working directory
-indexing akg.csv [=================================================================================================================================================================] 441.93MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+
+Attaching package: ‘janitor’
+
+The following objects are masked from ‘package:stats’:
+
+    chisq.test, fisher.test
+
+Attaching package: ‘jsonlite’
+
+The following object is masked from ‘package:purrr’:
+
+    flatten
+#+end_example
+
+* Plotting all growth curves
+** Read data
+#+begin_src R :session :results output :exports code
+  # Saccharomyces
+  data_saccharomyces <- read_screening_data("../results/screening_auxo_communities/2026-10-29-saccharomyces/")
+
+  all_data_sac <- data_saccharomyces[[1]] %>% mutate(species = "S. cerevisiae")
+  growth_rate_data_sac <- data_saccharomyces[[2]] %>% mutate(species = "S. cerevisiae")
+
+  # Yarrowia
+  data_yarrowia <- read_screening_data("../results/screening_auxo_communities/2026-10-29-yarrowia/")
+
+  all_data_yar <- data_yarrowia[[1]] %>% mutate(species = "Y. lipolytica")
+  growth_rate_data_yar <- data_yarrowia[[2]] %>% mutate(species = "Y. lipolytica")
+
+  # Join both
+  all_data <- rbind(all_data_sac, all_data_yar)
+  growth_rate_data <- rbind(growth_rate_data_sac, growth_rate_data_yar)
+#+end_src
+
+#+RESULTS:
+#+begin_example
+indexing akg.csv [=================================================================================================================================================================] 400.73MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing ala__L.csv [==============================================================================================================================================================] 339.68MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing ala__L.csv [==============================================================================================================================================================] 209.31MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing arg__L.csv [==============================================================================================================================================================] 409.05MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing arg__L.csv [==============================================================================================================================================================] 438.54MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing asn__L.csv [==============================================================================================================================================================] 339.21MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing asn__L.csv [==============================================================================================================================================================] 407.64MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing cit.csv [=================================================================================================================================================================] 186.49MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing cit.csv [=================================================================================================================================================================] 254.91MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing cys__L.csv [==============================================================================================================================================================] 165.13MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing cys__L.csv [==============================================================================================================================================================] 243.36MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing gln__L.csv [==============================================================================================================================================================] 446.15MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing gln__L.csv [==============================================================================================================================================================] 401.37MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing glu__L.csv [==============================================================================================================================================================] 321.56MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing glu__L.csv [==============================================================================================================================================================] 182.07MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing gly.csv [=================================================================================================================================================================] 445.84MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing gly.csv [=================================================================================================================================================================] 166.68MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing his__L.csv [==============================================================================================================================================================] 408.27MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing his__L.csv [==============================================================================================================================================================] 407.43MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing ile__L.csv [==============================================================================================================================================================] 262.33MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing ile__L.csv [==============================================================================================================================================================] 176.60MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing leu__L.csv [==============================================================================================================================================================] 445.92MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing leu__L.csv [==============================================================================================================================================================] 353.32MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing lys__L.csv [==============================================================================================================================================================] 446.23MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing lys__L.csv [==============================================================================================================================================================] 438.62MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing mal__L.csv [==============================================================================================================================================================] 418.78MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing mal__L.csv [==============================================================================================================================================================] 407.72MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing met__L.csv [==============================================================================================================================================================] 408.27MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing met__L.csv [==============================================================================================================================================================] 407.50MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing phe__L.csv [==============================================================================================================================================================] 359.83MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing phe__L.csv [==============================================================================================================================================================] 438.77MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing pro__L.csv [==============================================================================================================================================================] 179.57MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing pro__L.csv [==============================================================================================================================================================] 430.11MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
@@ -157,42 +212,210 @@ dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing ser__L.csv [==============================================================================================================================================================] 446.31MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing ser__L.csv [==============================================================================================================================================================] 400.38MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing succ.csv [================================================================================================================================================================] 214.95MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing succ.csv [================================================================================================================================================================] 438.30MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing thr__L.csv [==============================================================================================================================================================] 274.11MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing thr__L.csv [==============================================================================================================================================================] 408.44MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing trp__L.csv [==============================================================================================================================================================] 408.27MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing trp__L.csv [==============================================================================================================================================================] 401.30MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing tyr__L.csv [==============================================================================================================================================================] 408.77MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing tyr__L.csv [==============================================================================================================================================================] 401.30MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing val__L.csv [==============================================================================================================================================================] 359.65MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+indexing val__L.csv [==============================================================================================================================================================] 375.69MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing akg.csv [=================================================================================================================================================================] 220.83MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing ala__L.csv [==============================================================================================================================================================] 453.84MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing arg__L.csv [==============================================================================================================================================================] 414.74MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing asn__L.csv [==============================================================================================================================================================] 413.74MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing cit.csv [=================================================================================================================================================================] 414.53MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing cys__L.csv [==============================================================================================================================================================] 425.88MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing gln__L.csv [==============================================================================================================================================================] 365.28MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing glu__L.csv [==============================================================================================================================================================] 414.53MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing gly.csv [=================================================================================================================================================================] 388.54MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing his__L.csv [==============================================================================================================================================================] 422.03MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing ile__L.csv [==============================================================================================================================================================] 414.88MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing leu__L.csv [==============================================================================================================================================================] 414.45MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing lys__L.csv [==============================================================================================================================================================] 415.24MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing mal__L.csv [==============================================================================================================================================================] 299.43MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing met__L.csv [==============================================================================================================================================================] 305.92MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing phe__L.csv [==============================================================================================================================================================] 344.58MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing pro__L.csv [==============================================================================================================================================================] 421.53MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing pyr.csv [=================================================================================================================================================================] 280.42MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing ser__L.csv [==============================================================================================================================================================] 479.80MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing succ.csv [================================================================================================================================================================] 422.32MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing thr__L.csv [==============================================================================================================================================================] 224.72MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing trp__L.csv [==============================================================================================================================================================] 421.60MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing tyr__L.csv [==============================================================================================================================================================] 291.15MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: ","
+dbl (3): cyano, yeast, growth
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing val__L.csv [==============================================================================================================================================================] 414.88MB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 100 Columns: 3
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: ","
 dbl (3): cyano, yeast, growth
@@ -201,8 +424,7 @@ dbl (3): cyano, yeast, growth
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
 #+end_example
 
-* Plotting all growth curves
-
+** Metabolite metadata for analysis
 #+begin_src R :session :results output :exports both
   metabolite_groups <- tribble(
     ~auxotrophy, ~met_name, ~metabolite_group,
@@ -230,13 +452,15 @@ dbl (3): cyano, yeast, growth
     "phe__L", "Phenylalanine", "Aromatic AA",
     "tyr__L", "Tyrosine", "Aromatic AA")
 
-  growth_rate_data <- left_join(growth_rate_data, metabolite_groups, by = "auxotrophy")
-  all_data <- left_join(all_data, metabolite_groups, by = "auxotrophy")
+  growth_rate_data <- left_join(growth_rate_data, metabolite_groups, by = "auxotrophy") %>%
+    filter(metabolite_group != "Organic acids")
+  all_data <- left_join(all_data, metabolite_groups, by = "auxotrophy") %>%
+    filter(metabolite_group != "Organic acids")
 #+end_src
 
 #+RESULTS:
 
-
+** Single-species
 #+begin_src R :session :results output :exports both
   library(ggplot2)
   library(ggpubr)
@@ -244,15 +468,15 @@ dbl (3): cyano, yeast, growth
 
   # All growth curves
   all_data %>%
+    filter(species == "S. cerevisiae") %>%
     filter(auxotrophy != 'pyr') %>%
     ungroup() %>%
     arrange(as.numeric(metabolite_group)) %>%
     mutate(met_name = fct_inorder(met_name)) %>%
     ggplot(aes(x = cyano*100, y = growth, group = auxotrophy))+
-    geom_line(aes(color = metabolite_group), linewidth = 0.8)+
-    #scale_fill_viridis_c()+
+    geom_area(aes(fill = metabolite_group), alpha = 0.75, color = 'grey20', linewidth = 0.3, position = 'identity')+
     # Max point
-    geom_rect(data = growth_rate_data %>% filter(auxotrophy != 'pyr'),
+    geom_rect(data = growth_rate_data %>% filter(auxotrophy != 'pyr') %>% filter(species == 'saccharomyces'),
               aes(
                 xmin = min_flux_cyano_fraction_reaction * 100,
                 xmax = max_flux_cyano_fraction_reaction * 100,
@@ -260,28 +484,30 @@ dbl (3): cyano, yeast, growth
                 ymax = max_flux_community_biomass),
                 #color = metabolite_group),
               color = "grey30",
+              fill = "grey30",
               #linetype = "dashed",
               linewidth = 0.25,
               inherit.aes = FALSE)+
     facet_wrap(~met_name, nrow = 4)+
-    #scale_color_brewer(type = "qual", palette = "Set3")+
+    scale_fill_brewer(type = "qual", palette = "Set3")+
     labs(x = "Cyanobacteria proportion over community (%)",
          y = "Community growth rate (1/h)",
-         color = "Metabolite Group")+
-    guides(fill = "none")+
+         fill = "Metabolite Group")+
+    #guides(fill = "none")+
     theme_pubr()+
     theme(legend.key = element_blank(),
           legend.position = "right")
-  ggsave(filename = "../results/figures/auxotrophy_community_composition2.png", width = 300, height = 150, dpi = 350, units = "mm")
+  ggsave(filename = "../results/figures/auxo_screening/auxotrophy_community_composition.png", width = 300, height = 150, dpi = 350, units = "mm")
 
   # Max line plot
-  growth_rate_median <- growth_rate_data %>%
+  growth_rate_max <- growth_rate_data %>%
+    filter(species == "S. cerevisiae") %>%
     group_by(auxotrophy) %>%
     mutate(median_growth = mean(c(min_flux_community_biomass, max_flux_community_biomass)),
            median_cyano = mean(c(min_flux_cyano_fraction_reaction, max_flux_cyano_fraction_reaction)) * 100) %>%
     filter(median_growth > 0)
 
-  growth_rate_median %>%
+  growth_rate_max %>%
     ggplot(aes(x = median_cyano, y = median_growth, fill = metabolite_group))+
     geom_vline(xintercept = 100,
                color = "grey30",
@@ -304,10 +530,10 @@ dbl (3): cyano, yeast, growth
     theme_pubr()+
     theme(legend.key = element_blank(),
           legend.position = "right")
-  ggsave(filename = "../results/figures/auxotrophy_growth_relationship.png", width = 300, height = 150, dpi = 350, units = "mm")
+  ggsave(filename = "../results/figures/auxo_screening/auxotrophy_growth_relationship.png", width = 300, height = 150, dpi = 350, units = "mm")
 
   # Community growth rate ranking
-  growth_rate_median %>%
+  growth_rate_max %>%
     #filter(median_cyano < 100) %>%
     arrange(median_growth) %>%
     ungroup() %>%
@@ -328,13 +554,176 @@ dbl (3): cyano, yeast, growth
           axis.title.y = element_blank())
 #+end_src
 
-** Growth rate vs yield
-*** Getting a yeast community proportion - growth rate estimate
+#+RESULTS:
+: Warning message:
+: There was 1 warning in `arrange()`.
+: ℹ In argument: `..1 = as.numeric(metabolite_group)`.
+: Caused by warning:
+: ! NAs introduced by coercion
+
+** Two-species comparison
+#+begin_src R :session :results output :exports both
+  library(ggplot2)
+  library(ggpubr)
+  library(ggrepel)
+
+  # All growth curves
+  all_data %>%
+    filter(auxotrophy != 'pyr') %>%
+    ungroup() %>%
+    arrange(as.numeric(metabolite_group)) %>%
+    mutate(met_name = fct_inorder(met_name)) %>%
+    ggplot(aes(x = cyano*100, y = growth, group = species))+
+    geom_area(aes(fill = species, group = species), alpha = 0.75, linewidth = 0.3, color = "grey20", position = "identity")+
+    # Max point
+    ## geom_rect(data = growth_rate_data %>% filter(auxotrophy != 'pyr'),
+    ##           aes(
+    ##             xmin = min_flux_cyano_fraction_reaction * 100,
+    ##             xmax = max_flux_cyano_fraction_reaction * 100,
+    ##             ymin = 0,
+    ##             ymax = max_flux_community_biomass,
+    ##             #fill = species,
+    ##             color = species),
+    ##             #color = metabolite_group),
+    ##           #color = "grey30",
+    ##           #linetype = "dashed",
+    ##           linewidth = 0.25,
+    ##           inherit.aes = FALSE)+
+    facet_wrap(~met_name, nrow = 4)+
+    scale_fill_brewer(type = "qual", palette = "Accent")+
+    scale_color_brewer(type = "qual", palette = "Accent")+
+    labs(x = "Cyanobacteria proportion over community (%)",
+         y = "Community growth rate (1/h)",
+         fill = "Species")+
+    guides(color = "none")+
+    theme_pubr()+
+    theme(legend.key = element_blank(),
+          legend.position = "right")
+  ggsave(filename = "../results/figures/auxo_screening/auxotrophy_community_composition_both_species.png", width = 300, height = 150, dpi = 350, units = "mm")
+
+  # Max line plot
+  growth_rate_max <- growth_rate_data %>%
+    group_by(auxotrophy, species) %>%
+    mutate(median_growth = mean(c(min_flux_community_biomass, max_flux_community_biomass)),
+           median_cyano = mean(c(min_flux_cyano_fraction_reaction, max_flux_cyano_fraction_reaction)) * 100) %>%
+    filter(median_growth > 0)
+
+  growth_rate_max %>%
+    ggplot(aes(x = median_cyano, y = median_growth, fill = species))+
+    geom_vline(xintercept = 100,
+               color = "grey30",
+               linetype = "dashed")+
+    geom_hline(yintercept = 0.08835,
+               color = "grey30",
+               linetype = "dashed")+
+    geom_label_repel(aes(label = met_name),
+                     size = 2.5, force = 0.5, point.padding = 0.1)+
+    geom_point(shape = 21,
+               color = "black",
+               size = 3.25,
+               alpha = 0.85)+
+    labs(x = "Proportion of cyanobacteria over community (%)",
+         y = "Maximum community growth rate (1/h)",
+         fill = "Species")+
+    scale_fill_brewer(type = "qual", palette = "Accent")+
+    guides(fill = guide_legend(ncol = 1))+
+    theme_pubr()+
+    theme(legend.key = element_blank(),
+          legend.position = "right")
+  ggsave(filename = "../results/figures/auxo_screening/auxotrophy_growth_relationship_both_species.png", width = 300, height = 150, dpi = 350, units = "mm")
+
+  # Community growth rate ranking
+  growth_rate_max %>%
+    #filter(median_cyano < 100) %>%
+    arrange(median_growth) %>%
+    ungroup() %>%
+    mutate(met_name = fct_inorder(as.factor(met_name))) %>%
+    ggplot(aes(y = met_name, x = median_growth, fill = metabolite_group))+
+    geom_col()+
+    geom_vline(xintercept = 0.08835,
+               color = "grey30",
+               linetype = "dashed")+
+    scale_fill_brewer(type = "qual", palette = "Set3")+
+    guides(fill = guide_legend(ncol = 1))+
+    labs(x = "Maximum community growth rate (1/h)",
+         y = "none",
+         fill = "Metabolite Group")+
+    theme_pubr(base_size = 30)+
+    theme(legend.key = element_blank(),
+          legend.position = "right",
+          axis.title.y = element_blank())
+#+end_src
+
+#+RESULTS:
+#+begin_example
+Warning messages:
+1: There was 1 warning in `arrange()`.
+ℹ In argument: `..1 = as.numeric(metabolite_group)`.
+Caused by warning:
+! NAs introduced by coercion 
+2: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the ggpubr package.
+  Please report the issue at <https://github.com/kassambara/ggpubr/issues>.
+This warning is displayed once per session.
+Call `lifecycle::last_lifecycle_warnings()` to see where this warning was generated. 
+3: The `size` argument of `element_rect()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the ggpubr package.
+  Please report the issue at <https://github.com/kassambara/ggpubr/issues>.
+This warning is displayed once per session.
+Call `lifecycle::last_lifecycle_warnings()` to see where this warning was generated.
+Warning message:
+ggrepel: 9 unlabeled data points (too many overlaps). Consider increasing max.overlaps
+Warning message:
+ggrepel: 10 unlabeled data points (too many overlaps). Consider increasing max.overlaps
+#+end_example
+
+#+begin_src R :session :results output :exports both
+  comparison <- growth_rate_max %>%
+    pivot_wider(id_cols = c(auxotrophy, met_name, metabolite_group),
+                names_from = species,
+                values_from = median_growth)
+
+
+  comparison %>%
+    ggplot(aes(x = `S. cerevisiae`, y = `Y. lipolytica`, fill = metabolite_group)) +
+    ## geom_hline(yintercept = 0.08835,
+    ##              color = "grey30",
+    ##            linetype = "dashed")+
+    ## geom_vline(xintercept = 0.08835,
+    ##              color = "grey30",
+    ##            linetype = "dashed")+
+    geom_abline(slope = 1, intercept = 0, color = "grey30")+
+    #geom_smooth(aes(fill = "black"))+
+    geom_label_repel(aes(label = met_name),
+                       size = 2.5, force = 0.5, point.padding = 0.1)+
+    geom_point(shape = 21,
+                 color = "black",
+                 size = 3.25,
+                 alpha = 0.85)+
+    labs(x = "Maximum growth rate in S. cerevisiae community (1/h)",
+           y = "Maximum growth rate in Y. lipolytica community (1/h)",
+           fill = "Species")+
+    scale_fill_brewer(type = "qual", palette = "Set3")+
+    guides(fill = guide_legend(ncol = 1))+
+    theme_pubr()+
+    theme(legend.key = element_blank(),
+          legend.position = "right")
+  ggsave(filename = "../results/figures/auxo_screening/growth_comparison.png", width = 300, height = 150, dpi = 350, units = "mm")
+#+end_src
+
+#+RESULTS:
+: Warning message:
+: ggrepel: 2 unlabeled data points (too many overlaps). Consider increasing max.overlaps
+
+* Growth rate vs yield
+** Getting a yeast community proportion - growth rate estimate
 #+begin_src R :session :results output :exports both
   # Get rate
   # growth rate ~ yeast_proportion
   lin <- lm(median_growth ~ I((100 - median_cyano)/100),
-            data = growth_rate_median)
+            data = )
 
 
   # Functions for getting yield from a given mu + yeast_community proportion
@@ -347,7 +736,7 @@ dbl (3): cyano, yeast, growth
   x0 <- 1 # 1 gDW at start
   t <- 24 * 7 # 7 days
 
-  auxo_yield <- growth_rate_median %>%
+  auxo_yield <- growth_rate_max %>%
     ungroup() %>%
     select(c(auxotrophy, met_name, metabolite_group, median_growth, median_cyano)) %>%
     mutate(yeast_community_proportion = 100 - median_cyano,
@@ -390,7 +779,7 @@ dbl (3): cyano, yeast, growth
     theme(legend.key = element_blank(),
           legend.position = "right")
 #+end_src
-*** Theoretical max
+** Theoretical max
 
 #+begin_src jupyter-python :exports both :session py
   import math
