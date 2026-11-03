@@ -43,36 +43,30 @@ def harmonize_chebi_annotations(cyano_model: Model, yeast_model: Model):
     iJN678 has lists whereas Yeast9 only has one id per metabolite.
     Assigns the cyano metabolite id to the exchange metabolite if both are in the extracellular compartment.
      """
-    
     for met_cyano in cyano_model.metabolites:
         chebi1 = met_cyano.annotation.get("chebi")
         if not chebi1:
             continue
-            
-        # Standardize to list for comparison
-        if isinstance(chebi1, str):
-            chebi1 = [chebi1]
+
+        # Transform to set
+        cyano_chebi = set(chebi1) if isinstance(chebi1, list) else {chebi1}
             
         for met_yeast in yeast_model.metabolites:
             chebi2 = met_yeast.annotation.get("chebi")
             if not chebi2:
                 continue
                 
-            # Standardize to list for comparison
-            if isinstance(chebi2, str):
-                chebi2 = [chebi2]
-                
-            # Check for overlapping CHEBI IDs
-            common_chebi = set(chebi1).intersection(set(chebi2))
+            # Transform to set
+            yeast_chebi = set(chebi2) if isinstance(chebi2, list) else {chebi2}
             
-            if common_chebi:
-                # Extract the single common ID
-                shared_id = list(common_chebi)[0]
-                #print(f"Common_metabolite: {met_cyano.id, met_yeast.id}. Shared ID: {shared_id}")
+            # Match if at least one CHEBI ID overlaps and they are in the same compartment
+            if not cyano_chebi.isdisjoint(yeast_chebi) and met_cyano.compartment == met_yeast.compartment:
+                # Merge ids
+                merged_chebi = list(cyano_chebi.union(yeast_chebi))
+                #print(f"Common_metabolite: {met_cyano.id, met_yeast.id}. Shared ID: {merged_chebi}")
                 
-                # Overwrite both models to use the exact same single string
-                met_cyano.annotation["chebi"] = shared_id
-                met_yeast.annotation["chebi"] = shared_id
+                met_cyano.annotation["chebi"] = merged_chebi
+                met_yeast.annotation["chebi"] = merged_chebi
 
                 # Set the yeast metabolite formula to that in the cyano model (disabled for now)
                 # met_yeast.formula = met_cyano.formula
@@ -91,15 +85,8 @@ def make_c_y_community(cyano_model: Model, yeast_model: Model, model_name:str, m
         with yeast_model:
             # Normalize extracellular metabolite ids and match them by CHEBI annotation
             harmonize_chebi_annotations(cyano_model, yeast_model)
-
-            # Get biomass reaction in yeast
-            # yeast_objective = linear_reaction_coefficients(yeast_model)
-            # yeast_biomass_rxn = next((rxn for rxn in yeast_objective), None)
-            # if yeast_biomass_rxn is None or not isinstance(yeast_biomass_rxn, Reaction):
-            #     raise ValueError("Yeast biomass reaction could not be identified")
-
             # Saccharomyces requires adding a new biomass metabolite due to the complex biomass reaction
-            if yeast_model.annotation.get('taxonomy') == 559292:
+            if yeast_model.annotation.get('taxonomy') == '559292':
                 # Adding a dummy biomass metabolite for PyCoMO to the yeast biomass reaction
                 pycomo_biomass = Metabolite(
                     "pycomo_biomass_c", 
@@ -108,6 +95,7 @@ def make_c_y_community(cyano_model: Model, yeast_model: Model, model_name:str, m
                 )
                 yeast_model.reactions.r_2111.add_metabolites({pycomo_biomass: 1.0}) # End product of the biomass reaction
                 yeast_model.objective = "r_2111"
+                print("Added biomass metabolite to the yeast model to prevent PyCoMo from changing reaction compartments")
 
             # Create organism list
             single_org_models = [

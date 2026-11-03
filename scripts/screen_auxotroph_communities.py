@@ -122,12 +122,21 @@ def create_auxo_community(cyano_model_path: str, yeast_model_path: str, auxo_met
 
     # Make the yeast model able to secrete that metabolite
     ## Find equivalent yeast metabolite from formula CHEBI ID in cyano
-    chebi_id = cyano_model.metabolites.get_by_id(auxo_metabolite_id).annotation.get('chebi')
+    chebi_id = cyano_met.annotation.get('chebi')
+    target_chebi = set(chebi_id) if isinstance(chebi_id, list) else {chebi_id} # Transform into set
+
+    def chebi_matches(met):
+        chebi_annotation = met.annotation.get('chebi')
+        if isinstance(chebi_annotation, list):
+            return not target_chebi.isdisjoint(chebi_annotation) # At least one chebi id matches
+        if isinstance(chebi_annotation, str):
+            return chebi_annotation in target_chebi
+        return False
     
-    if isinstance(chebi_id, list):
-        yeast_met = next((met for met in yeast_model.metabolites if met.compartment == 'c' and met.annotation.get('chebi') in chebi_id), None)
-    else:
-        yeast_met = next((met for met in yeast_model.metabolites if met.compartment == 'c' and met.annotation.get('chebi')==chebi_id), None)
+    yeast_met = next(
+        (met for met in yeast_model.metabolites if met.compartment == 'c' and chebi_matches(met)),
+        None
+    )
     ## Test that it exists
     if yeast_met is None:
         logger.error(f"No equivalent yeast metabolite found for {auxo_metabolite}")
@@ -153,14 +162,18 @@ def create_auxo_community(cyano_model_path: str, yeast_model_path: str, auxo_met
     auxo_community = make_c_y_community(cyano_model, yeast_model,
                                         model_name=f"Auxotrophic_community_for_{auxo_metabolite}")
     # Save it
-    model_dir = "./models/community-models/auxo-communities/"
+    yeast_tax_id = yeast_model.annotation.get('taxonomy')
+
+    model_dir = f"./models/community-models/auxo-communities/yeast-{yeast_tax_id}/" # Depending on the yeast used, it will be saved on a different dir
     os.makedirs(model_dir, exist_ok=True)
     auxo_community.save(os.path.join(model_dir, f"{auxo_metabolite}_auxocommunity.sbml"))
     logger.info(f"{auxo_metabolite} auxo-community built, saved in {model_dir}.")
 
     build_data = {
         "cyano_ko_reaction": ko_rxn[0].id,
-        "yeast_oe_reaction": yeast_rxn.id
+        "yeast_oe_reaction": yeast_rxn.id,
+        "cyano_metabolite_id": cyano_met.id,
+        "yeast_metabolite_id": yeast_met.id
     }
 
     return auxo_community, build_data
@@ -302,6 +315,6 @@ if __name__ == "__main__":
     # Time
     end_cpu = time.process_time()
     end_wall = time.perf_counter()
-    logger.info(f"CPU Time: {round((end_cpu - start_cpu)/3600, 4)} hours")
-    logger.info(f"Wall Time: {round((end_wall - start_wall)/3600, 4)} hours")
+    print(f"CPU Time: {round((end_cpu - start_cpu)/3600, 4)} hours")
+    print(f"Wall Time: {round((end_wall - start_wall)/3600, 4)} hours")
     
