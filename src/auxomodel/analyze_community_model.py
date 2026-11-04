@@ -145,6 +145,7 @@ def get_lipid_abundances(model: pycomo.CommunityModel | Model, processes: int = 
         fva_sol = model.run_fva(fraction_of_optimum = 1,
                         loopless = True,
                         only_exchange_reactions = False,
+                        composition_agnostic = False,
                         reactions = community_rxns,
                         processes = processes)
 
