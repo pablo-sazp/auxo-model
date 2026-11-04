@@ -281,17 +281,25 @@ def main(auxo_metabolite: str):
         growth_rate = results.get('max_model_growth_rate')
         if growth_rate is not None and growth_rate > 1e-7:
             logger.info("Calculating lipid composition in yeast species")
-            # Set community to max growth rate
-            auxo_community.apply_fixed_growth_rate(growth_rate)
+            try:
+                # Set community to max growth rate
+                auxo_community.apply_fixed_growth_rate(growth_rate)
 
-            # Get lipid composition at optimum
-            lipid_results = get_lipid_abundances(auxo_community, processes = 5) # processes should be limited as several are running in parallel
-            logger.info("Lipid analysis done")
-            return results, growth_data.get('composition_growth_scanning'), lipid_results
+                # Get lipid composition at optimum
+                lipid_results = get_lipid_abundances(auxo_community, processes = 5) # processes should be limited as several are running in parallel
+                logger.info("Lipid analysis done")
+            
+                return results, growth_data.get('composition_growth_scanning'), lipid_results
+            except Exception as e:
+                # Sometimes lipid analysis fails in community models
+                logger.error(f"Error during lipid analysis: {e}", exc_info=True)
+                results['status'] = "Lipid analysis failed"
+                return results, growth_data.get('composition_growth_scanning'), None
 
         return results, growth_data.get('composition_growth_scanning'), None
 
     except Exception as e:
+        # Any kind of uncatched error during model building / growth scanning
         logger.error(f"Error in worker process for {auxo_metabolite}: {e}", exc_info=True)
         default_results["status"] = f"error: {str(e)}"
         return default_results, None, None

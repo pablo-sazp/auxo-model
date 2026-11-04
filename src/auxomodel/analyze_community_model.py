@@ -90,15 +90,15 @@ def _extract_slime_rxn_data(model: Model, reaction_id: str) -> tuple[str, str, l
                 backbone.append({"name": met.name,
                                  #"id": met.id,
                                  "stoichiometry": stoich})
-            if "chain" in met_name_lower:
+            elif "chain" in met_name_lower:
                 chains.append({"name": met.name,
                                #"id": met.id,
                                "stoichiometry": stoich})
         else:
             # Stoichiometry < 0 is usually the full lipid
             # Extra conditions to match only the lipid name
-            blacklist = ['upper bound', 'H+']
-            if not any(met.name in item for item in blacklist):
+            blacklist = ['upper bound', 'H+'] # upper bound in community model
+            if not any(item in met.name for item in blacklist):
                 lipid_species.append(met.name)
     
     # Return all values obtained as a tuple
@@ -116,6 +116,7 @@ def get_lipid_abundances(model: pycomo.CommunityModel | Model, processes: int = 
     """
     Get potential fluxes for SLIME lipid reactions in yeast-GEM
     Uses pFBA and FVA at 100% of optimum.
+    When used on a community model only FVA is performed.
     """
     if isinstance(model, pycomo.CommunityModel):
         # Community model does not maintain subsystem annotation, fetch SLIME reactions from yeast, but keep fva and pfba solutions from community
@@ -137,19 +138,24 @@ def get_lipid_abundances(model: pycomo.CommunityModel | Model, processes: int = 
                 community_rxn = model.model.reactions.get_by_id(potential_community_id)
             community_rxns.append(community_rxn.id)
 
-        # Get pfba and fva solutions
         ## Fluxes can be low in community models, increase tolerance
         model.model.tolerance = 1e-8
-        
-        pfba_sol = cobra.flux_analysis.pfba(model.model).to_frame().drop('reduced_costs', axis = 1).reset_index(names = 'reaction_id')
+
+        # Get fva solutions, no pfba for community models
         fva_sol = model.run_fva(fraction_of_optimum = 1,
-                                loopless = True,
-                                only_exchange_reactions = False,
-                                reactions = community_rxns,
-                                processes = processes)
+                        loopless = True,
+                        only_exchange_reactions = False,
+                        reactions = community_rxns,
+                        processes = processes)
+
+        results = fva_sol
+
+        # Remove the dummy metabolites and reactions for pfba
+        # pfba_model = model.convert_to_model_without_fraction_metabolites_by_copy()
+        # pfba_sol = cobra.flux_analysis.pfba(pfba_model).to_frame().drop('reduced_costs', axis = 1).reset_index(names = 'reaction_id')
         
-        # Join results
-        results = pd.merge(fva_sol, pfba_sol, on = 'reaction_id')
+        # # Join results
+        # results = pd.merge(fva_sol, pfba_sol, on = 'reaction_id')
         
         # Use the COBRA model object for the rest of the analysis
         model = model.model
