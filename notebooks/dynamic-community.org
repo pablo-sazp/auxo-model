@@ -1,0 +1,28 @@
+#+Title: Testing dpFBA for cyanobacteria-yeast communities
+#+PROPERTY: header-args:jupyter-python :kernel auxo-model :session ../jupyter-remote.json
+
+Based on the approach described by Gatti D. (2025, /arXiv/)
+
+* Model loading
+#+begin_src jupyter-python :exports both
+  import cobra
+  from cobra.io import read_sbml_model
+
+  cyano_model = read_sbml_model("../models/iJN678/iJN678_SUCR_dtrp-LimitedSecretion.sbml")
+  yeast_model = read_sbml_model("../models/yeast-models/sucrose_uptake-trp_secretion-LimitedSecretion.sbml")
+
+  from auxomodel.build_community_model import harmonize_chebi_annotations
+  harmonize_chebi_annotations(cyano_model, yeast_model) # Matches extracellular metabolites by CHEBI ID and assignst the same id to them
+#+end_src
+
+#+RESULTS:
+: Set parameter Username
+: Set parameter LicenseID to value 2873879
+: Academic license - for non-commercial use only - expires 2027-10-12
+: 2026-11-05 16:29:02,634 - PyCoMo - INFO - Logger initialized.
+
+** DFBA functions
+#+begin_src jupyter-python :exports both
+  from cobra.core import Model, Metabolite
+
+#+end_src
