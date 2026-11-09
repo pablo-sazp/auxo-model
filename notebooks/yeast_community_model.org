@@ -96,42 +96,10 @@
   limit_carbon_secretion_and_uptake(cyano_sucr)
   write_sbml_model(cyano_sucr, "../models/iJN678/iJN678_SUCR-LimitedSecretion.sbml")
   limit_carbon_secretion_and_uptake(cyano_sucr_dtrp)
+  write_sbml_model(cyano_sucr_dtrp, "../models/iJN678/iJN678_SUCR_dtrp-LimitedSecretion.sbml")
 #+end_src
 
 #+RESULTS:
-| GLCtex     | glucose transport via diffusion (extracellular to periplasm)                     |
-| FRUtex     | D-fructose transport via diffusion (extracellular to periplasm)                  |
-| GLUtex     | L-glutamate transport via diffusion (extracellular to periplasm)                 |
-| ALAtex     | L-alanine transport via diffusion (extracellular to periplasm)                   |
-| ARGtex     | L-arginine transport via diffusion (extracellular to periplasm)                  |
-| GLYtex     | Glycine transport via diffusion (extracellular to periplasm)                     |
-| GLNtex     | L-glutamine transport via diffusion (extracellular to periplasm)                 |
-| HIStex     | L-histidine transport via diffusion (extracellular to periplasm)                 |
-| LEUtex     | L-leucine transport via diffusion (extracellular to periplasm)                   |
-| LYStex     | L-lysine transport via diffusion (extracellular to periplasm)                    |
-| PROtex     | L-proline transport via diffusion (extracellular to periplasm)                   |
-| SERtex     | L-serine transport via diffusion (extracellular to periplasm)                    |
-| PTRCtex    | putrescine transport via diffusion (extracellular to periplasm)                  |
-| SPMDtex    | spermidine transport via diffusion (extracellular to periplasm)                  |
-| ACtex      | Acetate transport via diffusion (extracellular to periplasm)                     |
-| PYRtex     | pyruvate transport via diffusion (extracellular to periplasm)                    |
-| FUMtex     | Fumarate transport via diffusion (extracellular to periplasm)                    |
-| SUCCtex    | succinate transport via diffusion (extracellular to periplasm)                   |
-| CITtex     | citrate transport via diffusion (extracellular to periplasm)                     |
-| AKGtex     | alpha-ketoglutarate transport via diffusion (extracellular to periplasm)         |
-| MALtex     | Malate transport via diffusion (extracellular to periplasm)                      |
-| GLCGLYCtex | Glucosylglycerol transport via diffusion (extracellular to periplasm)            |
-| SUCRtex    | sucrose transport transport via diffusion (extracellular to periplasm)           |
-| VALtex     | L-valine zwitterion transport via diffussion (extracellular to periplasm)        |
-| CYStex     | L-cysteine zwitterion transport via diffussion (extracellular to periplasm)      |
-| ILEtex     | L-isoleucine zwitterion transport via diffussion (extracellular to periplasm)    |
-| METtex     | L-methionine transport via diffussion (extracellular to periplasm)               |
-| ASNtex     | L-asparagine transport via diffussion (extracellular to periplasm)               |
-| THRtex     | L-threonine zwitterion transport via diffussion (extracellular to periplasm)     |
-| TRPtex     | L-tryptophan zwitterion transport via diffussion (extracellular to periplasm)    |
-| PHEtex     | L-phenylalanine zwitterion transport via diffussion (extracellular to periplasm) |
-| TYRtex     | L-tyrosine transport via diffussion (extracellular to periplasm)                 |
-| ASPtex     | L-aspartate(1-) transport via diffussion (extracellular to periplasm)            |
 
 *** Sucrose production analysis
 #+begin_src jupyter-python :exports both
@@ -195,6 +163,8 @@
 ** /Saccharomyces cerevisiae/
 *** Pre-processing + bounding
 #+begin_src jupyter-python :exports both
+  import os
+  os.environ['YEAST_GEM_PATH'] = "../models/yeast-GEM/"
   import yeastgem as yg
   from yeastgem import read_yeast_model
 

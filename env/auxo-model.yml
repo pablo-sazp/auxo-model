@@ -21,4 +21,4 @@ dependencies:
     - hopsy
     - gurobipy
 variables:
-  YEAST_GEM_PATH: "../models/yeast-GEM/"
+  YEAST_GEM_PATH: "./models/yeast-GEM/"
