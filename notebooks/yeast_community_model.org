@@ -1024,7 +1024,7 @@
 
   # # Load reduced models
   # cyanoWT_yeastWT_reduced = pycomo.CommunityModel.load("../models/community-models/reduced/cyanoWT_yeastWT-reduced.sbml")
-  # cyanoSUCR_yeastWT_reduced = pycomo.CommunityModel.load("../models/community-models/reduced/cyanoSUCR_yeastWT-reduced.sbml")
+  # cyanoSUCR_yeastWT_reduced = pycomo.CommucanityModel.load("../models/community-models/reduced/cyanoSUCR_yeastWT-reduced.sbml")
   # cyanoSUCR_dtrp_yeastWT_reduced = pycomo.CommunityModel.load("../models/community-models/reduced/cyanoSUCR_dtrp_yeastWT-reduced.sbml")
 
   cyanoWT_yeastLIM = pycomo.CommunityModel.load("../models/community-models/limited-secretion/cyanoWT_yeastWT-LIM.sbml")
@@ -1110,3 +1110,15 @@
 [[file:./.ob-jupyter/cfdc835ca6c9ed74ce94873c58a92ff3a96c13ae.png]]
 [[file:./.ob-jupyter/6c5ef170d0f0800611ffbdbc3f40838cb14f9fd7.png]]
 :END:
+
+** Limiting exchange at every composition
+#+begin_src jupyter-python :exports both
+  from auxomodel.analyze_community_model import map_fixed_reactions_at_composition
+  import pandas as pd
+
+  growth_WT_LIM = map_fixed_reactions_at_composition(cyanoWT_yeastLIM, num_datapoints=50).assign(community = 'WT-LIM_WT-LIM')
+  growth_SUCR_LIM = map_fixed_reactions_at_composition(cyanoSUCR_yeastLIM, num_datapoints=50).assign(community = 'SUCR-LIM_WT-LIM')
+  growth_dtrp_LIM = map_fixed_reactions_at_composition(cyanoSUCR_dtrp_yeastLIM, num_datapoints=5).assign(community = 'SUCR-dtrp-LIM_WT-LIM')
+
+  growth_all = pd.concat([growth_WT_LIM, growth_SUCR_LIM, growth_dtrp_LIM])
+#+end_src

@@ -72,3 +72,76 @@ def find_and_block_zero_flux_reactions(community_model: pycomo.CommunityModel):
     community_model.model.repair()
 
     return zero_flux_rxns
+
+def find_fixed_reactions(community_model: pycomo.CommunityModel, growth_rate: float | None = None) -> pd.DataFrame:
+    """Gets reactions with non-zero flux which are constant across an FVA with fraction_of_optimum = 1"""
+    # List of metabolic reactions
+    # fraction_reactions = {rxn.id for rxn in community_model.f_reactions}
+    # all_reactions = {rxn.id for rxn in community_model.model.reactions}
+    transfer_reactions = {rxn.id for rxn in community_model.transfer_reactions}
+    exchanges = {rxn.id for rxn in community_model.model.exchanges}
+
+    exchange_and_transfer_reactions = list(
+        (transfer_reactions | exchanges) - {'community_biomass', 'f_final'}
+    )
+
+    if growth_rate is None:
+        growth_rate = community_model.max_growth_rate()
+        
+    # Runs FVA at optimum
+    fva_results = community_model.run_fva(
+        fraction_of_optimum=1.0,
+        composition_agnostic=False,
+        loopless = True,
+        fva_mu_c=growth_rate,
+        only_exchange_reactions=False,
+        reactions = exchange_and_transfer_reactions
+    )
+
+    # Filter reactions which have identical maximum and minimum bounds over tolerance
+    tolerance = community_model.model.tolerance
+
+    fva_results['difference'] = (fva_results['max_flux'] - fva_results['min_flux']).abs()
+
+    fixed_fluxes = fva_results[fva_results['difference'] < tolerance] # Identical min and max flux
+    fixed_fluxes = fixed_fluxes[(fixed_fluxes['min_flux'].abs() > tolerance) &
+                                (fixed_fluxes['max_flux'].abs() > tolerance)] # Nonzero
+
+    return fixed_fluxes
+    
+
+def map_fixed_reactions_at_composition(community_model: pycomo.CommunityModel, num_datapoints: int = 100) -> pd.DataFrame:
+    community_model.convert_to_fixed_abundance()
+
+    community_members = community_model.get_member_names()
+    
+    # Iterate over the fractions in steps
+    rows = []
+    for i in np.linspace(0,100,num_datapoints):  # fraction of species 1
+        j = 100-i                    # fraction of species 2
+      
+        abundances = {community_members[0]: i/100., community_members[1]: j/100.}
+
+        # Apply the abundances
+        community_model.apply_fixed_abundance(abundances)
+      
+        # Calculate the optimal growth rate
+        solution = community_model.model.optimize()
+        growth = 0. if str(solution.status) == "infeasible" or abs(solution.objective_value) < community_model.model.tolerance else solution.objective_value
+
+        if growth > 0:
+            limiting_exchanges = find_fixed_reactions(community_model, growth_rate = growth)['reaction_id'].to_list()
+        else:
+            limiting_exchanges = np.nan
+
+        rows.append({community_members[0]: i/100.,
+                     community_members[1]: j/100.,
+                     "growth": growth,
+                     "limiting_exchanges": limiting_exchanges})
+
+    growth_df = pd.DataFrame(rows)
+    # Returns model to initial state
+    community_model.convert_to_fixed_growth_rate()
+    community_model.apply_fixed_growth_rate(0.08) # Just to set it at a reasonable number
+    
+    return growth_df
