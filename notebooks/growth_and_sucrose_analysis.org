@@ -13,7 +13,6 @@
   setwd("notebooks/")
 
   parse_growth_excel <- function(path, data_type = FALSE) {
-    # If co_culture is true, assumes the data contains a table with OD,  BFP (LeuB) and YFP (trpF)
     input_data <- read.xlsx(path, fillMergedCells = TRUE)
 
     ## Break the excel sheet into multiple dataframes
@@ -39,27 +38,28 @@
     }) # Returns lists of (df, metadata)
 
     if(data_type == 'co_culture'){
-      all_data <- (map(results, ~ .x[[1]] %>% pivot_longer(
-                                                cols=-`Day`,
+      all_data <- (map(results, ~ .x[[1]] %>%
+                                  select(-any_of("Day")) %>%
+                                  pivot_longer(
+                                                cols=-`Timepoint`,
                                                 names_to="experiment",
                                                 values_to=case_when(
-                                                  str_detect(.x[[2]], "OD\\_730") ~ "OD",
+                                                  str_detect(.x[[2]], "OD_730") ~ "OD",
                                                   str_detect(.x[[2]], "BFP") ~ "BFP",
                                                   str_detect(.x[[2]], "YFP") ~ "YFP"
                                                 ),
                                                 values_drop_na = TRUE
                                               ))) %>%
-        reduce(~ full_join(.x, .y, by = c("Day", "experiment"), relationship = "one-to-one")) %>%
-        rename(time = Day) %>%
+        reduce(~ full_join(.x, .y, by = c("Timepoint", "experiment"), relationship = "one-to-one")) %>%
+        #rename(time = Day) %>%
         mutate(
-          time = as.numeric(time),
+          Timepoint = as.numeric(Timepoint),
           OD = as.numeric(OD),
           BFP = as.numeric(BFP),
           YFP = as.numeric(YFP)
         )
-
     }
-    if(data_type == 'sucrose'){
+    else if(data_type == 'sucrose'){
       all_data <- (map(results, ~ .x[[1]] %>% pivot_longer(
                                                 cols=-`Day`,
                                                 names_to="experiment",
@@ -81,23 +81,22 @@
           biomass = OD * 0.423, # OD720 -> gDW/L
           sucrose_per_gDW = sucrose_conc / biomass
         )
-
     }
     else{
     ## Merge them all
-    all_data <- (map(results, ~ .x[[1]]) %>%
-      reduce(~ full_join(.x, .y, by = "Time [Day]", relationship = "one-to-one"))) %>%
-      pivot_longer(
-        cols = -`Time [Day]`,
-        names_to = "experiment",
-        values_to = "OD",
-        values_drop_na = TRUE
-      ) %>%
-      rename(time = `Time [Day]`) %>%
-      mutate(
-        time = as.numeric(time),
-        OD = as.numeric(OD)
-      )
+      all_data <- (map(results, ~ .x[[1]]) %>%
+                   reduce(~ full_join(.x, .y, by = "Time [Day]", relationship = "one-to-one"))) %>%
+        pivot_longer(
+          cols = -`Time [Day]`,
+          names_to = "experiment",
+          values_to = "OD",
+          values_drop_na = TRUE
+        ) %>%
+        rename(time = `Time [Day]`) %>%
+        mutate(
+          time = as.numeric(time),
+          OD = as.numeric(OD)
+        )
     }
     return(all_data)
   }
@@ -124,8 +123,490 @@ The following objects are masked from ‘package:stats’:
 #+end_example
 
 
+* Cyano-cyano flow cytometry
+
+** Data reading
+#+begin_src R :session :results output :exports both
+  library(tidyverse)
+  library(readxl)
+  library(janitor)
+  setwd("./notebooks")
+
+  read_excel_allsheets <- function(filename, tibble = TRUE) {
+      # I prefer straight data.frames
+      # but if you like tidyverse tibbles (the default with read_excel)
+      # then just pass tibble = TRUE
+      sheets <- readxl::excel_sheets(filename)
+      x <- lapply(sheets, function(X) readxl::read_excel(filename, sheet = X, n_max = 34, col_names = FALSE))
+      if(!tibble) x <- lapply(x, as.data.frame)
+      names(x) <- sheets
+      x
+  }
+
+  all_sheets <- read_excel_allsheets("../data/co-culture_growth_ratios/just_Flow-cytometry_co-culture_ratios_Katerina_2.xlsx")
+
+  processed_data <-
+    imap(all_sheets, function(x, name){
+      # Get time
+      date <- x[1,3] %>% as.character() %>%
+        str_remove_all('“') %>%
+        as.Date(format = "%d/%m")
+      # Get true columns
+      clean_dataframe <- x %>%
+        janitor::row_to_names(3) %>%
+        select("Tube Name:", "Sample ID:", "All Events", "Phyto Events", "YFP Events", "BFP Events") %>%
+        janitor::remove_empty(which = "rows") %>%
+        mutate(dataset = name,
+               time = date) %>%
+        # Replicates are always in order
+        rename(experiment_class = `Sample ID:`) %>%
+        group_by(experiment_class) %>%
+        mutate(replicate = 1,
+               replicate = cumsum(replicate)) %>%
+        ungroup() %>%
+        # Make numeric columns
+        mutate(across(contains("Events"), as.numeric))
+      print(name)
+      return(clean_dataframe)
+    }) %>%
+    reduce(rbind) %>%
+    # Set dates as relative in days
+    mutate(time = as.numeric(time - min(time)),
+           timepoint = str_extract(dataset, "T([0-9]+)", group = 1))
+
+#+end_src
+
+#+RESULTS:
+#+begin_example
+Error in setwd("./notebooks") : cannot change working directory
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
+• `` -> `...17`
+• `` -> `...18`
+New names:
+• `` -> `...1`
+• `` -> `...2`
+• `` -> `...3`
+• `` -> `...4`
+• `` -> `...5`
+• `` -> `...6`
+• `` -> `...7`
+• `` -> `...8`
+• `` -> `...9`
+• `` -> `...10`
+• `` -> `...11`
+• `` -> `...12`
+• `` -> `...13`
+• `` -> `...14`
+• `` -> `...15`
+• `` -> `...16`
++ Error in `map2()`:
+ℹ In index: 1.
+ℹ With name: T1 flowcyt.
+Caused by error in `across()`:
+! Must only be used inside data-masking verbs like `mutate()`, `filter()`, and `group_by()`.
+Run `rlang::last_trace()` to see where the error occurred.
+#+end_example
+
+** Analysis
+#+begin_src R :session :results output :exports both
+  library(tidyverse)
+  library(ggpubr)
+
+  long_term_fc <- processed_data %>%
+    filter(!dataset %in% c("T2 FLOW", "T1 flowcyct")) %>%
+    #filter(experiment_class == "1L:1T") %>%
+    # Removing also the aminoacid supplementation
+    filter(!(str_detect(experiment_class, "(\\+ ?Trp)|\\ ?+Leu"))) %>%
+    mutate(
+      timepoint = as.numeric(timepoint),
+      total_fluorescent_cells = `BFP Events` + `YFP Events`,
+      non_fluorescent = `Phyto Events` - total_fluorescent_cells,
+      BFP_proportion = `BFP Events`/ total_fluorescent_cells,
+      YFP_proportion = `YFP Events`/ total_fluorescent_cells
+    ) %>%
+    # Add a "Fake" time point 0 with ideal concentrations
+    mutate(
+      BFP_proportion = ifelse(timepoint == 0 & str_detect(experiment_class, ":"),
+                              as.numeric(str_extract(experiment_class, "([0-9])L", group = 1)) / (as.numeric(str_extract(experiment_class, "([0-9])L", group = 1)) + as.numeric(str_extract(experiment_class, "([0-9])T", group = 1))),
+                              BFP_proportion),
+      YFP_proportion = ifelse(timepoint == 0 & str_detect(experiment_class, ":"),
+                              as.numeric(str_extract(experiment_class, "([0-9])T", group = 1)) / (as.numeric(str_extract(experiment_class, "([0-9])L", group = 1)) + as.numeric(str_extract(experiment_class, "([0-9])T", group = 1))),
+                              YFP_proportion),
+    )
+
+
+  long_term_fc %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
+    ggplot(aes(x = time, group = experiment_class))+
+    geom_smooth(aes(y = YFP_proportion, color = "YFP (ΔtrF)"))+
+    geom_point(aes(y = YFP_proportion, fill = "YFP (ΔtrF)"),
+               color = "black", shape = 21, alpha = 0.8)+
+    geom_smooth(aes(y = BFP_proportion, color = "BFP (ΔleuB)"))+
+    geom_point(aes(y = BFP_proportion, fill = "BFP (ΔleuB)"),
+               color = "black", shape = 21, alpha = 0.8)+
+    facet_wrap(~experiment_class, ncol = 1)+
+    labs(x = "Time (Days)",
+         y = "Relative abundance",
+         fill = "Fluorescence") +
+    guides(color = "none")+
+    theme_pubr(base_size = 7)+
+    ## scale_fill_brewer(type = "qual", palette = "Dark2")+
+    ## scale_color_brewer(type = "qual", palette = "Dark2")+
+    scale_color_manual(values = c("#0072B2", "#D55E00"))+
+    scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+    theme(legend.position = "top")
+  ## ggsave("../results/figures/co_culture_growth/ratio_change.png", dpi=300, width = 180, height =100, units = "mm")
+  ggsave("../results/figures/co_culture_growth/ratio_change_col.png", dpi=300, width = 100, height = 290, units = "mm")
+    
+
+
+#+end_src
+
+#+RESULTS:
+
 * Cyanobacteria co-culture data
-** Data Loading
+** First try
+*** Data Loading
 #+begin_src R :session :results output :exports both
   auxo_data <- parse_growth_excel("../data/auxotroph_growth_characterization/20260309_All_auxotrophs_v1_Alva/Processed_data_OD730_auxotrophs.xlsx") %>%
     mutate(
@@ -229,19 +710,28 @@ Warning messages:
 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
 2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
 3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-+ Warning message:
++ + Warning message:
 Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-+ + + Warning messages:
++ + + + Error in `full_join()`:
+! Join columns in `x` must be present in the data.
+✖ Problem with `Time [Day]`.
+Run `rlang::last_trace()` to see where the error occurred.
+Warning messages:
 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
 2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
 3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-+ Warning messages:
++ + + Error in `full_join()`:
+! Join columns in `x` must be present in the data.
+✖ Problem with `Time [Day]`.
+Run `rlang::last_trace()` to see where the error occurred.
+Warning messages:
 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
 2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names().
+3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+Error: object 'co_culture_data_alva' not found
 #+end_example
 
-** Plotting growth curves for auxo data
+*** Plotting growth curves for auxo data
 #+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
   all_auxo_data_summarized <- all_auxo_data %>%
     group_by(experiment_class, time) %>%
@@ -352,7 +842,7 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
 
 #+RESULTS:
 
-** Plotting growth curves for co-culture data
+*** Plotting growth curves for co-culture data
 
 #+begin_src R :session :results graphics file :dir .ob-jupyter/ :file 0.png :exports both
   co_culture_data_summarized <- co_culture_data %>%
@@ -507,97 +997,241 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
     labs(x = "Highest observed growth rate (µ) (h^-1)", y = "Experiment")
 #+end_src
 
-* Yeast growth rates
-
+** Long term experiment
 #+begin_src R :session :results output :exports both
-  yeast_growth_rates <- parse_growth_excel("../data/yeast_growth_characterization/yeast_OD_600_different_conc_sucrose_media_09_10.xlsx") %>%
-    mutate(experiment_class = stringr::str_replace(experiment, "^(.*?)(?:\\.|$)(.*)", "\\1"),
-           sucrose_conc = as.numeric(str_replace(experiment_class, "[A-Z0-9]{2} \\(([0-9]{1,2}) .*?\\)", "\\1")),
-           salt = stringr::str_detect(experiment_class, "NaCl"))
-
-
-  mu_data <- yeast_growth_rates %>%
-    group_by(experiment) %>%
-    arrange(time, .by_group = TRUE) %>%
+  OD_data <- parse_growth_excel("../data/co-culture_growth_ratios/Processed_data_CC_ratios_v2_Katerina_All.xlsx", data_type = "co_culture") %>%
+    select(- c(BFP, YFP)) %>%
     mutate(
-      OD = log10(OD),
-      ## model = slide(., ~lm(OD ~ time, data=.x)), .before = 1, .after = 0, .complete=FALSE
-      slope = (OD - lag(OD)) / (time - lag(time)),
-      time_used = paste("Hours:", floor(lag(time)), "-", time)
-    ) %>%
-    ungroup() %>%
-    filter(time %% 1 == 0,
-           time > 24)
-
-  mu_averaged <- mu_data %>%
-    summarize(.by=c(experiment_class, time, sucrose_conc, salt, time_used),
-              slope_mean = mean(slope, na.rm=TRUE),
-              slope_sd = sd(slope, na.rm=TRUE),
-              ) %>%
-    ungroup()
-    ## Time is in hours for yeast data
-    ## mutate(slope_mean = slope_mean/24,
-    ##        slope_sd = slope_sd/24)
+      ## Timepoint = as.character(Timepoint),
+      experiment_class = str_extract(experiment, "(.*?)\\.?[0-9]?$", group = 1),
+      replicate = as.numeric(str_extract(experiment, ".*?\\.?([0-9])?$", group = 1)) + 1,
+      replicate = ifelse(is.na(replicate), 1, replicate)) %>%
+    select(-experiment) %>%
+    rename(timepoint = Timepoint)
 #+end_src
 
 #+RESULTS:
 : Warning messages:
 : 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
-: 2: There was 1 warning in `mutate()`.
-: ℹ In argument: `sucrose_conc = as.numeric(...)`.
-: Caused by warning:
-: ! NAs introduced by coercion
+: 2: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+: 3: Row 2 does not provide unique names. Consider running clean_names() after row_to_names().
 
+* Joint Biomass + Flow cytometry analysis
 #+begin_src R :session :results output :exports both
-  library(ggpubr)
-  ## Rank experiments by growht rate
-  growth_plot <-  mu_averaged %>%
-      #filter(time > 2) %>% # First two time points are not steady state
-     group_by(experiment_class) %>%
-         ## Get max growth rate for each experiment
-      filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
-      ungroup() %>%
-     mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
-            sucrose_conc = as.factor(sucrose_conc)) %>%
-      ggplot(aes(x = slope_mean, y = experiment_class, fill = sucrose_conc))+
-      geom_col(color="black")+
-      geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
-                    width = .35)+
-      geom_text(aes(label = time_used, x=-0.0051))+
-      scale_x_continuous(limits=c(-0.0051, 0.12),
-                         breaks=seq(0,0.12,0.01))+
-      ## Indicate the period of the data
-      #facet_wrap(~salt, scales="free_y", space="free_y")+
-      # Add data points at the same time point than the highest µ average
-      geom_point(data =
-                   ~ .x %>% 
-                     select(experiment_class, time) %>% 
-                     inner_join(mu_data, by = c("experiment_class", "time")),
-                 aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
-                 position=position_jitter(height=0.25, width=0))+
-      theme_pubr(base_size=7)+
-     scale_fill_brewer(type="seq", palette="Set2")+
-     labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
-  ggsave("../results/figures/yeast_growth.svg", growth_plot, width = 210, height =120, units = "mm")
-
-
-    # Heatmap of growth_rates
-  yeast_growth_rates %>%
+  library(dplyr)
+  joint_od_ratio <- full_join(long_term_fc, OD_data,
+                              by = c("experiment_class", "replicate", "timepoint"),
+                              relationship = "one-to-one"
+                              ) %>%
+    # Deal with dilution events:
+    ## Dilutions have a timepoint ending in .01
+    ## Assuming that after the dilution, ratio stays constant -> Propagate down proportions
+    group_by(experiment_class, replicate) %>%
+    arrange(timepoint, .by_group = TRUE) %>%
+    mutate(dilution = ifelse(timepoint %% 1 > 0 & (OD == 0.3 | OD == 0.1), TRUE, FALSE)) %>%
+    mutate(across(c(#"All Events", "Phyto Events", "YFP Events", "BFP Events",
+                    #"total_fluorescent_cells", "non_fluorescent",
+                    "BFP_proportion", "YFP_proportion"),
+                  function(x){
+                    # Propagate down if dilution
+                    ifelse(dilution, lag(x), x)
+                  })) %>%
+    # Dilution events are assigned a close time to their previous measurement
+    mutate(time = ifelse(dilution, lag(time) + 0.001, time)) %>% # About 1.44 minutes - Maybe less would be better?
     ungroup() %>%
+    # Calculating abundances
     mutate(
-      sucrose_conc = ifelse(is.na(sucrose_conc), 0, sucrose_conc),
-      experiment_class = fct_reorder(experiment_class, sucrose_conc)) %>%
-    ggplot(aes(x=time, y = OD, fill = sucrose_conc)) +
-    geom_point(color="black", shape = 21) +
-    geom_line(aes(group = experiment, color = sucrose_conc))+
-    scale_y_log10()+
-    facet_grid(~experiment_class)+
-    theme_pubr(base_size = 30)
+      BFP_abundance = BFP_proportion * OD,
+      YFP_abundance = YFP_proportion * OD
+    )
 
-    
+  joint_od_ratio %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
+    ggplot(aes(x = time, group = replicate)) +
+    # WT abundance
+    geom_line(
+      data = ~ .x %>% filter(experiment_class == "wt"),
+      aes(y = OD, color = "Total cell density")) +
+    geom_point(
+      data = ~ .x %>% filter(experiment_class == "wt"),
+      aes(y = OD, fill = "Total cell density"),
+      color = "black", shape = 21
+    )+
+    # YFP
+    geom_line(data = ~ .x %>% filter(experiment_class != "wt"),
+              aes(y = YFP_abundance, color = "YFP (ΔtrF)")) +
+    geom_point(
+      data = ~ .x %>% filter(experiment_class != "wt"),
+      aes(y = YFP_abundance, fill = "YFP (ΔtrF)"),
+      color = "black", shape = 21
+    ) +
+    # BFP
+    geom_line(
+      data = ~ .x %>% filter(experiment_class != "wt"),
+      aes(y = BFP_abundance, color = "BFP (ΔleuB)")) +
+    geom_point(
+      data = ~ .x %>% filter(experiment_class != "wt"),
+      aes(y = BFP_abundance, fill = "BFP (ΔleuB)"),
+      color = "black", shape = 21
+    ) +
+    ## geom_line(
+    ##   aes(y = YFP_abundance + BFP_abundance),
+    ##   color = "black") +
+    ## geom_point(aes(y = YFP_abundance + BFP_abundance),
+    ##            fill = "black", color = "black", shape = 21
+    ##            ) +
+    facet_wrap(~experiment_class, ncol = 1) +
+    labs(
+      x = "Time (Days)",
+      y = "Absolute abundance (a.u.)",
+      fill = "Abundance"
+    ) +
+    guides(
+      y = "axis_logticks",
+      color = "none")+
+    scale_y_log10()+
+    scale_color_manual(values = c( "#0072B2", "darkgrey", "#D55E00"))+
+    scale_fill_manual(values = c(  "#0072B2","darkgrey", "#D55E00"))+
+    theme_pubr(base_size = 7)+
+    theme(legend.position = "top")
+  #ggsave("../results/figures/co_culture_growth/abundance_change.png", dpi=300, width = 180, height =100, units = "mm")
+  ggsave("../results/figures/co_culture_growth/abundance_change_col.png", dpi=300, width = 100, height = 290, units = "mm")
+
+
+  ## joint_od_ratio %>%
+  ##   filter(experiment_class == "wt") %>%
+  ##   ggplot(aes(x = time, group = replicate)) +
+  ##   geom_line(aes(y = OD, color = "Total cell density")) +
+  ##   geom_point(aes(y = OD, fill = "Total cell density"),
+  ##              color = "black", shape = 21
+  ##              )+
+  ##   facet_wrap(~experiment_class) +
+  ##   labs(
+  ##     x = "Time (Days)",
+  ##     y = "Cell species abundance (OD 730 * proportion)",
+  ##     fill = "Total cell density"
+  ##   ) +
+  ##   guides(
+  ##     y = "axis_logticks",
+  ##     color = "none")+
+  ##   scale_y_log10(limits = c(5e-3, 1e3))+
+  ##   scale_x_continuous(limits = c(0, 42))+
+  ##   scale_color_manual(values = "darkgrey")+
+  ##   scale_fill_manual(values = "darkgrey")+
+  ##   theme_pubr(base_size = 6)+
+  ##   theme(legend.position = "top")
+  ## ggsave("../results/figures/co_culture_growth/abundance_change_wt.png", dpi=300, width = 180/3, height =100/2, units = "mm")
 #+end_src
 
-* Sucrose production rates
+** Species-specific growth rate
+#+begin_src R :session :results output :exports both
+  library(tidyverse)
+
+  time_changes <- joint_od_ratio %>%
+    group_by(experiment_class, replicate) %>% # For every sample
+    arrange(time, .by_group = TRUE) %>%
+    # Transform into intervals (t - t+1)
+    select(c(experiment_class, replicate, time, OD, BFP_abundance, YFP_abundance, timepoint)) %>%  
+    mutate(
+      t_start = time,
+      t_end = lead(time),
+      dt = t_end - t_start) %>%
+    ## Remove dilution intervals
+    filter(dt >= 1) %>% # Dilutions have time intervals of < 1 day
+    mutate(across(c(t_start, t_end, dt), ~.x*24)) %>% # Time in h
+    mutate(
+      across(c(OD, BFP_abundance, YFP_abundance),
+             ~ (log(lead(.x)/.x))/dt, # Log Change between t+1 and t by time unit 
+             .names = "{.col}_change")
+    ) %>%
+    # Clean dataframe
+    select(-c(OD, BFP_abundance, YFP_abundance, time)) %>%
+    filter(!is.na(t_end)) %>%
+    ungroup()
+
+  time_changes %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T")) %>%
+    ggplot(aes(x=BFP_abundance_change, y =YFP_abundance_change, fill = t_start/24))+
+    geom_rect(aes(xmin = 0, xmax = Inf,
+                  ymin = 0, ymax = Inf),
+              fill = "lightgrey",
+              color = "black",
+              linewidth = 0.1
+              )+
+    geom_vline(xintercept = 0)+
+    geom_hline(yintercept = 0)+
+    geom_point(shape = 21, color = "black")+
+    geom_abline(intercept = 0, slope = 1, linetype = "dashed")+
+    facet_wrap(~experiment_class)+
+    scale_fill_viridis_c()+
+      labs(x = "ΔleuB-BFP growth rate (1/h)",
+         y = "ΔtrF-YFP growth rate (1/h)",
+         fill = "Time range start (days)")+
+    theme_pubr(base_size = 6)+
+    theme(legend.position = "inside",
+          legend.position.inside = c(0.833, 0.25),
+          legend.justification = c(0.5, 0.5))
+  ggsave("../results/figures/co_culture_growth/growth_relationship.png", dpi=300, width = 180, height =100, units = "mm")
+
+
+#+end_src
+
+** Steady state?
+#+begin_src R :session :results output :exports both
+  # For every time point, is the community growth rate for both mutants equal? What is the confidence interval for the community growth rate?
+
+  time_changes %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
+    ggplot(aes(xmin = t_start / 24, xmax = t_end / 24)) +
+    # WT abundance
+    geom_rect(
+      data = ~ .x %>% filter(experiment_class == "wt") %>%
+        summarize(.by = c(experiment_class, t_start, t_end, dt), OD_change = mean(OD_change, na.rm = TRUE)),
+      aes(ymin = 0, ymax = OD_change, fill = "Total cell density"),
+      color = "black", position = "dodge", alpha = 0.8
+    ) +
+    # YFP
+    geom_rect(
+      data = ~ .x %>% filter(experiment_class != "wt") %>%
+        summarize(.by = c(experiment_class, t_start, t_end, dt), YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE)),
+      aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔtrF)"),
+      color = "black", position = "dodge", alpha = 0.8
+    ) +
+    ## geom_errorbar(
+    ##   data = ~ .x %>% filter(experiment_class != "wt") %>%
+    ##     summarize(.by = c(experiment_class, t_start, t_end, dt),
+    ##               YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE),
+    ##               YFP_abundance_sd = sd(YFP_abundance_change, na.rm = TRUE)),
+    ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔtrF)"),
+    ##   color = "black", alpha = 0.8, width = 0.2
+    ## ) +
+    # BFP
+    geom_rect(
+      data = ~ .x %>% filter(experiment_class != "wt") %>%
+        summarize(.by = c(experiment_class, t_start, t_end, dt), BFP_abundance_change = mean(BFP_abundance_change, na.rm = TRUE)),
+      aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔleuB)"),
+      color = "black", position = "dodge", alpha = 0.8
+    ) +
+    facet_wrap(~experiment_class) +
+    labs(
+      x = "Time (Days)",
+      y = "Growth rate (µ) (1/h)",
+      fill = "Growth rate"
+    ) +
+    guides(
+      y = "axis_logticks",
+      color = "none"
+    ) +
+    scale_color_manual(values = c("#0072B2", "darkgrey", "#D55E00")) +
+    scale_fill_manual(values = c("#0072B2", "darkgrey", "#D55E00")) +
+    theme_pubr(base_size = 7) +
+    theme(legend.position = "top")
+  ggsave("../results/figures/co_culture_growth/growth_change.png", dpi=300, width = 180, height =100, units = "mm")
+#+end_src
+
+* Cyano sucrose production rates
 
 ** Data loading
 #+begin_src R :session :results output :exports both
@@ -697,3 +1331,94 @@ Row 2 does not provide unique names. Consider running clean_names() after row_to
 : ℹ Use `summarise(.by = c(experiment_class, time, time_used))` for per-operation grouping
 :   (`?dplyr::dplyr_by`) instead.
 : Error in library(ggplot) : there is no package called ‘ggplot’
+
+* Yeast growth rates
+
+#+begin_src R :session :results output :exports both
+  yeast_growth_rates <- parse_growth_excel("../data/yeast_growth_characterization/yeast_OD_600_different_conc_sucrose_media_09_10.xlsx") %>%
+    mutate(experiment_class = stringr::str_replace(experiment, "^(.*?)(?:\\.|$)(.*)", "\\1"),
+           sucrose_conc = as.numeric(str_replace(experiment_class, "[A-Z0-9]{2} \\(([0-9]{1,2}) .*?\\)", "\\1")),
+           salt = stringr::str_detect(experiment_class, "NaCl"))
+
+
+  mu_data <- yeast_growth_rates %>%
+    group_by(experiment) %>%
+    arrange(time, .by_group = TRUE) %>%
+    mutate(
+      OD = log10(OD),
+      ## model = slide(., ~lm(OD ~ time, data=.x)), .before = 1, .after = 0, .complete=FALSE
+      slope = (OD - lag(OD)) / (time - lag(time)),
+      time_used = paste("Hours:", floor(lag(time)), "-", time)
+    ) %>%
+    ungroup() %>%
+    filter(time %% 1 == 0,
+           time > 24)
+
+  mu_averaged <- mu_data %>%
+    summarize(.by=c(experiment_class, time, sucrose_conc, salt, time_used),
+              slope_mean = mean(slope, na.rm=TRUE),
+              slope_sd = sd(slope, na.rm=TRUE),
+              ) %>%
+    ungroup()
+    ## Time is in hours for yeast data
+    ## mutate(slope_mean = slope_mean/24,
+    ##        slope_sd = slope_sd/24)
+#+end_src
+
+#+RESULTS:
+: Warning messages:
+: 1: Row 2 does not provide unique names. Consider running clean_names() after row_to_names(). 
+: 2: There was 1 warning in `mutate()`.
+: ℹ In argument: `sucrose_conc = as.numeric(...)`.
+: Caused by warning:
+: ! NAs introduced by coercion
+
+#+begin_src R :session :results output :exports both
+  library(ggpubr)
+  ## Rank experiments by growht rate
+  growth_plot <-  mu_averaged %>%
+      #filter(time > 2) %>% # First two time points are not steady state
+     group_by(experiment_class) %>%
+         ## Get max growth rate for each experiment
+      filter(slope_mean == max(slope_mean, na.rm=TRUE)) %>%
+      ungroup() %>%
+     mutate(experiment_class = fct_reorder(experiment_class, slope_mean),
+            sucrose_conc = as.factor(sucrose_conc)) %>%
+      ggplot(aes(x = slope_mean, y = experiment_class, fill = sucrose_conc))+
+      geom_col(color="black")+
+      geom_errorbar(aes(xmin=slope_mean-slope_sd, xmax=slope_mean+slope_sd), color = "gray20",
+                    width = .35)+
+      geom_text(aes(label = time_used, x=-0.0051))+
+      scale_x_continuous(limits=c(-0.0051, 0.12),
+                         breaks=seq(0,0.12,0.01))+
+      ## Indicate the period of the data
+      #facet_wrap(~salt, scales="free_y", space="free_y")+
+      # Add data points at the same time point than the highest µ average
+      geom_point(data =
+                   ~ .x %>% 
+                     select(experiment_class, time) %>% 
+                     inner_join(mu_data, by = c("experiment_class", "time")),
+                 aes(x=slope), shape = 21, alpha=0.7, fill = "gray",
+                 position=position_jitter(height=0.25, width=0))+
+      theme_pubr(base_size=7)+
+     scale_fill_brewer(type="seq", palette="Set2")+
+     labs(x="Highest observed growth rate (µ) (h^-1)", y = "Experiment")
+  ggsave("../results/figures/yeast_growth.svg", growth_plot, width = 210, height =120, units = "mm")
+
+
+    # Heatmap of growth_rates
+  yeast_growth_rates %>%
+    ungroup() %>%
+    mutate(
+      sucrose_conc = ifelse(is.na(sucrose_conc), 0, sucrose_conc),
+      experiment_class = fct_reorder(experiment_class, sucrose_conc)) %>%
+    ggplot(aes(x=time, y = OD, fill = sucrose_conc)) +
+    geom_point(color="black", shape = 21) +
+    geom_line(aes(group = experiment, color = sucrose_conc))+
+    scale_y_log10()+
+    facet_grid(~experiment_class)+
+    theme_pubr(base_size = 30)
+
+    
+#+end_src
+

@@ -229,9 +229,9 @@ Based on the previous data, signal thresholds are set:
   all_data %>%
     filter(cell_type != "both") %>%
     ggplot(aes(x = Ch3, fill = cell_type))+
-    geom_density(alpha = 0.8)+
+    geom_histogram(alpha = 0.8)+
     theme_pubr(base_size = 30)+
-    facet_wrap(~dataset)+
+    facet_grid(cell_type~dataset)+
     labs(x = "Autofluorescence intensity")
 #+end_src
 
