@@ -23,15 +23,12 @@ def str_to_int(val: str) -> int:
     """Parse integer strings including scientific notation (e.g. '1e6')."""
     return int(float(val))
 
-def main(model_path:str, chain_number:int, samples_per_chain:int, thinning:int, mu_c: float):
+def main(model_path:str, chain_number:int, samples_per_chain:int, thinning:int):
+         #mu_c: float):
     # Load model
     com_model_obj = pycomo.CommunityModel.load(model_path)
     model = com_model_obj.model
     logger.info(f"Loaded model at {model_path} for sampling")
-
-    # Free the community composition space
-    com_model_obj.convert_to_fixed_growth_rate()
-    com_model_obj.apply_fixed_growth_rate(mu_c)
 
     # Initialize sampler
     logger.info("Initializing sampler")
@@ -74,7 +71,7 @@ if __name__=="__main__":
         "--chain-number",
         type=int,
         required=False,
-        default=4
+        default=5
     )
     _ = parser.add_argument(
         "--samples-per-chain",
@@ -86,13 +83,13 @@ if __name__=="__main__":
         "--thinning",
         type=str_to_int,
         required=False,
-        default=int(1e3)
+        default=int(1e5)
     )
-    _ = parser.add_argument(
-        "--growth-rate",
-        type=float,
-        required=True
-    )
+    # _ = parser.add_argument(
+    #     "--growth-rate",
+    #     type=float,
+    #     required=True
+    # )
     
     args = parser.parse_args()
     
@@ -115,7 +112,8 @@ if __name__=="__main__":
                                   chain_number=args.chain_number,
                                   samples_per_chain=args.samples_per_chain,
                                   thinning=args.thinning,
-                                  mu_c=args.growth_rate)
+                                  #mu_c=args.growth_rate
+                                  )
     
     # Write results
     logger.info(f"All samples done. Writing results to {output_dir}")

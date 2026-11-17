@@ -62,7 +62,7 @@
   import pandas as pd
   from auxomodel import modify_model
 
-  aminoacid_data = pd.read_csv("../data/syn_model/Aminoacid_transport.csv")
+  aminoacid_data = pd.read_csv("../data/model_data/Aminoacid_transport.csv")
 
   #modify_model.add_aa_transport(cyano_model, aminoacid_data)
   modify_model.add_aa_transport(cyano_model, aminoacid_data, constrain_uptake=True)
@@ -172,18 +172,37 @@
 
       model.repair()
       model.name = f"iJN678_{strain['prefix']}"
-      #write_sbml_model(model, f"../models/iJN678/{model.name}.sbml")
+      write_sbml_model(model, f"../models/iJN678/{model.name}.sbml")
 
-  #write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT.sbml')
+  write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT.sbml')
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmp5n228gds.lp
+: Read LP format model from file /tmp/tmpa57ok86i.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1788 columns, 8014 nonzeros
-: Read LP format model from file /tmp/tmp46slasw0.lp
+: Read LP format model from file /tmp/tmphn16dbq8.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1788 columns, 8014 nonzeros
+
+** Limited secretion models - Only aminoacid exchange allowed
+#+begin_src jupyter-python :exports both
+  from auxomodel.modify_model import limit_carbon_secretion
+
+  limit_carbon_secretion(cyano_leu)
+  limit_carbon_secretion(cyano_trp)
+
+  # Readd aminoacid secretion for those with evidence (Labarre et al., 1987)
+  for model in [cyano_leu, cyano_trp]:
+      model.reactions.TRPtex.lower_bound = -1000.0
+      model.reactions.LEUtex.lower_bound = -1000.0
+      model.reactions.PHEtex.lower_bound = -1000.0
+      model.reactions.TYRtex.lower_bound = -1000.0
+      model.reactions.ALAtex.lower_bound = -1000.0
+      model.reactions.VALtex.lower_bound = -1000.0
+#+end_src
+
+#+RESULTS:
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -319,6 +338,21 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.0005363         6 90.00%
 #+end_example
 
+** Cycle enumeration
+#+begin_src jupyter-python :exports both
+  import pycomo
+
+
+  cycles = pycomo.helper.cyclebreaker.enumerate_cycles_in_com_model(community_model)
+#+end_src
+
+#+RESULTS:
+: WARNING: A restricted method in java.lang.System has been called
+: WARNING: java.lang.System::load has been called by org.jpype.JPypeContext in an unnamed module (file:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/org.jpype.jar)
+: WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+: WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+: 
+
 * Community model analysis
 
 ** Plot composition-biomass
@@ -347,22 +381,27 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+RESULTS:
 
 #+begin_src jupyter-python :exports both :eval query
-    import matplotlib.pyplot as plt
-    import seaborn as sns
-    sns.set_theme()
+  import matplotlib.pyplot as plt
+  import seaborn as sns
+  sns.set_theme()
 
-    # Restructure dataframe for heatmap
-    #growth_df_pivot = growth_df.pivot(index="mh", columns="dv", values="growth")
-    growth_df['ratio'] = growth_df['dtrp']/growth_df['dleu']
-    # Draw a heatmap with the numeric values in each cell
-    sns.lineplot(growth_df, y='growth', x='ratio')
+  growth_df['Δtrp (%)'] = growth_df['dtrp']*100
+
+  sns.set_theme(style="white", context="paper", 
+                palette="deep", font_scale=1.2)
+  g = sns.lineplot(growth_df, y='growth', x='Δtrp (%)')
+  #plt.tight_layout()
+
 #+end_src
 
 #+RESULTS:
-:RESULTS:
-: <Axes: xlabel='ratio', ylabel='growth'>
-[[file:./.ob-jupyter/e344f16b136d222994055e05047bd9a4888c1691.png]]
-:END:
+[[file:./.ob-jupyter/db9e119497692709b8f5c8ee545ed66e84e35fc6.png]]
+
+#+begin_src jupyter-python :exports both
+  from auxomodel.analyze_community_model import map_fixed_reactions_at_composition
+
+  growth = map_fixed_reactions_at_composition(community_model, num_datapoints = 10)
+#+end_src
 
 ** Preferred metabolite exchanges
 condstrained and unconstrained model -> FVA
