@@ -696,10 +696,33 @@ New names:
 #+RESULTS:
 : `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 : `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
-: There were 16 warnings (use warnings() to see them)
+: There were 18 warnings (use warnings() to see them)
 : `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 : `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 : There were 16 warnings (use warnings() to see them)
+
+** Stationary population?
+#+begin_src R :session :results output :exports both
+  stable_ratio <- long_term_fc %>%
+    filter(experiment_class == "1L:1T",
+           time >= 28,
+           !is.na(total_fluorescent_cells))
+
+  #model <- glm(cbind(YFP_proportion, total_fluorescent_cells) ~ time, data = stable_ratio, family = "quasibinomial")
+
+
+  stable_ratio %>%
+    ggplot(aes(y = YFP_proportion, x = time))+
+    geom_point()+
+    scale_y_continuous(limits = c(0, 1))+
+    theme_pubr(base_size = 30)
+
+  library(binom)
+  conf <- binom.confint(
+    x = stable_ratio$`YFP Events`,
+    n = stable_ratio$total_fluorescent_cells,
+                method = "wilson")
+#+end_src
 
 * Cyanobacteria co-culture data
 ** First try
