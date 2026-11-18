@@ -83,7 +83,7 @@ if __name__=="__main__":
         "--thinning",
         type=str_to_int,
         required=False,
-        default=int(1e5)
+        default=int(2e5)
     )
     # _ = parser.add_argument(
     #     "--growth-rate",

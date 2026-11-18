@@ -79,19 +79,22 @@ The following object is masked from ‘package:purrr’:
 * Analyzing convergence
 ** Low growth
 
-#+begin_src R :session :results output :exports both
+#+begin_src R :session :results none :exports both 
   library(coda)
 
   Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  low_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-16_cyano-auxo-0.046growth_t100000/",
+  low_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo-0.046growth_t100000/",
                              return_mcmc=TRUE)
 
 
   # Raftery diagnostics (Nmin, I)
-  results <- raftery.diag(low_growth)
+  ## results <- raftery.diag(low_growth)
+  ## summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+  ##                                                       summary()})
 
-  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-                                                        summary()})
+  ## library(posterior)
+  ## res <- summarise_draws(as_draws(high_growth), "rhat")
+  ## length(which(res$rhat <= 1.01)) / length(res$rhat)
 
   # Community biomass plots
   com_biomass <- low_growth[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
@@ -99,16 +102,12 @@ The following object is masked from ‘package:purrr’:
   plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
 #+end_src
 
-#+RESULTS:
-: Error in parse_mcmc_sampling("../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100",  (from #5) : 
-:   Metadata file not found at: ../results/flux_sampling/2026-10-15_cyanoWT_yeastWT_t100/run_metadata.json
-
 ** High growth
-#+begin_src R :session :results output :exports both
+#+begin_src R :session :results none :exports both 
   library(coda)
 
   Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  high_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-16_cyano-auxo-0.088growth_t100000/",
+  high_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo-0.088growth_t100000/",
                              return_mcmc=TRUE)
 
 
@@ -140,23 +139,62 @@ The following object is masked from ‘package:purrr’:
 
 
 
+** Experimental community composition
+#+begin_src R :session :results none :exports both 
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  experimental_composition <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo_aaconstr_t100000",
+                             return_mcmc=TRUE)
+
+
+  # Raftery diagnostics (Nmin, I)
+  results <- raftery.diag(experimental_composition, s = 0.92)
+
+  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+                                                        summary()})
+
+  # Geweke diagnostic
+  ## results = geweke.diag(experimental_composition)
+  ## summary_results <- lapply(results, function(x) {
+  ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
+  ## })
+
+  # Gelman diagnostic (PSRF)
+  ## results <- gelman.diag(experimental_composition, multivariate = FALSE)
+  ## length(which(results$psrf <= 1.1 & results$psrf >= 0.9)) / length(results$psrf)
+
+  # Rhat
+  ## library(posterior)
+  ## results <- summarise_draws(as_draws(experimental_composition), "rhat")
+  ## length(which(results$rhat <= 1.01)) / length(results$rhat)
+
+  # Community biomass plots
+  com_biomass <- experimental_composition[, c("community_biomass", "dleu_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
 * Analysis
 #+begin_src R :session :results output :exports both
   library(tidyverse)
 
   # Join data
   # As it has converged, appending all columns
-  all_low_data <- low_growth %>% lapply(as.tibble) %>% reduce(rbind) %>% mutate(dataset = "Low Growth")
-  all_high_data <- high_growth %>% lapply(as.tibble) %>% reduce(rbind) %>% mutate(dataset = "High Growth")
+  all_low_data <- low_growth %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Low Growth")
+  all_high_data <- high_growth %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High Growth")
+  all_ratio_data <- experimental_composition %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Observed ratio")
 
   data_clean <-
-    rbind(all_low_data, all_high_data) %>%
-    select(!matches("(_ub|_lb)"))
+    rbind(all_low_data, all_high_data, all_ratio_data) %>%
+    select(!matches("(_ub|_lb|chain_id)"))
+
+  # Clear memory
+  rm(all_low_data, all_high_data, all_ratio_data, low_growth, high_growth, experimental_composition)
 #+end_src
 
 #+RESULTS:
 
-** PCA
 #+begin_src R :session :results output :exports both
   library(ggpubr)
 
@@ -164,46 +202,295 @@ The following object is masked from ‘package:purrr’:
     geom_histogram(bins=500)+
     theme_pubr(base_size=25)
 
-  ggplot(data_clean)+
+  data_clean %>%
+    filter(dataset != "Observed ratio") %>%
+    ggplot()+
     geom_density(aes(x = dleu_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
     geom_density(aes(x = dtrp_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
     theme_pubr(base_size=25)
 
-  correlation %>%
-    filter(abs(spearman_correlation) >= 0.999) %>%
-    ggplot(aes(x = spearman_correlation, y = reaction, fill = species))+
-    geom_col()+
-    scale_fill_brewer(type="qual", na.value="grey50")+
-    theme_bw(base_size=25)
 #+end_src
 
 #+RESULTS:
 : `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
 
+** PCA
 
 #+begin_src R :session :results output :exports both
+  # Calculate PCA
   pca <- prcomp(data_clean %>% select(-dataset),
                 scale = TRUE,
                 center = TRUE)
 
+  # Normalized by total flux
+  pca <- prcomp(data_clean %>%
+                group_by(dataset) %>%
+                mutate(across(everything(), ~.x/mean(.x))) %>%
+                ungroup() %>%
+                select(-dataset),
+                scale = TRUE, center = TRUE)
+                
+
+  # Elbow plot
   dev.new(width=120, height=100, unit="mm")
   plot(pca$sdev^2)
 
   pca_data <- cbind(data.frame(pca$x),
-                    #community_biomass = data_clean$community_biomass,
+                    community_biomass = data_clean$community_biomass,
                     dataset = data_clean$dataset)
   variance_explained <- round(pca$sdev^2 / sum(pca$sdev^2)*100, 2)
 
-  ggplot(pca_data, aes(x=PC2, y=PC3, color = dataset))+
-    geom_point()+
-    #scale_color_viridis_c()+
-    theme_bw(base_size=30)+
-    labs(x=paste0("PC2 (",variance_explained[2], " %)"),
-         y=paste0("PC3 (",variance_explained[3], " %)"))
+  ggplot(pca_data, aes(x=PC1, y=PC2, shape = dataset))+
+    geom_point(aes(fill = community_biomass), size = 0.7, stroke = 0.1)+
+    scale_fill_viridis_c()+
+    scale_shape_manual(values = c(21,22,23))+
+    #theme_bw(base_size=7)+ #
+    labs(x=paste0("PC1 (",variance_explained[1], " %)"),
+         y=paste0("PC2 (",variance_explained[2], " %)"),
+         fill = "Community growth rate (h⁻¹)",
+         shape = "Model")+
+    ## guides(fill = guide_colorbar(
+    ##     position = "inside",
+    ##     theme = theme(
+    ##       legend.position.inside = c(1, 1),
+    ##       legend.margin = margin(4, 4, 4, 4),
+    ##       legend.justification = c(1, 1)
+    ##     )
+    ##     ),
+    ##     shape = guide_legend(
+    ##     position = "inside",
+    ##     theme = theme(
+    ##       legend.position.inside = c(0.2, 0.85),
+    ##       legend.margin = margin(4, 4, 4, 4),
+    ##       legend.justification = c(0, 1)
+    ##     )
+    ##   ))+
+    theme_bw(base_size = 5) +
+    theme(
+      legend.position = "top",
+      legend.box = "vertical",
+      legend.box.just = "left",      # Aligns both legends to the left ("center" or "right" also work)
+      legend.spacing.y = unit(1, "pt") # Tightens vertical gap between the two legends
+    )
+  ggsave("../results/figures/sampling/PCA.png", width = 100, height = 90, dpi = 350, units = "mm")
 #+end_src
 
-** TF correlations
+
+** TF
+*** Metabolite metadata
 #+begin_src R :session :results output :exports both
+  metabolite_groups <- tribble(
+    ~transfer, ~met_name, ~metabolite_group,
+    "co2", "CO₂", "inorganic",
+    "o2", "O₂", "inorganic",
+    "nh4", "NH₄", "inorganic",
+    "no3", "NO₃", "inorganic",
+    "so4", "SO₄", "inorganic",
+    "glu", "Glutamate", "- Charge AA", 
+    "ala", "Alanine", "Nonpolar AA",
+    "arg", "Arginine", "+ Charge AA",
+    "gly", "Glycine", "Nonpolar AA",
+    "gln", "Glutamine", "Polar AA",
+    "his", "Histidine", "+ Charge AA",
+    "leu", "Leucine", "Nonpolar AA",
+    "lys", "Lysine", "+ Charge AA",
+    "pro", "Proline", "Nonpolar AA",
+    "ser", "Serine", "Polar AA",
+    "cit", "Citrate", "Organic acids",
+    "ac", "Acetate", "Organic acids",
+    "succ", "Succinate", "Organic acids",
+    "mal", "Malate", "Organic acids",
+    "fum", "Fumarate", "Organic acids",
+    "akg", "α-ketoglutarate", "Organic acids",
+    "val", "Valine", "Nonpolar AA",
+    "cys", "Cysteine", "Nonpolar AA",
+    "ile", "Isoleucine", "Nonpolar AA",
+    "met", "Methionine", "Nonpolar AA",
+    "asn", "Asparagine", "Polar AA",
+    "thr", "Threonine", "Polar AA",
+    "trp", "Tryptophan", "Aromatic AA",
+    "phe", "Phenylalanine", "Aromatic AA",
+    "tyr", "Tyrosine", "Aromatic AA",
+    "pyr", "Pyruvate", "Organic acids")
+#+end_src
+
+#+RESULTS:
+
+*** Metabolite transfer plots
+#+begin_src R :session :results output :exports both
+  tf_data <- data_clean %>%
+    select(c(contains("_TF_"),contains("fraction_reaction"), "dataset", "community_biomass")) %>%
+    pivot_longer(
+      cols = -c("dataset", "dleu_fraction_reaction", "dtrp_fraction_reaction", "community_biomass"),
+      names_to = "reaction",
+      values_to = "flux"
+    ) %>%
+    mutate(transfer = str_extract(reaction, "_TF_([0-9a-z]+)_", group = 1),
+           species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+           normalized_flux = ifelse(species == "dleu",
+                                    flux / dleu_fraction_reaction,
+                                    flux / dtrp_fraction_reaction)) %>%
+    # Only interesting metabolites
+    filter(transfer %in% c("ac", "akg", "ala", "cit", "co2", "so4",
+                           "fum", "glu", "leu", "mal", "nh4",
+                           "no3", "o2", "phe", "pyr", "succ",
+                           "succ", "trp", "tyr", "val")) %>%
+    left_join(., metabolite_groups, by = "transfer") %>% # Join
+    mutate(transfer = fct_relevel(transfer,
+                                  "co2", "o2", "nh4", "no3", "so4",
+                                  "trp", "leu", "val", "glu", "ala",
+                                  "tyr", "phe", "pyr", "cit", "ac",
+                                  "succ", "fum",  "akg", "mal",
+                                  ),
+           met_name = fct_reorder(met_name, as.numeric(transfer)))
+
+
+  plot <- tf_data %>%
+    filter(abs(flux) > 1e-7,
+           dataset == "Low Growth") %>%
+    ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+    annotate(
+      "rect",
+      ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+      fill = "lightgrey", color = "black"
+    )+
+    geom_point(
+      shape = 21,
+      size = 0.8,
+      alpha = 0.85,
+      stroke = 0.15,
+      #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+    )+
+    geom_vline(
+      xintercept = 0.5,
+      color = "grey15", linetype = "dashed"
+    )+
+    facet_wrap(~met_name, scale = "free_y")+
+    scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+    labs(x = "Community composition (ΔtrpF relative abundance)",
+         y = "Strain-specific reaction flux (mmol/strain gDW·h)")+
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/all_exchanges_low.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
+
+  plot <- tf_data %>%
+    filter(abs(flux) > 1e-7,
+           dataset == "Observed ratio") %>%
+    ggplot(aes(y = normalized_flux, x = community_biomass, fill = species))+
+      annotate(
+      "rect",
+      ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+      fill = "lightgrey", color = "black"
+      )+
+    geom_point(
+      shape = 21,
+      size = 0.8,
+      alpha = 0.85,
+      stroke = 0.15,
+      #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+    )+
+    facet_wrap(~met_name, scale = "free_y")+
+    scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+    labs(x = "Community growth rate (h^-1)",
+         y = "Strain-specific reaction flux (mmol/strain gDW·h)")+
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/all_exchanges_ratio.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
+#+end_src
+
+
+*** All plots
+#+begin_src R :session :results output :exports both
+  low <- tf_data %>%
+    filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
+      filter(abs(flux) > 1e-7,
+             dataset == "Low Growth") %>%
+      ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+      annotate(
+        "rect",
+        ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+        fill = "lightgrey", color = "black"
+      )+
+      geom_point(
+        shape = 21,
+        size = 0.8,
+        alpha = 0.85,
+        stroke = 0.15,
+        #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+      )+
+      geom_vline(
+        xintercept = 0.5,
+        color = "grey15", linetype = "dashed"
+      )+
+      facet_wrap(~met_name, scale = "free_y", ncol = 1)+
+      scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+      labs(x = "Community composition (ΔtrpF relative abundance)",
+           y = "Strain-specific reaction flux (mmol/strain gDW·h)",
+           title = "Low growth (0.048 h⁻¹)")+
+    guides(fill = "none")+
+    theme_pubr(base_size = 7)
+
+  high <- tf_data %>%
+    filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
+      filter(abs(flux) > 1e-7,
+             dataset == "High Growth") %>%
+      ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+      annotate(
+        "rect",
+        ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+        fill = "lightgrey", color = "black"
+      )+
+      geom_point(
+        shape = 21,
+        size = 0.8,
+        alpha = 0.85,
+        stroke = 0.15,
+        #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+      )+
+      geom_vline(
+        xintercept = 0.5,
+        color = "grey15", linetype = "dashed"
+      )+
+      facet_wrap(~met_name, scale = "free_y", ncol = 1)+
+      scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+      labs(x = "Community composition (ΔtrpF relative abundance)",
+           y = "Strain-specific reaction flux (mmol/strain gDW·h)",
+           title = "High growth (0.088 h⁻¹)")+
+    guides(fill = "none")+
+    theme_pubr(base_size = 7)
+
+
+  ratio <- tf_data %>%
+    filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
+    filter(abs(flux) > 1e-7,
+             dataset == "Observed ratio") %>%
+      ggplot(aes(y = normalized_flux, x = community_biomass, fill = species))+
+        annotate(
+        "rect",
+        ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+        fill = "lightgrey", color = "black"
+        )+
+      geom_point(
+        shape = 21,
+        size = 0.8,
+        alpha = 0.85,
+        stroke = 0.15,
+        #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+      )+
+      facet_wrap(~met_name, scale = "free_y", ncol = 1)+
+      scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+      labs(x = "Community growth rate (h^-1)",
+           y = "Strain-specific reaction flux (mmol/strain gDW·h)",
+           title = "Observed population (99% ΔtrpF)")+
+    guides(fill = "none")+
+    theme_pubr(base_size = 7)
+
+
+  library(patchwork)
+  full_plot <- low + high + ratio
+  ggsave("../results/figures/sampling/0_all_plots.png", full_plot, width = 210, height = 180, dpi = 350, units = "mm")
+#+end_src
+** Correlations
+#+begin_src R :session :results output :exports both
+
 
   # Pearson correlation
   com_composition <- data_clean %>%
@@ -229,35 +516,32 @@ The following object is masked from ‘package:purrr’:
     geom_col()+
     scale_fill_brewer(type = "qual")+
     theme_pubr(base_size = 30)
+  correlation %>%
+    filter(abs(spearman_correlation) >= 0.999) %>%
+    ggplot(aes(x = spearman_correlation, y = reaction, fill = species))+
+    geom_col()+
+    scale_fill_brewer(type="qual", na.value="grey50")+
+    theme_bw(base_size=25)
 
-
-
-  tf_data <- data_clean %>%
-    select(c(contains("_TF_"),contains("fraction_reaction"), "dataset")) %>%
-    pivot_longer(
-      cols = -c("dataset", "dleu_fraction_reaction", "dtrp_fraction_reaction"),
-      names_to = "reaction",
-      values_to = "flux"
-    ) %>%
-    mutate(transfer = str_extract(reaction, "_TF_([0-9a-z]+)_", group = 1),
-           species = stringr::str_extract(reaction, "(dleu|dtrp)"),
-           normalized_flux = ifelse(species == "dleu",
-                                    flux * dleu_fraction_reaction,
-                                    flux * dtrp_fraction_reaction))
-
-  plot <- tf_data %>%
-    filter(abs(flux) > 1e-7,
-           dataset == "High Growth") %>%
-    ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
-      annotate(
-      "rect",
-      ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
-      fill = "lightgrey", color = "black"
-      )+
-    geom_point(shape = 21, alpha = 0.8)+
-    facet_wrap(~transfer, scale = "free_y")+
-    scale_fill_manual(values = c("#0072B2", "#D55E00"))+
-    theme_pubr(base_size = 7)
-  ggsave("../results/figures/sampling/all_exchanges_high.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
 #+end_src
 
+** Wasserstein distance
+#+begin_src R :session :results output :exports both
+  library(transport)
+
+  wdist <- clean_data %>%
+    select(c(contains("_TF_"), dataset)) %>%
+    summarise(
+      across(
+        -dataset,
+        ~ wasserstein1d(.x[dataset == unique(dataset)[1]],
+                        .x[dataset == unique(dataset)[2]],
+                        p = 1)
+      ) %>%
+    pivot_longer(
+      everything(),
+      names_to = "reaction",
+      values_to = "w1_distance"
+    ) %>%
+    arrange(desc(w1_distance))
+#+end_src
