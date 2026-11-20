@@ -77,100 +77,142 @@ The following object is masked from ‘package:purrr’:
 
 
 * Analyzing convergence
-** Low growth
-
+** Observed
 #+begin_src R :session :results none :exports both 
   library(coda)
 
   Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  low_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo-0.046growth_t100000/",
+  observed <- parse_mcmc_sampling("../results/flux_sampling/2026-11-20_cyano-auxo-0.046growth-constrained_ratio_t200000",
                              return_mcmc=TRUE)
 
 
   # Raftery diagnostics (Nmin, I)
-  ## results <- raftery.diag(low_growth)
-  ## summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-  ##                                                       summary()})
+  results <- raftery.diag(observed)
 
+  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+                                                        summary()})
+
+  # Geweke diagnostic
+  ## results = geweke.diag(observed)
+  ## summary_results <- lapply(results, function(x) {
+  ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
+  ## })
+
+  # Gelman diagnostic (PSRF)
+  #gelman_results <- gelman.diag(observed, multivariate = FALSE)
+
+  # Rhat
   ## library(posterior)
-  ## res <- summarise_draws(as_draws(high_growth), "rhat")
+  ## res <- summarise_draws(as_draws(observed), "rhat")
   ## length(which(res$rhat <= 1.01)) / length(res$rhat)
 
   # Community biomass plots
-  com_biomass <- low_growth[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
+  com_biomass <- observed[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
 
   plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
 #+end_src
 
-** High growth
+** Low growth - free composition
 #+begin_src R :session :results none :exports both 
   library(coda)
 
   Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  high_growth <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo-0.088growth_t100000/",
+  low_growth_free_comp <- parse_mcmc_sampling("../results/flux_sampling/2026-11-20_cyano-auxo-0.046growth-free_ratio_t200000",
                              return_mcmc=TRUE)
 
 
   # Raftery diagnostics (Nmin, I)
-  results <- raftery.diag(high_growth)
+  ## results <- raftery.diag(low_growth_free_comp)
 
-  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-                                                        summary()})
+  ## summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+  ##                                                       summary()})
 
   # Geweke diagnostic
-  ## results = geweke.diag(high_growth)
+  ## results = geweke.diag(low_growth_free_comp)
   ## summary_results <- lapply(results, function(x) {
   ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
   ## })
 
   # Gelman diagnostic (PSRF)
-  # gelman_results <- gelman.diag(high_growth, multivariate = FALSE)
-
-  # Rhat
-  library(posterior)
-  res <- summarise_draws(as_draws(high_growth), "rhat")
-  length(which(res$rhat <= 1.01)) / length(res$rhat)
-
-  # Community biomass plots
-  com_biomass <- high_growth[, c("community_biomass", "dleu_fraction_reaction")]
-
-  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
-#+end_src
-
-
-
-** Experimental community composition
-#+begin_src R :session :results none :exports both 
-  library(coda)
-
-  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  experimental_composition <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo_aaconstr_t100000",
-                             return_mcmc=TRUE)
-
-
-  # Raftery diagnostics (Nmin, I)
-  results <- raftery.diag(experimental_composition, s = 0.92)
-
-  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-                                                        summary()})
-
-  # Geweke diagnostic
-  ## results = geweke.diag(experimental_composition)
-  ## summary_results <- lapply(results, function(x) {
-  ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
-  ## })
-
-  # Gelman diagnostic (PSRF)
-  ## results <- gelman.diag(experimental_composition, multivariate = FALSE)
-  ## length(which(results$psrf <= 1.1 & results$psrf >= 0.9)) / length(results$psrf)
+  #gelman_results <- gelman.diag(low_growth_free_comp, multivariate = FALSE)
 
   # Rhat
   ## library(posterior)
-  ## results <- summarise_draws(as_draws(experimental_composition), "rhat")
-  ## length(which(results$rhat <= 1.01)) / length(results$rhat)
+  ## res <- summarise_draws(as_draws(low_growth_free_comp), "rhat")
+  ## length(which(res$rhat <= 1.01)) / length(res$rhat)
 
   # Community biomass plots
-  com_biomass <- experimental_composition[, c("community_biomass", "dleu_fraction_reaction")]
+  com_biomass <- low_growth_free_comp[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
+** High growth - constrained composition
+#+begin_src R :session :results none :exports both 
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  high_growth_constrained_comp <- parse_mcmc_sampling("../results/flux_sampling/2026-11-20_cyano-auxo-0.088growth-constrained_ratio_t200000",
+                             return_mcmc=TRUE)
+
+
+  # Raftery diagnostics (Nmin, I)
+  results <- raftery.diag(high_growth_constrained_comp)
+
+  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+                                                        summary()})
+
+  # Geweke diagnostic
+  ## results = geweke.diag(high_growth_constrained_comp)
+  ## summary_results <- lapply(results, function(x) {
+  ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
+  ## })
+
+  # Gelman diagnostic (PSRF)
+  #gelman_results <- gelman.diag(high_growth_constrained_comp, multivariate = FALSE)
+
+  # Rhat
+  ## library(posterior)
+  ## res <- summarise_draws(as_draws(high_growth_constrained_comp), "rhat")
+  ## length(which(res$rhat <= 1.01)) / length(res$rhat)
+
+  # Community biomass plots
+  com_biomass <- high_growth_constrained_comp[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
+** High growth - free composition
+#+begin_src R :session :results none :exports both 
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  high_growth_free_comp <- parse_mcmc_sampling("../results/flux_sampling/2026-11-20_cyano-auxo-0.088growth-free_ratio_t200000",
+                             return_mcmc=TRUE)
+
+
+  # Raftery diagnostics (Nmin, I)
+  ## results <- raftery.diag(high_growth_free_comp)
+
+  ## summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+  ##                                                       summary()})
+
+  # Geweke diagnostic
+  ## results = geweke.diag(high_growth_free_comp)
+  ## summary_results <- lapply(results, function(x) {
+  ##   (length(which(abs(x$z) < 1.28)) / length(x$z)) # What proportion pass with z < 1.28
+  ## })
+
+  # Gelman diagnostic (PSRF)
+  #gelman_results <- gelman.diag(high_growth_free_comp, multivariate = FALSE)
+
+  # Rhat
+  ## library(posterior)
+  ## res <- summarise_draws(as_draws(high_growth_free_comp), "rhat")
+  ## length(which(res$rhat <= 1.01)) / length(res$rhat)
+
+  # Community biomass plots
+  com_biomass <- high_growth_free_comp[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
 
   plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
 #+end_src
@@ -181,48 +223,64 @@ The following object is masked from ‘package:purrr’:
 
   # Join data
   # As it has converged, appending all columns
-  all_low_data <- low_growth %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Low Growth")
-  all_high_data <- high_growth %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High Growth")
-  all_ratio_data <- experimental_composition %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Observed ratio")
+  observed <- observed %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Observed composition + growth")
+  high_growth_constrained_comp <- high_growth_constrained_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + constrained composition")
+  low_growth_free_comp <- low_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Low growth + free composition")
+  high_growth_free_comp <- high_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + free composition")
+
 
   data_clean <-
-    rbind(all_low_data, all_high_data, all_ratio_data) %>%
-    select(!matches("(_ub|_lb|chain_id)"))
+    rbind(observed, high_growth_constrained_comp, low_growth_free_comp, high_growth_free_comp) %>%
+    select(!matches("(_ub|_lb|chain_id)")) %>%
+    mutate(across(where(is.numeric), ~round(.x, digits = 7)))
 
   # Clear memory
-  rm(all_low_data, all_high_data, all_ratio_data, low_growth, high_growth, experimental_composition)
+  rm(observed,
+     high_growth_constrained_comp,
+     low_growth_free_comp,
+     high_growth_free_comp)
 #+end_src
 
 #+RESULTS:
 
+** Composition histograms
 #+begin_src R :session :results output :exports both
   library(ggpubr)
 
-  ggplot(data_clean, aes(x = community_biomass))+
+  ggplot(data_clean, aes(x = community_biomass, fill = dataset))+
     geom_histogram(bins=500)+
     theme_pubr(base_size=25)
 
   data_clean %>%
-    filter(dataset != "Observed ratio") %>%
+    filter(dataset %in% c("High growth + free composition", "Low growth + free composition")) %>%
     ggplot()+
-    geom_density(aes(x = dleu_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
-    geom_density(aes(x = dtrp_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
-    theme_pubr(base_size=25)
+    geom_density(aes(x = dtrp_fraction_reaction, fill = dataset), alpha = 0.75)+
+    geom_vline(xintercept = 0.5, linetype = "dashed")+
+    #geom_density(aes(x = dleu_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
+    labs(x = "ΔtrpF abundance in community",
+         fill = "")+
+    theme_pubr(base_size=7)
+  ggsave("../results/figures/sampling/abundance.png", height = 90, width = 100, units = "mm", dpi = 300)
+
 
 #+end_src
 
 #+RESULTS:
 : `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
 
+
+
 ** PCA
 
 #+begin_src R :session :results output :exports both
   # Calculate PCA
-  pca <- prcomp(data_clean %>% select(-dataset),
+  pca <- prcomp(data_clean %>%
+                select(-dataset) %>%
+                select(where(~var(.x, na.rm = TRUE) != 0)), # Remove constant columns
                 scale = TRUE,
                 center = TRUE)
 
-  # Normalized by total flux
+  # Normalized by average flux in dataset
   pca <- prcomp(data_clean %>%
                 group_by(dataset) %>%
                 mutate(across(everything(), ~.x/mean(.x))) %>%
@@ -241,42 +299,39 @@ The following object is masked from ‘package:purrr’:
   variance_explained <- round(pca$sdev^2 / sum(pca$sdev^2)*100, 2)
 
   ggplot(pca_data, aes(x=PC1, y=PC2, shape = dataset))+
-    geom_point(aes(fill = community_biomass), size = 0.7, stroke = 0.1)+
-    scale_fill_viridis_c()+
-    scale_shape_manual(values = c(21,22,23))+
+    geom_point(aes(fill = community_biomass), size = 1, stroke = 0.1)+
+    scale_fill_viridis_c(limits = c(0, 0.09))+
+    scale_shape_manual(values = c(21,22,23,24,25))+
     #theme_bw(base_size=7)+ #
     labs(x=paste0("PC1 (",variance_explained[1], " %)"),
          y=paste0("PC2 (",variance_explained[2], " %)"),
          fill = "Community growth rate (h⁻¹)",
          shape = "Model")+
-    ## guides(fill = guide_colorbar(
-    ##     position = "inside",
-    ##     theme = theme(
-    ##       legend.position.inside = c(1, 1),
-    ##       legend.margin = margin(4, 4, 4, 4),
-    ##       legend.justification = c(1, 1)
-    ##     )
-    ##     ),
-    ##     shape = guide_legend(
-    ##     position = "inside",
-    ##     theme = theme(
-    ##       legend.position.inside = c(0.2, 0.85),
-    ##       legend.margin = margin(4, 4, 4, 4),
-    ##       legend.justification = c(0, 1)
-    ##     )
-    ##   ))+
-    theme_bw(base_size = 5) +
-    theme(
-      legend.position = "top",
-      legend.box = "vertical",
-      legend.box.just = "left",      # Aligns both legends to the left ("center" or "right" also work)
-      legend.spacing.y = unit(1, "pt") # Tightens vertical gap between the two legends
-    )
-  ggsave("../results/figures/sampling/PCA.png", width = 100, height = 90, dpi = 350, units = "mm")
+    guides(
+      fill = guide_colorbar(
+        position = "right",
+        ## theme = theme(
+        ##   legend.position.inside = c(1, 1),
+        ##   legend.margin = margin(4, 4, 4, 4),
+        ##   legend.justification = c(1, 1)
+        ## )
+        ),
+      shape = guide_legend(
+        position = "top",
+        nrow = 2, byrow = TRUE)
+      )+
+    theme_linedraw(base_size = 6)
+    ## theme(
+    ##   legend.position = "top",
+    ##   legend.box = "vertical",
+    ##   legend.box.just = "left",      # Aligns both legends to the left ("center" or "right" also work)
+    ##   legend.spacing.y = unit(1, "pt") # Tightens vertical gap between the two legends
+    ## )
+  ggsave("../results/figures/sampling/PCA.png", width = 120, height = 100, dpi = 350, units = "mm")
 #+end_src
 
 
-** TF
+** Metabolite exchange
 *** Metabolite metadata
 #+begin_src R :session :results output :exports both
   metabolite_groups <- tribble(
@@ -317,6 +372,7 @@ The following object is masked from ‘package:purrr’:
 #+RESULTS:
 
 *** Metabolite transfer plots
+
 #+begin_src R :session :results output :exports both
   tf_data <- data_clean %>%
     select(c(contains("_TF_"),contains("fraction_reaction"), "dataset", "community_biomass")) %>%
@@ -343,11 +399,15 @@ The following object is masked from ‘package:purrr’:
                                   "succ", "fum",  "akg", "mal",
                                   ),
            met_name = fct_reorder(met_name, as.numeric(transfer)))
+#+end_src
+
+
+#+begin_src R :session :results output :exports both
+
 
 
   plot <- tf_data %>%
-    filter(abs(flux) > 1e-7,
-           dataset == "Low Growth") %>%
+    filter(dataset == "Observed composition + growth") %>%
     ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
     annotate(
       "rect",
@@ -361,26 +421,21 @@ The following object is masked from ‘package:purrr’:
       stroke = 0.15,
       #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
     )+
-    geom_vline(
-      xintercept = 0.5,
-      color = "grey15", linetype = "dashed"
-    )+
     facet_wrap(~met_name, scale = "free_y")+
     scale_fill_manual(values = c("#0072B2", "#D55E00"))+
     labs(x = "Community composition (ΔtrpF relative abundance)",
          y = "Strain-specific reaction flux (mmol/strain gDW·h)")+
     theme_pubr(base_size = 7)
-  ggsave("../results/figures/sampling/all_exchanges_low.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
+  ggsave("../results/figures/sampling/all_exchanges_observed.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
 
   plot <- tf_data %>%
-    filter(abs(flux) > 1e-7,
-           dataset == "Observed ratio") %>%
-    ggplot(aes(y = normalized_flux, x = community_biomass, fill = species))+
-      annotate(
+    filter(dataset == "High growth + free composition") %>%
+    ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+    annotate(
       "rect",
       ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
       fill = "lightgrey", color = "black"
-      )+
+    )+
     geom_point(
       shape = 21,
       size = 0.8,
@@ -390,19 +445,37 @@ The following object is masked from ‘package:purrr’:
     )+
     facet_wrap(~met_name, scale = "free_y")+
     scale_fill_manual(values = c("#0072B2", "#D55E00"))+
-    labs(x = "Community growth rate (h^-1)",
+    labs(x = "Community composition (ΔtrpF relative abundance)",
          y = "Strain-specific reaction flux (mmol/strain gDW·h)")+
     theme_pubr(base_size = 7)
-  ggsave("../results/figures/sampling/all_exchanges_ratio.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
+  ggsave("../results/figures/sampling/all_exchanges_high.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
 #+end_src
 
 
+*** Other
+#+begin_src R :session :results output :exports both
+  tf_data %>%
+    filter(dataset %in% c("High growth + free composition", "Low growth + free composition", "Observed composition + growth")) %>%
+    filter(transfer == "co2") %>%
+    ggplot()+
+    ## geom_histogram(aes(x = normalized_flux, fill = species), bins = 100, alpha = 0.75, color = "black", linewidth = 0.3)+
+    geom_density(aes(x = normalized_flux, fill = species), alpha = 0.75, color = "black")+
+    facet_wrap(~dataset, scales = "free_y") +
+    #geom_vline(xintercept = 0.5, linetype = "dashed")+
+    #geom_density(aes(x = dleu_fraction_reaction, fill = dataset), bins=500, alpha = 0.8)+
+    labs(x = "CO2 uptake flux (mmol/strain gDW·h)",
+         fill = "")+
+    scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+    theme_pubr(base_size=30)
+#+end_src
+
 *** All plots
 #+begin_src R :session :results output :exports both
-  low <- tf_data %>%
+
+  observed <- tf_data %>%
     filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
       filter(abs(flux) > 1e-7,
-             dataset == "Low Growth") %>%
+             dataset == "Observed composition + growth") %>%
       ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
       annotate(
         "rect",
@@ -415,23 +488,19 @@ The following object is masked from ‘package:purrr’:
         alpha = 0.85,
         stroke = 0.15,
         #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
-      )+
-      geom_vline(
-        xintercept = 0.5,
-        color = "grey15", linetype = "dashed"
       )+
       facet_wrap(~met_name, scale = "free_y", ncol = 1)+
       scale_fill_manual(values = c("#0072B2", "#D55E00"))+
       labs(x = "Community composition (ΔtrpF relative abundance)",
            y = "Strain-specific reaction flux (mmol/strain gDW·h)",
-           title = "Low growth (0.048 h⁻¹)")+
+           title = "Observed community (0.046 h⁻¹, ΔtrpF > 98%)")+
     guides(fill = "none")+
     theme_pubr(base_size = 7)
 
-  high <- tf_data %>%
+  high_free <- tf_data %>%
     filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
       filter(abs(flux) > 1e-7,
-             dataset == "High Growth") %>%
+             dataset == "High growth + free composition") %>%
       ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
       annotate(
         "rect",
@@ -444,10 +513,6 @@ The following object is masked from ‘package:purrr’:
         alpha = 0.85,
         stroke = 0.15,
         #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
-      )+
-      geom_vline(
-        xintercept = 0.5,
-        color = "grey15", linetype = "dashed"
       )+
       facet_wrap(~met_name, scale = "free_y", ncol = 1)+
       scale_fill_manual(values = c("#0072B2", "#D55E00"))+
@@ -457,17 +522,16 @@ The following object is masked from ‘package:purrr’:
     guides(fill = "none")+
     theme_pubr(base_size = 7)
 
-
-  ratio <- tf_data %>%
+  high_const <- tf_data %>%
     filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
-    filter(abs(flux) > 1e-7,
-             dataset == "Observed ratio") %>%
-      ggplot(aes(y = normalized_flux, x = community_biomass, fill = species))+
-        annotate(
+      filter(abs(flux) > 1e-7,
+             dataset == "High growth + constrained composition") %>%
+      ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+      annotate(
         "rect",
         ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
         fill = "lightgrey", color = "black"
-        )+
+      )+
       geom_point(
         shape = 21,
         size = 0.8,
@@ -477,17 +541,65 @@ The following object is masked from ‘package:purrr’:
       )+
       facet_wrap(~met_name, scale = "free_y", ncol = 1)+
       scale_fill_manual(values = c("#0072B2", "#D55E00"))+
-      labs(x = "Community growth rate (h^-1)",
+      labs(x = "Community composition (ΔtrpF relative abundance)",
            y = "Strain-specific reaction flux (mmol/strain gDW·h)",
-           title = "Observed population (99% ΔtrpF)")+
+           title = "High growth (0.088 h⁻¹), ΔtrpF > 75%")+
+    guides(fill = "none")+
+    theme_pubr(base_size = 7)
+
+  low_free <- tf_data %>%
+    filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
+      filter(abs(flux) > 1e-7,
+             dataset == "Low growth + free composition") %>%
+      ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+      annotate(
+        "rect",
+        ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
+        fill = "lightgrey", color = "black"
+      )+
+      geom_point(
+        shape = 21,
+        size = 0.8,
+        alpha = 0.85,
+        stroke = 0.15,
+        #color = alpha("white", 0.5) # Or "grey30" for a subtle dark border
+      )+
+      geom_vline(
+        xintercept = 0.5,
+        color = "grey15", linetype = "dashed"
+      )+
+      facet_wrap(~met_name, scale = "free_y", ncol = 1)+
+      scale_fill_manual(values = c("#0072B2", "#D55E00"))+
+      labs(x = "Community composition (ΔtrpF relative abundance)",
+           y = "Strain-specific reaction flux (mmol/strain gDW·h)",
+           title = "Observed growth, free composition (0.046 h⁻¹)")+
     guides(fill = "none")+
     theme_pubr(base_size = 7)
 
 
   library(patchwork)
-  full_plot <- low + high + ratio
-  ggsave("../results/figures/sampling/0_all_plots.png", full_plot, width = 210, height = 180, dpi = 350, units = "mm")
+  full_plot <- observed + high_free + high_const
+  ggsave("../results/figures/sampling/comp.png", full_plot, width = 210, height = 180, dpi = 350, units = "mm")
 #+end_src
+
+*** Histogram
+#+begin_src R :session :results output :exports both
+  tf_data %>%
+    filter(dataset %in% c("Observed ratio + constrained low growth",
+                          "High growth + constrained ratio")) %>%
+    filter(transfer %in% c("co2", "o2", "trp", "leu", "val", "glu", "ala")) %>%
+    mutate(flux = round(flux, digits = 7)) %>%
+    ggplot(aes(x = normalized_flux, fill = species))+
+    geom_histogram(bins = 500)+
+    facet_grid(dataset~met_name, scale = "free")+
+    theme_pubr(base_size = 30)
+#+end_src
+
+#+RESULTS:
+: Error in `combine_vars()`:
+: ! Faceting variables must have at least one value.
+: Run `rlang::last_trace()` to see where the error occurred.
+
 ** Correlations
 #+begin_src R :session :results output :exports both
 
@@ -528,20 +640,45 @@ The following object is masked from ‘package:purrr’:
 ** Wasserstein distance
 #+begin_src R :session :results output :exports both
   library(transport)
+  library(broom)
 
-  wdist <- clean_data %>%
-    select(c(contains("_TF_"), dataset)) %>%
-    summarise(
-      across(
-        -dataset,
-        ~ wasserstein1d(.x[dataset == unique(dataset)[1]],
-                        .x[dataset == unique(dataset)[2]],
-                        p = 1)
-      ) %>%
+  wdist <- data_clean %>%
+    filter(dataset %in% c(
+                          "Observed composition + growth",
+                          "High growth + constrained composition"
+                          ## "Low growth + free composition",
+                          ## "High growth + free composition"
+                          )) %>%
+    # Get all fluxes as the same variable
     pivot_longer(
-      everything(),
-      names_to = "reaction",
-      values_to = "w1_distance"
+      cols = -c("dataset",
+                "dleu_fraction_reaction", "dtrp_fraction_reaction",
+                "community_biomass"),
+        names_to = "reaction",
+        values_to = "flux"
     ) %>%
-    arrange(desc(w1_distance))
+    mutate(species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+           # Flux in mutant biomass units (controlling for different community composition)
+           normalized_flux = case_when(
+             species == "dleu" ~ flux / dleu_fraction_reaction,
+             species == "dtrp" ~ flux / dtrp_fraction_reaction,
+             .default = flux
+           )) %>%
+    summarize(.by = c(reaction, species),
+              w1_distance = wasserstein1d(normalized_flux[dataset == unique(dataset)[1]], #Observed
+                                          normalized_flux[dataset == unique(dataset)[2]], #High
+                                          p = 1),
+              median_FC = median(normalized_flux[dataset == unique(dataset)[1]]) - median(normalized_flux[dataset == unique(dataset)[2]]), # Observed - High
+              broom::tidy(ks.test(x = normalized_flux[dataset == unique(dataset)[1]],
+                                  y = normalized_flux[dataset == unique(dataset)[2]]))) %>%
+    ungroup() %>%
+    mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
+    filter(p.adjusted < 0.05) %>%
+    arrange(desc(w1_distance)) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ifelse(is.na(species), "", species)))
+
+  wdist_controlled <- wdist %>%
+    filter(!is.na(reaction_id)) %>% # Only removes exchanges
+    group_by(reaction_id) %>%
+    mutate()
 #+end_src
