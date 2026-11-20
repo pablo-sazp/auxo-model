@@ -87,9 +87,11 @@ def add_aa_transport(model: Model, aminoacid_data: pd.DataFrame, constrain_uptak
                 met_cytoplasm = model.metabolites.get_by_id(row.Aminoacid + '_c')
             case 'glu':
                 # Glutamate already has its own transporters in the model, It will be handled individually
-                # Allow the permeases to work bidirectionally
-                model.reactions.get_by_id('GLUt2rpp').bounds = (-1000.0, 1000.0)
-                model.reactions.get_by_id('GLUt4pp').bounds = (-1000.0, 1000.0)
+                # The permeases should in theory work bidirectionally but it creates a loop in the model.
+                ## Assuming that export occurs through the hydrogen symport and import through the sodium symport
+                model.reactions.get_by_id('GLUt2rpp').bounds = (-1000.0, 0.0) # Proton export
+                model.reactions.get_by_id('GLUt4pp').bounds = (0.0, 1000.0) # Sodium import
+                model.reactions.get_by_id('NAt3pp').bounds = (-1000.0, 0.0) # Only sodium import + proton export
                 logger.info(f"Updated directionality of glutamate Na+ and H+ symports")
 
                 # Constrain glutamate uptake if needed

@@ -722,6 +722,11 @@ New names:
     x = stable_ratio$`YFP Events`,
     n = stable_ratio$total_fluorescent_cells,
                 method = "wilson")
+
+  conf2 <- summarize(conf,
+                     lower = min(lower),
+                     upper = max(upper),
+                     mean = mean(mean))
 #+end_src
 
 * Cyanobacteria co-culture data
