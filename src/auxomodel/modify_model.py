@@ -230,6 +230,76 @@ def make_sucrose_secreter(model: Model, constrain_secretion: bool = True) -> Mod
     new_model.add_reactions([SUCRcscb])
     return new_model
 
+def make_lactate_secreter(model: Model) -> Model:
+    """
+    Mutations:
+    - Add NADPH using LDH
+    - Allow lactate secretion
+    """
+
+    new_model = model.copy() # avoid modifying the original model and return a copy
+    
+    LDH_2 = Reaction(
+        id="LDH2",
+        name="Heterologous NADPH-dependent lactate dehydrogenase",
+        lower_bound=-1000.0,
+        upper_bound=1000.0
+    )
+    LDH_2.add_metabolites({
+        new_model.metabolites.get_by_id('lac__D_c'): -1.0,
+        new_model.metabolites.get_by_id('nadp_c'): -1.0,
+        new_model.metabolites.get_by_id('h_c'): 1.0,
+        new_model.metabolites.get_by_id('nadph_c'): 1.0,
+        new_model.metabolites.get_by_id('pyr_c'): 1.0,
+    })
+    
+    # Allow lactate secretion
+    lac_c = new_model.metabolites.get_by_id('lac__D_c')
+    lac_p, _ = __retrieve_or_create_metabolite("lac__D_p", new_model)
+    lac_e, _ = __retrieve_or_create_metabolite("lac__D_e", new_model)
+
+    ## Permease
+    LACperm = Reaction(
+        id="LACperm",
+        name="Lactate proton symporter",
+        lower_bound=-1000.0,
+        upper_bound=1000.0
+    )
+    LACperm.add_metabolites({
+        new_model.metabolites.get_by_id('h_p'): -1.0,
+        lac_p: -1.0,
+        new_model.metabolites.get_by_id('h_c'): 1.0,
+        lac_c: 1.0,
+    })
+
+    ## Transfer
+    LACtex = Reaction(
+        id="LACtex",
+        name="Lactate transport via diffussion (extracellular to periplasm)",
+        lower_bound=-1000.0,
+        upper_bound=1000.0
+    )
+    LACtex.add_metabolites({
+        lac_e: -1.0,
+        lac_p: 1.0
+    })
+
+    ## Exchange
+    EX_lac = Reaction(
+        id = "EX_lac__D_e",
+        name = "Exchange of lactate",
+        lower_bound=0.0,
+        upper_bound=1000.0
+    )
+    EX_lac.add_metabolites({
+        lac_e: -1.0
+    })
+
+    # Add all new reaction
+    new_model.add_reactions([LDH_2, LACperm, LACtex, EX_lac])
+    
+    return new_model
+
 
 # Reducing single organism models
 from cobra.flux_analysis import fastcc

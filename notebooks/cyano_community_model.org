@@ -178,7 +178,7 @@
 
       model.repair()
       model.name = f"iJN678_{strain['prefix']}"
-      write_sbml_model(model, f"../models/iJN678/{model.name}.sbml")
+      #write_sbml_model(model, f"../models/iJN678/{model.name}.sbml")
 
   write_sbml_model(cyano_model, '../models/iJN678/iJN678_WT_aaT.sbml')
 #+end_src
@@ -190,6 +190,138 @@
 : Read LP format model from file /tmp/tmpg265nuna.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1784 columns, 7992 nonzeros
+
+** Limited uptake models - Only aminoacid exchange allowed
+#+begin_src jupyter-python :exports both
+  from auxomodel.modify_model import limit_carbon_secretion, limit_carbon_uptake, add_aa_transport
+
+  # Forbid secretion
+  # limit_carbon_secretion(cyano_leu)
+  # limit_carbon_secretion(cyano_trp)
+
+  # # Readd aminoacid secretion for those with evidence (Labarre et al., 1987)
+  # for model in [cyano_leu, cyano_trp]:
+  #     model.reactions.TRPtex.lower_bound = -1000.0
+  #     model.reactions.LEUtex.lower_bound = -1000.0
+  #     model.reactions.PHEtex.lower_bound = -1000.0
+  #     model.reactions.TYRtex.lower_bound = -1000.0
+  #     model.reactions.ALAtex.lower_bound = -1000.0
+  #     model.reactions.VALtex.lower_bound = -1000.0
+
+  #No organic acid uptake
+  limit_carbon_uptake(cyano_leu)
+  limit_carbon_uptake(cyano_trp)
+
+  # # Re-add uptake bounds for aminoacids with evidence for it
+  aminoacid_data = pd.read_csv("../data/model_data/Aminoacid_transport.csv")
+  add_aa_transport(cyano_leu, aminoacid_data, constrain_uptake=True)
+  add_aa_transport(cyano_trp, aminoacid_data, constrain_uptake=True)
+
+  # # Readd aminoacid uptake for those with evidence (Labarre et al., 1987)
+  # for model in [cyano_leu, cyano_trp]:
+  #     model.reactions.TRPtex.upper_bound = -1000.0
+  #     model.reactions.LEUtex.upper_bound = -1000.0
+  #     # model.reactions.PHEtex.upper_bound = -1000.0
+  #     # model.reactions.TYRtex.upper_bound = -1000.0
+  #     # model.reactions.ALAtex.upper_bound = -1000.0
+  #     # model.reactions.VALtex.upper_bound = -1000.0
+  write_sbml_model(cyano_trp, f"../models/iJN678/iJN678_dtrp.sbml")
+  write_sbml_model(cyano_leu, f"../models/iJN678/iJN678_dleu.sbml")
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
+  INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
+  INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
+  INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
+  INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
+  INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
+  INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
+  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSperm
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for cys (CYSperm)
+  INFO:auxomodel.modify_model:Removed previous ile transport reaction: ILEperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ile (ILEperm)
+  INFO:auxomodel.modify_model:Removed previous met transport reaction: METperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for met (METperm)
+  INFO:auxomodel.modify_model:Removed previous asn transport reaction: ASNperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asn (ASNperm)
+  INFO:auxomodel.modify_model:Removed previous thr transport reaction: THRperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for thr (THRperm)
+  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
+  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
+  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
+  INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
+  INFO:auxomodel.modify_model:Removed previous asp transport reaction: ASPperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asp (ASPperm)
+  INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
+  INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
+  INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
+  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
+  INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
+  INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
+  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
+  INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
+  INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
+  INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
+  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
+  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSperm
+  INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for cys (CYSperm)
+  INFO:auxomodel.modify_model:Removed previous ile transport reaction: ILEperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for ile (ILEperm)
+  INFO:auxomodel.modify_model:Removed previous met transport reaction: METperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for met (METperm)
+  INFO:auxomodel.modify_model:Removed previous asn transport reaction: ASNperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asn (ASNperm)
+  INFO:auxomodel.modify_model:Removed previous thr transport reaction: THRperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for thr (THRperm)
+  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
+  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
+  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
+  INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
+  INFO:auxomodel.modify_model:Removed previous asp transport reaction: ASPperm
+  INFO:auxomodel.modify_model:Added hypothetical proton symport for asp (ASPperm)
+#+end_example
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -270,26 +402,19 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   Read LP format model from file /tmp/tmpmbdj1kdk.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmpu9avrndq.lp
+  Read LP format model from file /tmp/tmp189egu7k.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-30 11:27:50,807 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1360912.1bba755b:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpgtfob2ah.lp
+  2026-11-20 13:47:31,132 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1269645.ef4311a1:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmphkhba2bl.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-30 11:27:52,035 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1360912.1bba755b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-30 11:27:52,037 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1360912.1bba755b:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmp_9ltreir.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-30 11:27:56,435 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1360912.1bba755b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-30 11:27:56,436 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1360912.1bba755b:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpw6vfz9tz.lp
+  2026-11-20 13:47:32,018 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1269645.ef4311a1:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-20 13:47:32,020 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1269645.ef4311a1:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp4ayu661r.lp
   Reading time = 0.01 seconds
   : 2021 rows, 4194 columns, 15102 nonzeros
   2026-11-30 11:28:03,225 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
@@ -362,6 +487,872 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   ERROR:efmtool.efmtool:EFM computation failed.
 #+end_example
 
+* Lactate producing models
+** Lactate strains
+#+begin_src jupyter-python :exports both
+  from auxomodel.modify_model import make_lactate_secreter
+
+  cyano_lac_leu = make_lactate_secreter(cyano_leu)
+  cyano_lac_trp = make_lactate_secreter(cyano_trp)
+#+end_src
+
+#+RESULTS:
+: Read LP format model from file /tmp/tmpwt2n3cgo.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1784 columns, 7992 nonzeros
+: WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_p, copying lac__D_c
+: WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_e, copying lac__D_c
+: Read LP format model from file /tmp/tmpfuu5en3d.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1784 columns, 7992 nonzeros
+: WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_p, copying lac__D_c
+: WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_e, copying lac__D_c
+
+
+** Community models
+#+begin_src jupyter-python :exports both
+  import pycomo
+
+  ## dLeu producer
+  dleu_lac__dtrp = pycomo.CommunityModel(
+      [
+          pycomo.SingleOrganismModel(cyano_lac_leu, "dleu"),
+          pycomo.SingleOrganismModel(cyano_trp, "dtrp")
+      ],
+      "dleu_lac__dtrp"
+  )
+  dleu_lac__dtrp.medium = BG11_medium
+  dleu_lac__dtrp.apply_medium()
+  # Assuming that organic acids cannot accumulate in the medium at steady state
+  dleu_lac__dtrp.model.reactions.EX_pyr_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_cit_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_ac_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_succ_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_fum_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_akg_medium.upper_bound = 0.00
+  dleu_lac__dtrp.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+
+  ## dTrp producer
+  dleu__dtrp_lac = pycomo.CommunityModel(
+      [
+          pycomo.SingleOrganismModel(cyano_leu, "dleu"),
+          pycomo.SingleOrganismModel(cyano_lac_trp, "dtrp")
+      ],
+      "dleu__dtrp_lac"
+  )
+  dleu__dtrp_lac.medium = BG11_medium
+  dleu__dtrp_lac.apply_medium()
+  # Assuming that organic acids cannot accumulate in the medium at steady state
+  dleu__dtrp_lac.model.reactions.EX_pyr_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_cit_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_ac_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_succ_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_fum_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_akg_medium.upper_bound = 0.00
+  dleu__dtrp_lac.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+
+  ## Both producers
+  dleu_lac__dtrp_lac = pycomo.CommunityModel(
+      [
+          pycomo.SingleOrganismModel(cyano_lac_leu, "dleu"),
+          pycomo.SingleOrganismModel(cyano_lac_trp, "dtrp")
+      ],
+      "dleu_lac__dtrp_lac"
+  )
+  dleu_lac__dtrp_lac.medium = BG11_medium
+  dleu_lac__dtrp_lac.apply_medium()
+  # Assuming that organic acids cannot accumulate in the medium at steady state
+  dleu_lac__dtrp_lac.model.reactions.EX_pyr_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_cit_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_ac_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_succ_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_fum_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_akg_medium.upper_bound = 0.00
+  dleu_lac__dtrp_lac.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  Read LP format model from file /tmp/tmpzmbgzx1z.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  Read LP format model from file /tmp/tmpze74laoq.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-11-23 15:15:58,250 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpgaokct3b.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:15:59,149 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:15:59,150 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp2vvd4t2m.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-11-23 15:16:04,575 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:16:04,576 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpoblf9gh5.lp
+  Reading time = 0.01 seconds
+  : 2020 rows, 4192 columns, 15096 nonzeros
+  2026-11-23 15:16:22,362 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-11-23 15:16:22,363 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1289887.3737974f:Generated community model.
+  Read LP format model from file /tmp/tmp1vhpcbyr.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmp59kggmj3.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:16:26,899 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpt4n4dl00.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-11-23 15:16:27,787 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:16:27,788 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpsgx02whh.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:16:32,141 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:16:32,142 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpy_jau4ru.lp
+  Reading time = 0.01 seconds
+  : 2031 rows, 4218 columns, 15172 nonzeros
+  2026-11-23 15:16:55,078 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-11-23 15:16:55,079 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1289887.3737974f:Generated community model.
+  Read LP format model from file /tmp/tmpih0xspyb.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  Read LP format model from file /tmp/tmpgcjal703.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:16:56,876 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpa1kjj9dr.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:16:57,758 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:16:57,759 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpqrc4fqzg.lp
+  Reading time = 0.00 seconds
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-11-23 15:17:02,152 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-23 15:17:02,153 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpwhno9uii.lp
+  Reading time = 0.01 seconds
+  : 2031 rows, 4218 columns, 15172 nonzeros
+  2026-11-23 15:17:23,278 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-11-23 15:17:23,279 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1289887.3737974f:Generated community model.
+#+end_example
+
+** Production envelopes
+#+begin_src jupyter-python :exports both
+  import numpy as np
+  import pandas as pd
+  import pycomo
+
+  def get_lactate_growth_envelope(model: pycomo.CommunityModel):
+      # Lactate production at each growth rate
+      model.convert_to_fixed_growth_rate()
+      rows = []
+      for i in np.linspace(0, 0.088, 50):         # Growth rate
+          model.apply_fixed_growth_rate(i)
+          
+          sol = model.run_fva(
+              fraction_of_optimum = 1.0,
+              loopless = True,
+              fva_mu_c = i,
+              only_exchange_reactions = False,
+              reactions = ["EX_lac__D_medium"]
+          )
+          
+          rows.append({"growth": i, "lactate": sol.max_flux.item()})
+      return rows
+
+
+  def plot_community_lactate_envelopes(
+      models: Sequence[tuple[str, pycomo.CommunityModel]],
+      copy_models: bool = True,
+      figsize: tuple[int, int] = (8, 5),
+  ) -> tuple[plt.Figure, plt.Axes, dict[str, pd.DataFrame]]:
+      """
+      Run `get_lactate_growth_envelope` on each community model and plot the envelopes.
+      """
+      fig, ax = plt.subplots(figsize=figsize)
+      results: dict[str, pd.DataFrame] = {}
+      colors = plt.cm.tab10.colors
+
+      for idx, (label, model) in enumerate(models):
+          color = colors[idx % len(colors)]
+
+          rows = get_lactate_growth_envelope(model)
+          df = pd.DataFrame(rows).dropna(subset=["lactate"])
+          results[label] = df
+
+          if df.empty:
+              continue
+
+          # Drop vertically to 0 at the maximum feasible community growth rate
+          x = np.append(df["growth"].to_numpy(), df["growth"].iloc[-1])
+          y = np.append(df["lactate"].to_numpy(), 0.0)
+
+          ax.plot(x, y, label=label, color=color, linewidth=2)
+          ax.fill_between(df["growth"], 0, df["lactate"], color=color, alpha=0.12)
+
+      ax.set_xlim(left=0)
+      ax.set_ylim(bottom=0)
+      ax.set_xlabel("Community Growth Rate $\\mu_c$ (h$^{-1}$)")
+      ax.set_ylabel("Max D-Lactate Flux (mmol gDW$^{-1}$ h$^{-1}$)")
+      ax.set_title("Community Lactate–Growth Production Envelopes")
+      ax.legend(frameon=True)
+      ax.grid(True, linestyle="--", alpha=0.4)
+      fig.tight_layout()
+
+      return fig, ax, results
+
+
+  # Run and plot across the three models
+  models_to_plot = [
+      ("dleu_lac__dtrp", dleu_lac__dtrp),
+      ("dleu__dtrp_lac", dleu__dtrp_lac),
+      ("dleu_lac__dtrp_lac", dleu_lac__dtrp_lac),
+  ]
+
+  fig, ax, envelope_dfs = plot_community_lactate_envelopes(models_to_plot)
+  plt.show()
+  fig.savefig("../results/figures/lactate_growth_envelopes.png", dpi=300, bbox_inches="tight")
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+#+begin_example
+  2026-11-23 15:18:58,007 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.1289887.3737974f:Note: Model already has fixed growth rate structure.
+  2026-11-23 15:18:58,686 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:18:59,627 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:00,505 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:01,412 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:02,304 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:03,183 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:04,073 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:04,954 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:05,835 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:06,721 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:07,598 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:08,485 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:09,377 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:10,261 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:11,151 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:12,027 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:12,906 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:13,779 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:14,652 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:15,532 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:16,398 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:17,287 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:18,169 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:19,038 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:19,912 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:20,805 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:21,680 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:22,575 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:23,465 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:24,360 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:25,242 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:26,118 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:27,003 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:27,911 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:28,800 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:29,681 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:30,567 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:31,450 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:32,335 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:33,216 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:34,101 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:34,992 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:35,876 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:36,759 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:37,646 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:38,550 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:39,433 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:40,317 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:41,210 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:42,101 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:42,991 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:43,880 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:44,767 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:45,656 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:46,544 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:47,439 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:48,322 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:49,201 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:50,091 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:50,983 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:51,869 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:52,752 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:53,636 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:54,523 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:55,397 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:56,276 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:57,164 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:58,062 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:58,935 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:19:59,814 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:00,706 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:01,594 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:02,481 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:03,363 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:04,240 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:05,126 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:05,997 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:06,872 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:07,762 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:08,651 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:09,528 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:10,406 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:11,287 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:12,168 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:13,044 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:13,921 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:14,809 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:15,699 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:16,578 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:17,465 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:18,341 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:19,220 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:20,096 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:20,978 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:21,876 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:22,746 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:23,621 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:24,504 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:25,401 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:26,287 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:26,544 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.1289887.3737974f:Note: Model already has fixed growth rate structure.
+  2026-11-23 15:20:27,168 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:28,060 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:28,921 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:29,789 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:30,668 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:31,554 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:32,448 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:33,322 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:34,203 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:35,068 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:35,943 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:36,829 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:37,701 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:38,581 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:39,461 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:40,347 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:41,241 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:42,133 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:43,018 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:43,899 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:44,776 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:45,657 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:46,536 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:47,420 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:48,285 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:49,178 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:50,055 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:50,937 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:51,815 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:52,693 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:53,578 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:54,469 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:55,348 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:56,219 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:57,098 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:57,973 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:58,876 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:20:59,755 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:00,642 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:01,535 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:02,413 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:03,299 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:04,183 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:05,067 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:05,949 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:06,827 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:07,728 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:08,617 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:09,504 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:10,393 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:11,280 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:12,154 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:13,037 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:13,907 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:14,787 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:15,671 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:16,554 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:17,433 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:18,322 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:19,200 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:20,081 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:20,956 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:21,831 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:22,706 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:23,592 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:24,480 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:25,361 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:26,238 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:27,111 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:27,987 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:28,865 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:29,741 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:30,619 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:31,512 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:32,393 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:33,268 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:34,143 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:35,011 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:35,880 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:36,751 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:37,625 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:38,503 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:39,382 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:40,266 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:41,139 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:42,040 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:42,917 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:43,798 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:44,660 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:45,548 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:46,433 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:47,320 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:48,206 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:49,088 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:49,958 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:50,840 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:51,712 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:52,602 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:53,480 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:54,358 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:54,610 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.1289887.3737974f:Note: Model already has fixed growth rate structure.
+  2026-11-23 15:21:55,250 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:56,216 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:57,133 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:58,041 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:58,941 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:21:59,835 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:00,735 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:01,619 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:02,510 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:03,398 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:04,291 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:05,181 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:06,075 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:06,957 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:07,846 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:08,735 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:09,620 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:10,504 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:11,386 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:12,270 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:13,159 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:14,055 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:14,930 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:15,809 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:16,688 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:17,569 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:18,459 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:19,352 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:20,237 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:21,129 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:22,021 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:22,900 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:23,774 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:24,659 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:25,538 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:26,422 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:27,309 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:28,197 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:29,081 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:29,968 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:30,849 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:31,745 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:32,621 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:33,510 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:34,390 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:35,271 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:36,149 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:37,035 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:37,916 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:38,802 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:39,692 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:40,586 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:41,475 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:42,367 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:43,245 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:44,117 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:44,989 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:45,868 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:46,750 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:47,630 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:48,513 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:49,399 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:50,283 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:51,171 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:52,049 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:52,937 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:53,825 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:54,712 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:55,600 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:56,502 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:57,382 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:58,273 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:22:59,155 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:00,047 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:00,920 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:01,807 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:02,694 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:03,581 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:04,458 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:05,346 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:06,231 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:07,116 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:08,015 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:08,899 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:09,794 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:10,686 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:11,571 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:12,471 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:13,363 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:14,256 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:15,144 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:16,023 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:16,915 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:17,809 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:18,696 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:19,593 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:20,481 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:21,363 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:22,246 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+  2026-11-23 15:23:23,135 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.1289887.3737974f:Processed 100.0% of fva steps
+#+end_example
+[[file:./.ob-jupyter/62a7aa53d737b95f8b999e2d01eda61772b464b5.png]]
+:END:
+
 * Model variants for sampling
 
 ** Fixing growth rate, variable community composition
@@ -414,6 +1405,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 ** Plot composition-biomass
 #+begin_src jupyter-python :exports both :eval query
   # Iterate over the fractions in steps of 0.01
+  community_model.convert_to_fixed_abundance()
 
   rows = []
   for i in range (0,101,1):  # fraction of Dtrp
