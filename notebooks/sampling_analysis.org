@@ -57,13 +57,13 @@
 
 #+RESULTS:
 #+begin_example
-── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+── Attaching core tidyverse packages ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.2.1     ✔ readr     2.1.5
 ✔ forcats   1.0.1     ✔ stringr   1.6.0
 ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
 ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 ✔ purrr     1.2.2     
-── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+── Conflicts ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
 ✖ dplyr::filter() masks stats::filter()
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
@@ -87,10 +87,10 @@ The following object is masked from ‘package:purrr’:
 
 
   # Raftery diagnostics (Nmin, I)
-  results <- raftery.diag(observed)
+  #results <- raftery.diag(observed)
 
-  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-                                                        summary()})
+  #summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+  #                                                      summary()})
 
   # Geweke diagnostic
   ## results = geweke.diag(observed)
@@ -157,10 +157,10 @@ The following object is masked from ‘package:purrr’:
 
 
   # Raftery diagnostics (Nmin, I)
-  results <- raftery.diag(high_growth_constrained_comp)
+  #results <- raftery.diag(high_growth_constrained_comp)
 
-  summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
-                                                        summary()})
+  #summary_results <- lapply(results, function(result){as.data.frame(result$resmatrix) %>%
+  #                                                      summary()})
 
   # Geweke diagnostic
   ## results = geweke.diag(high_growth_constrained_comp)
@@ -605,18 +605,19 @@ The following object is masked from ‘package:purrr’:
 
 
   # Pearson correlation
-  com_composition <- data_clean %>%
-    filter(dataset == "High Growth") %>%
+  dtrp_abundance <- data_clean %>%
+    filter(dataset == "High growth + free composition") %>%
     .$dtrp_fraction_reaction
   correlation <- data_clean %>%
-    filter(dataset == "High Growth") %>%
+    filter(dataset == "High growth + free composition") %>%
     select(-dataset) %>%
     lapply(., function(col) {
-      cor(col, com_composition, method="spearman")
+      cor(col, dtrp_abundance, method="spearman")
     }) %>% unlist() %>%
     data.frame() %>%
     tibble::rownames_to_column("reaction") %>%
     rename(., spearman_correlation = `.`) %>%
+    filter(!is.na(spearman_correlation)) %>% # Constant columns
     mutate(reaction = fct_reorder(reaction, spearman_correlation),
            species = stringr::str_extract(reaction, "(dleu|dtrp)")) %>%
     arrange(desc(spearman_correlation))
@@ -624,10 +625,13 @@ The following object is masked from ‘package:purrr’:
   # Plot
   correlation %>%
     #filter(abs(spearman_correlation) == 1) %>%
+    filter(species == "dleu") %>%
     ggplot(aes(x = spearman_correlation, y = reaction, fill = species))+
     geom_col()+
     scale_fill_brewer(type = "qual")+
     theme_pubr(base_size = 30)
+
+
   correlation %>%
     filter(abs(spearman_correlation) >= 0.999) %>%
     ggplot(aes(x = spearman_correlation, y = reaction, fill = species))+
@@ -637,7 +641,46 @@ The following object is masked from ‘package:purrr’:
 
 #+end_src
 
-** Wasserstein distance
+*** Correlation matrix
+#+begin_src R :session :results output :exports both
+  rxn_df <- data_clean %>%
+    filter(dataset == "Observed composition + growth") %>%
+    select(-c(dataset, dleu_fraction_reaction, dtrp_fraction_reaction, community_biomass)) %>%
+    # Remove blocked or fixed-flux reactions (sd == 0 produces NAs in cor())
+    select(where(~ is.numeric(.x) && sd(.x, na.rm = TRUE) > 0))
+  spearman_mat <- cor(rxn_df, method = "spearman", use = "pairwise.complete.obs")
+
+  # Clustering by correlation distance
+  library(pheatmap)
+  species_anno <- data.frame(
+    Species = coalesce(str_extract(rownames(spearman_mat), "(dleu|dtrp)"), "community"),
+    row.names = rownames(spearman_mat)
+  )
+  anno_colors <- list(
+    Species = c(dleu = "#1b9e77", dtrp = "#d95f02", community = "#7570b3")
+  )
+  cor_dist <- as.dist(1 - spearman_mat)
+  show_labels <- nrow(spearman_mat) <= 80  # Hide text labels on large networks to prevent overlap
+  # Plot
+  pheatmap(
+    spearman_mat,
+    clustering_distance_rows = cor_dist,
+    clustering_distance_cols = cor_dist,
+    clustering_method = "average",
+    color = colorRampPalette(c("#2166ac", "#f7f7f7", "#b2182b"))(100),
+    breaks = seq(-1, 1, length.out = 101),
+    annotation_row = species_anno,
+    annotation_col = species_anno,
+    annotation_colors = anno_colors,
+    show_rownames = show_labels,
+    show_colnames = show_labels,
+    border_color = NA,
+    main = "Spearman Flux Correlation (Observed Composition + Growth)"
+  )
+#+end_src
+
+
+** Condition comparison 
 #+begin_src R :session :results output :exports both
   library(transport)
   library(broom)
@@ -665,20 +708,171 @@ The following object is masked from ‘package:purrr’:
              .default = flux
            )) %>%
     summarize(.by = c(reaction, species),
-              w1_distance = wasserstein1d(normalized_flux[dataset == unique(dataset)[1]], #Observed
-                                          normalized_flux[dataset == unique(dataset)[2]], #High
+              w1_distance = wasserstein1d(normalized_flux[dataset == "Observed composition + growth"], #Observed
+                                          normalized_flux[dataset == "High growth + constrained composition"], #High
                                           p = 1),
-              median_FC = median(normalized_flux[dataset == unique(dataset)[1]]) - median(normalized_flux[dataset == unique(dataset)[2]]), # Observed - High
-              broom::tidy(ks.test(x = normalized_flux[dataset == unique(dataset)[1]],
-                                  y = normalized_flux[dataset == unique(dataset)[2]]))) %>%
+              median_FC = median(normalized_flux[dataset == "Observed composition + growth"]) / median(normalized_flux[dataset == "High growth + constrained composition"]), # Observed / High
+              broom::tidy(ks.test(x = normalized_flux[dataset == "Observed composition + growth"],
+                                  y = normalized_flux[dataset ==  "High growth + constrained composition"]))) %>%
     ungroup() %>%
     mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
-    filter(p.adjusted < 0.05) %>%
-    arrange(desc(w1_distance)) %>%
-    mutate(reaction_id = stringr::str_remove_all(reaction, ifelse(is.na(species), "", species)))
+    #arrange(desc(w1_distance)) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ifelse(is.na(species), "", species))) %>%
+    filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
+    select(-c(reaction, method, alternative)) %>%
+    #Find differences between both species
+    pivot_wider(
+      id_cols = reaction_id,
+      names_from = species,
+      values_from = c(median_FC, w1_distance, statistic, p.adjusted)
+    )
 
-  wdist_controlled <- wdist %>%
-    filter(!is.na(reaction_id)) %>% # Only removes exchanges
-    group_by(reaction_id) %>%
-    mutate()
+  wdist %>%
+    ggplot(aes(x = statistic_dtrp, y = statistic_dleu))+
+    geom_point()+
+    geom_label_repel(data = ~.x %>% filter(statistic_dtrp > 0.5 | statistic_dleu > 0.5),
+               aes(label = reaction_id))+
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed")+
+    theme_pubr(base_size = 30)
+
+  # Pseudo volcano plot
+  library(ggrepel)
+  wdist %>%
+    filter(species == "dtrp") %>%
+    ggplot(aes(x = log2(median_FC), y = statistic))+
+    geom_vline(xintercept = 0, color = "grey20", linetype = "dashed")+
+    geom_point()+
+    geom_label_repel(data = ~.x %>% filter(abs(log2(median_FC))>1),
+                     aes(label = reaction_id))+
+    theme_pubr(base_size = 30)
+    
 #+end_src
+
+* Escher map of species metabolism
+** Export
+#+begin_src R :session :results output :exports both
+  library(tidyverse)
+  library(jsonlite)
+
+  #Summarize sampled central fluxes for export to Escher
+  escher_summary <- data_clean %>%
+    filter(dataset == "Observed composition + growth") %>%
+    pivot_longer(
+      cols = -c(dataset, dleu_fraction_reaction, dtrp_fraction_reaction, community_biomass),
+      names_to = "reaction",
+      values_to = "flux"
+    ) %>%
+    mutate(
+      species = str_extract(reaction, "(dleu|dtrp)"),
+      species = ifelse(is.na(species), "community", species),
+      norm_flux = case_when(
+        species == "dleu" ~ flux / dleu_fraction_reaction,
+        species == "dtrp" ~ flux / dtrp_fraction_reaction,
+        .default = flux
+      ),
+      reaction_id = str_remove_all(reaction, species)
+    ) %>%
+    summarize(
+      .by = c(species, reaction_id),
+      signed_median = median(norm_flux),
+      abs_median    = median(abs(norm_flux)),     # Preserves reversible shuttle activity
+      ## iqr           = IQR(norm_flux),             # Uncertainty / alternative optima spread
+      pct_active    = mean(abs(norm_flux) > 1e-6) # Fraction of samples carrying flux
+    )
+
+  to_escher_json <- function(df, target_species, metric = "signed_median", file) {
+    dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+    df %>%
+      filter(species == target_species) %>%
+      mutate(
+        bigg_id = reaction_id %>%
+          str_remove("^_|_$") %>%
+          str_remove("^R_") %>%
+          str_remove("(__[a-z]+)?$")
+      ) %>%
+      select(bigg_id, val = all_of(metric)) %>%
+      deframe() %>%
+      as.list() %>%
+      write_json(x = ., path = file, auto_unbox = TRUE, pretty = TRUE)
+  }
+
+  to_escher_json(escher_summary, "dleu", "signed_median", "../results/flux_sampling/0-escher_data/dleu_median_flux.json")
+  to_escher_json(escher_summary, "dtrp", "signed_median", "../results/flux_sampling/0-escher_data/dtrp_median_flux.json")
+
+  # Comparison (-log2 Median fold change dtrp/dleu)
+  dir.create(dirname("../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json"), recursive = TRUE, showWarnings = FALSE)
+  escher_summary %>%
+    mutate(
+        bigg_id = reaction_id %>%
+          str_remove("^_|_$") %>%
+          str_remove("^R_") %>%
+          str_remove("(__[a-z]+)?$")
+    ) %>%
+    filter(species != "community") %>%
+    pivot_wider(
+      id_cols = bigg_id,
+      values_from = abs_median,
+      names_from = species
+    )  %>%
+    ## mutate(median_FC = ifelse(
+    ##          sign(dtrp) == sign(dleu), log2(dtrp/dleu), # Normal fold change
+    ##          NA)) %>%                                     # Return NA if the reaction is different
+    mutate(median_diff = dtrp - dleu) %>%
+    select(bigg_id, median_diff) %>%
+    deframe() %>%
+    as.list() %>%
+    write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json", auto_unbox = TRUE, pretty = TRUE)
+
+    
+    
+#+end_src
+
+** Maps
+#+begin_src jupyter-python :exports both :kernel auxo-model :session py
+  import json
+  import escher
+
+  with open("../results/flux_sampling/0-escher_data/dleu_median_flux.json") as f:
+      dleu_flux = json.load(f)
+  with open("../results/flux_sampling/0-escher_data/dtrp_median_flux.json") as f:
+      dtrp_flux = json.load(f)
+  with open("../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json") as f:
+      fc_flux = json.load(f)
+
+  # Use identical scale stops across both species so arrow sizes are comparable
+  shared_scale = [
+      {"type": "value", "value": -10, "color": "#2166ac", "size": 24},
+      {"type": "value", "value": 0,   "color": "#dcdcdc", "size": 6},
+      {"type": "value", "value": 10,  "color": "#b2182b", "size": 24},
+  ]
+
+  # Option A: Individual species map (saves interactive HTML or displays in Jupyter)
+  builder_dleu = escher.Builder(
+      map_json="../data/iJN678_escher.core.json",
+      model_json = "../models/iJN678/iJN678_dleu.json",
+      reaction_data=dleu_flux,
+      reaction_scale=shared_scale,
+      reaction_styles=["color", "size", "abs", "text"],
+  )
+  builder_dleu.save_html("../results/figures/sampling/escher/dleu_flux_map.html")
+
+  builder_dtrp = escher.Builder(
+      map_json="../data/iJN678_escher.core.json",
+      model_json = "../models/iJN678/iJN678_dtrp.json",
+      reaction_data=dtrp_flux,
+      reaction_scale=shared_scale,
+      reaction_styles=["color", "size", "abs", "text"],
+  )
+  builder_dtrp.save_html("../results/figures/sampling/escher/dtrp_flux_map.html")
+
+  # Fold change median fluxes
+  builder_diff = escher.Builder(
+      map_json="../data/iJN678_escher.core.json",
+      model_json = "../models/iJN678/iJN678.json",
+      reaction_data=fc_flux,
+      reaction_styles=["color", "size", "text"],
+  )
+  builder_diff.save_html("../results/figures/sampling/escher/dleu_vs_dtrp_diff.html")
+#+end_src
+
+#+RESULTS:
