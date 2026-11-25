@@ -57,13 +57,13 @@
 
 #+RESULTS:
 #+begin_example
-── Attaching core tidyverse packages ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.2.1     ✔ readr     2.1.5
 ✔ forcats   1.0.1     ✔ stringr   1.6.0
 ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
 ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 ✔ purrr     1.2.2     
-── Conflicts ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
 ✖ dplyr::filter() masks stats::filter()
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
@@ -218,6 +218,7 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 * Analysis
+** Data joining
 #+begin_src R :session :results output :exports both
   library(tidyverse)
 
@@ -330,6 +331,17 @@ The following object is masked from ‘package:purrr’:
   ggsave("../results/figures/sampling/PCA.png", width = 120, height = 100, dpi = 350, units = "mm")
 #+end_src
 
+
+** Reaction metadata
+#+begin_src R :session :results output :exports both
+  library(readxl)
+
+  reaction_data <- readxl::read_excel("../data/model_data/Synechocystis reaction list.xlsx",
+                                      sheet = "Reactions") %>%
+    rename(bigg_id = `Rxn name`)
+#+end_src
+
+#+RESULTS:
 
 ** Metabolite exchange
 *** Metabolite metadata
@@ -680,12 +692,110 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 
-** Condition comparison 
+** Species comparison
 #+begin_src R :session :results output :exports both
   library(transport)
   library(broom)
+  library(ggrepel)
 
-  wdist <- data_clean %>%
+  median_strains_OGM <- data_clean %>%
+    filter(dataset %in% c(
+      "Observed composition + growth"
+      ##"High growth + constrained composition"
+      ## "Low growth + free composition",
+      ## "High growth + free composition"
+    )) %>%
+    # Get all fluxes as the same variable
+    pivot_longer(
+      cols = -c(
+        "dataset",
+        "dleu_fraction_reaction", "dtrp_fraction_reaction",
+        "community_biomass"
+      ),
+      names_to = "reaction",
+      values_to = "flux"
+    ) %>%
+    mutate(
+      species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+      # Flux in mutant biomass units (controlling for different community composition)
+      normalized_flux = case_when(
+        species == "dleu" ~ flux / dleu_fraction_reaction,
+        species == "dtrp" ~ flux / dtrp_fraction_reaction,
+        .default = flux
+      )
+    ) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ("dleu|dtrp"))) %>%
+    filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
+    pivot_wider(
+      id_cols = reaction_id,
+      values_from = normalized_flux,
+      names_from = species
+    )
+    
+    mutate(
+      bigg_id = reaction_id %>%
+        str_remove("^_|_$") %>%
+        str_remove("^R_") %>%
+        str_remove("(__[a-z]+)?$") %>%
+        str_remove("__iJN678__")
+    ) %>%
+    left_join(., reaction_data, by = "bigg_id", relationship = "one-to-one") %>%
+    # Add metabolite transport to subsystem annotation
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+      case_when(
+        str_detect(bigg_id, "TF_") ~ "Exchange",
+        str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+        .default = NA
+      )
+    ))
+    
+
+  wdist_strains_OGM <- median_strains_OGM
+    summarize(
+      .by = reaction_id,
+      w1_distance = wasserstein1d(normalized_flux[species == "dtrp"], 
+                                  normalized_flux[species == "dleu"], 
+                                  p = 1
+      ),
+      median_diff = median(normalized_flux[species == "dtrp"]) - median(normalized_flux[species == "dleu"])
+      # K-S test
+      ## broom::tidy(ks.test(x = normalized_flux[dataset == "Observed composition + growth"],
+      ##                     y = normalized_flux[dataset ==  "High growth + constrained composition"])))
+    ) %>%
+    ungroup() %>%
+    # mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
+    # arrange(desc(w1_distance)) %>%
+     %>%
+    #select(-c(reaction)) %>%
+
+
+  # Plot
+  wdist_strains_OGM %>%
+    filter(!Subsystem %in% c("Transport", "Exchange")) %>%
+    ggplot(aes(x = median_diff_dtrp, y = median_diff_dleu)) +
+    geom_vline(xintercept = 0) +
+    geom_hline(yintercept = 0) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(abs(median_diff_dtrp) > 0.15 | abs(median_diff_dleu) > 0.15),
+      aes(label = bigg_id, fill = Subsystem), size = 2, max.overlaps = 15
+    ) +
+    labs(
+      x = "Median flux in ΔtrpF (mmol/strain gDW•h)",
+      y = "Median flux in ΔleuB (mmol/strain gDW•h)"
+    ) +
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/strain_differences.png", width = 200, units = "mm")
+#+end_src
+
+** Condition comparison (wasserstein distance)
+#+begin_src R :session :results output :exports both
+  library(transport)
+  library(broom)
+  library(ggrepel)
+
+  wdist_datasets <- data_clean %>%
     filter(dataset %in% c(
                           "Observed composition + growth",
                           "High growth + constrained composition"
@@ -711,40 +821,85 @@ The following object is masked from ‘package:purrr’:
               w1_distance = wasserstein1d(normalized_flux[dataset == "Observed composition + growth"], #Observed
                                           normalized_flux[dataset == "High growth + constrained composition"], #High
                                           p = 1),
-              median_FC = median(normalized_flux[dataset == "Observed composition + growth"]) / median(normalized_flux[dataset == "High growth + constrained composition"]), # Observed / High
-              broom::tidy(ks.test(x = normalized_flux[dataset == "Observed composition + growth"],
-                                  y = normalized_flux[dataset ==  "High growth + constrained composition"]))) %>%
+              #median_FC = median(normalized_flux[dataset == "Observed composition + growth"]) / median(normalized_flux[dataset == "High growth + constrained composition"]), # Observed / High
+              median_diff = median(normalized_flux[dataset == "High growth + constrained composition"]) - median(normalized_flux[dataset == "Observed composition + growth"]), # High - Observed
+              # K-S test
+              ## broom::tidy(ks.test(x = normalized_flux[dataset == "Observed composition + growth"],
+              ##                     y = normalized_flux[dataset ==  "High growth + constrained composition"])))
+              ) %>%
     ungroup() %>%
-    mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
+    #mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
     #arrange(desc(w1_distance)) %>%
     mutate(reaction_id = stringr::str_remove_all(reaction, ifelse(is.na(species), "", species))) %>%
+    mutate(
+          bigg_id = reaction_id %>%
+            str_remove("^_|_$") %>%
+            str_remove("^R_") %>%
+            str_remove("(__[a-z]+)?$") %>%
+            str_remove("__iJN678__")
+      ) %>%
     filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
-    select(-c(reaction, method, alternative)) %>%
+    select(-c(reaction)) %>%
+              #method, alternative)) %>%
     #Find differences between both species
     pivot_wider(
-      id_cols = reaction_id,
+      id_cols = c(reaction_id, bigg_id),
       names_from = species,
-      values_from = c(median_FC, w1_distance, statistic, p.adjusted)
-    )
+      values_from = c(median_diff, w1_distance
+                      #statistic, p.adjusted
+                      )
+    ) %>%
+    left_join(., reaction_data, by = "bigg_id", relationship = "one-to-one") %>%
+    # Add metabolite transport to subsystem annotation
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+                              case_when(
+                                str_detect(bigg_id, "TF_") ~ "Exchange",
+                                str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+                                .default = NA
+                              )))
 
-  wdist %>%
-    ggplot(aes(x = statistic_dtrp, y = statistic_dleu))+
-    geom_point()+
-    geom_label_repel(data = ~.x %>% filter(statistic_dtrp > 0.5 | statistic_dleu > 0.5),
-               aes(label = reaction_id))+
+  # Total distance
+  total_distance <- wdist_datasets %>%
+    summarize(total_distance_dleu = sum(w1_distance_dleu),
+              total_distance_dtrp = sum(w1_distance_dtrp),)
+
+  # Plot flux changes
+  wdist_datasets %>%
+    ggplot(aes(x = w1_distance_dtrp * sign(median_diff_dtrp), y = w1_distance_dleu * sign(median_diff_dleu),
+               fill = Subsystem))+
+    geom_point(fill = "black")+
+    geom_vline(xintercept = 0)+
+    geom_hline(yintercept = 0)+
+    geom_label_repel(data = ~.x %>% filter(w1_distance_dtrp > 0.15 | w1_distance_dleu > 0.15),
+               aes(label = bigg_id))+
     geom_abline(slope = 1, intercept = 0, linetype = "dashed")+
     theme_pubr(base_size = 30)
 
+  wdist_datasets %>%
+    filter(!Subsystem %in% c("Transport", "Exchange")) %>%
+    ggplot(aes(x = median_diff_dtrp, y = median_diff_dleu))+
+    geom_vline(xintercept = 0)+
+    geom_hline(yintercept = 0)+
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed")+
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE)+
+    geom_label_repel(data = ~.x %>% filter(abs(median_diff_dtrp) > 0.15 | abs(median_diff_dleu) > 0.15),
+               aes(label = bigg_id, fill = Subsystem), size = 2, max.overlaps = 15)+
+    labs(x = "Flux difference in ΔtrpF (median HGM flux - median OGM flux) (mmol/strain gDW•h)",
+         y = "Flux difference in ΔleuB (median HGM flux - median OGM flux) (mmol/strain gDW•h)")+
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/reaction_differences.png", width = 200, units = "mm")
+  # Plot
+
   # Pseudo volcano plot
-  library(ggrepel)
-  wdist %>%
-    filter(species == "dtrp") %>%
-    ggplot(aes(x = log2(median_FC), y = statistic))+
-    geom_vline(xintercept = 0, color = "grey20", linetype = "dashed")+
-    geom_point()+
-    geom_label_repel(data = ~.x %>% filter(abs(log2(median_FC))>1),
-                     aes(label = reaction_id))+
-    theme_pubr(base_size = 30)
+  ## library(ggrepel)
+  ## wdist_datasets %>%
+  ##   filter(species == "dtrp") %>%
+  ##   ggplot(aes(x = log2(median_FC), y = statistic))+
+  ##   geom_vline(xintercept = 0, color = "grey20", linetype = "dashed")+
+  ##   geom_point()+
+  ##   geom_label_repel(data = ~.x %>% filter(abs(log2(median_FC))>1),
+  ##                    aes(label = reaction_id))+
+  ##   theme_pubr(base_size = 30)
     
 #+end_src
 
@@ -778,18 +933,19 @@ The following object is masked from ‘package:purrr’:
       abs_median    = median(abs(norm_flux)),     # Preserves reversible shuttle activity
       ## iqr           = IQR(norm_flux),             # Uncertainty / alternative optima spread
       pct_active    = mean(abs(norm_flux) > 1e-6) # Fraction of samples carrying flux
+    ) %>%
+    mutate(
+        bigg_id = reaction_id %>%
+          str_remove("^_|_$") %>%
+          str_remove("^R_") %>%
+          str_remove("(__[a-z]+)?$")
     )
+
 
   to_escher_json <- function(df, target_species, metric = "signed_median", file) {
     dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
     df %>%
       filter(species == target_species) %>%
-      mutate(
-        bigg_id = reaction_id %>%
-          str_remove("^_|_$") %>%
-          str_remove("^R_") %>%
-          str_remove("(__[a-z]+)?$")
-      ) %>%
       select(bigg_id, val = all_of(metric)) %>%
       deframe() %>%
       as.list() %>%
@@ -811,14 +967,15 @@ The following object is masked from ‘package:purrr’:
     filter(species != "community") %>%
     pivot_wider(
       id_cols = bigg_id,
-      values_from = abs_median,
+      values_from = signed_median,
       names_from = species
     )  %>%
-    ## mutate(median_FC = ifelse(
-    ##          sign(dtrp) == sign(dleu), log2(dtrp/dleu), # Normal fold change
-    ##          NA)) %>%                                     # Return NA if the reaction is different
-    mutate(median_diff = dtrp - dleu) %>%
-    select(bigg_id, median_diff) %>%
+    mutate(median_FC = dtrp/dleu) %>%  # Will be negative if reactions operate in different directions
+             ## ifelse(
+             ## sign(dtrp) == sign(dleu), log2(dtrp/dleu), # Normal fold change
+             ## NA)) %>%                                     # Return NA if the reaction is differen
+    #mutate(median_diff = dtrp - dleu) %>%
+    select(bigg_id, median_FC) %>%
     deframe() %>%
     as.list() %>%
     write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json", auto_unbox = TRUE, pretty = TRUE)
@@ -827,50 +984,158 @@ The following object is masked from ‘package:purrr’:
     
 #+end_src
 
-** Maps
+#+RESULTS:
+
+** Fixing map reversibility to one of the solutions
+This was vibe coded (allows then to plot values as colors on top without changing reaction direction)
 #+begin_src jupyter-python :exports both :kernel auxo-model :session py
+  import copy
+  import json
+  import math
+  from pathlib import Path
+  from typing import Mapping, Union
+
+
+  def fix_map_reversibility(
+      escher_map: Union[str, Path, list],
+      reaction_data: Mapping[str, float],
+      zero_as_reversible: bool = True,
+  ) -> str:
+    """Return a new Escher map JSON string with reaction arrow directions fixed
+
+    to the signs of values in `reaction_data`.
+
+    Args:
+        escher_map: Existing Escher map as a file path, JSON string, or parsed
+          2-element list `[header, body]`.
+        reaction_data: Mapping of reaction BiGG IDs to numeric values whose signs
+          dictate arrow direction (positive = forward, negative = reverse, zero =
+          reversible if `zero_as_reversible` is True).
+        zero_as_reversible: When True, reactions with a value of 0 are set to
+          reversible (double-headed arrow). When False, they keep their original
+          reversibility.
+
+    Returns:
+        A new JSON string representing the updated Escher map.
+    """
+    if isinstance(escher_map, Path) or (
+        isinstance(escher_map, str) and not escher_map.lstrip().startswith("[")
+    ):
+      with open(escher_map, "r", encoding="utf-8") as f:
+        map_obj = json.load(f)
+    elif isinstance(escher_map, str):
+      map_obj = json.loads(escher_map)
+    else:
+      map_obj = copy.deepcopy(escher_map)
+
+    reactions = map_obj[1].get("reactions", {})
+
+    for rxn in reactions.values():
+      bigg_id = rxn.get("bigg_id")
+      if bigg_id not in reaction_data:
+        continue
+
+      val = reaction_data[bigg_id]
+      if val is None or math.isnan(val):
+        continue
+
+      if val > 0:
+        rxn["reversibility"] = False
+      elif val < 0:
+        rxn["reversibility"] = False
+        for met in rxn.get("metabolites", []):
+          met["coefficient"] = -met["coefficient"]
+      elif zero_as_reversible:
+        rxn["reversibility"] = True
+
+    return json.dumps(map_obj)
+
+  # Use it on the iJN678 map
+  ## Data loading
   import json
   import escher
 
   with open("../results/flux_sampling/0-escher_data/dleu_median_flux.json") as f:
-      dleu_flux = json.load(f)
+    dleu_flux = json.load(f)
   with open("../results/flux_sampling/0-escher_data/dtrp_median_flux.json") as f:
-      dtrp_flux = json.load(f)
+    dtrp_flux = json.load(f)
   with open("../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json") as f:
-      fc_flux = json.load(f)
+    fc_flux = json.load(f)
 
-  # Use identical scale stops across both species so arrow sizes are comparable
-  shared_scale = [
-      {"type": "value", "value": -10, "color": "#2166ac", "size": 24},
-      {"type": "value", "value": 0,   "color": "#dcdcdc", "size": 6},
-      {"type": "value", "value": 10,  "color": "#b2182b", "size": 24},
+
+  dtrp_map = fix_map_reversibility(escher_map="../data/escher/iJN678_escher.core.json",
+                                   reaction_data=dtrp_flux,
+                                   zero_as_reversible=False)
+  with open('../data/escher/iJN678_dtrp_escher.core.json', 'w', encoding="utf-8") as f:
+      f.write(dtrp_map)
+  dtrp_full_map = fix_map_reversibility(escher_map="../data/escher/iJN678.central metabolism.json",
+                                   reaction_data=dtrp_flux,
+                                   zero_as_reversible=False)
+  with open('../data/escher/iJN678_dtrp.central metabolism.json', 'w', encoding="utf-8") as f:
+      f.write(dtrp_full_map)
+
+#+end_src
+
+#+RESULTS:
+
+** Creating maps
+#+begin_src jupyter-python :exports both :kernel auxo-model :session py
+
+
+  eps = 1e-5
+  reaction_scale = [
+      # Stage 1: Negative, R < -1 (Inverted direction, higher magnitude)
+      {"type": "value", "value": -2.0, "color": "#542788"},
+      {"type": "value", "value": - eps, "color": "#542788"},
+      # Stage 2: Negative, -1 < R < 0 (Inverted direction, lower magnitude)
+      # {"type": "value", "value": -1.0 + eps, "color": "#9e9ac8"},
+      # {"type": "value", "value": -eps, "color": "#9e9ac8"},
+      # Exact 0.0 (Shut off in condition 1)
+      {"type": "value", "value": 0.0, "color": "#636363"},
+      # Stage 3: Positive, 0 < R < 1 (Same direction, decreased flux)
+      {"type": "value", "value": eps, "color": "#2b83ba"},
+      {"type": "value", "value": 1.0 - eps, "color": "#2b83ba"},
+      # Stage 4: Positive, R > 1 (Same direction, increased flux)
+      {"type": "value", "value": 1.0 + eps, "color": "#d95f02"},
+      {"type": "value", "value": 2.0, "color": "#d95f02"},
   ]
-
+  reaction_size_scale = [
+      {"type": "value", "value": -2.0, "size": 24},
+      # {"type": "value", "value": -1.0, "size": 14},
+      {"type": "value", "value": 0.0, "size": 24},
+      # {"type": "value", "value": 1.0, "size": 10},
+      {"type": "value", "value": 2.0, "size": 24},
+  ]
   # Option A: Individual species map (saves interactive HTML or displays in Jupyter)
   builder_dleu = escher.Builder(
-      map_json="../data/iJN678_escher.core.json",
+      map_json="../data/escher/iJN678.central metabolism.json",
       model_json = "../models/iJN678/iJN678_dleu.json",
       reaction_data=dleu_flux,
-      reaction_scale=shared_scale,
+      # reaction_scale=shared_scale,
       reaction_styles=["color", "size", "abs", "text"],
   )
   builder_dleu.save_html("../results/figures/sampling/escher/dleu_flux_map.html")
 
   builder_dtrp = escher.Builder(
-      map_json="../data/iJN678_escher.core.json",
+      map_json="../data/escher/iJN678.central metabolism.json",
       model_json = "../models/iJN678/iJN678_dtrp.json",
       reaction_data=dtrp_flux,
-      reaction_scale=shared_scale,
+      # reaction_scale=shared_scale,
       reaction_styles=["color", "size", "abs", "text"],
   )
   builder_dtrp.save_html("../results/figures/sampling/escher/dtrp_flux_map.html")
 
   # Fold change median fluxes
   builder_diff = escher.Builder(
-      map_json="../data/iJN678_escher.core.json",
-      model_json = "../models/iJN678/iJN678.json",
+      map_json="../data/escher/iJN678_dtrp.central metabolism.json",
+      #model_json = "../models/iJN678/iJN678.json",
       reaction_data=fc_flux,
       reaction_styles=["color", "size", "text"],
+      reaction_scale=reaction_scale,
+      reaction_size_scale=reaction_size_scale,
+      reaction_no_data_color="#e0e0e0",
+      reaction_no_data_size=8,
+      hide_secondary_metabolites=True
   )
   builder_diff.save_html("../results/figures/sampling/escher/dleu_vs_dtrp_diff.html")
 #+end_src
