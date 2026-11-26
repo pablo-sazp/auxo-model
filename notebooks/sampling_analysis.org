@@ -332,17 +332,6 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 
-** Reaction metadata
-#+begin_src R :session :results output :exports both
-  library(readxl)
-
-  reaction_data <- readxl::read_excel("../data/model_data/Synechocystis reaction list.xlsx",
-                                      sheet = "Reactions") %>%
-    rename(bigg_id = `Rxn name`)
-#+end_src
-
-#+RESULTS:
-
 ** Metabolite exchange
 *** Metabolite metadata
 #+begin_src R :session :results output :exports both
@@ -612,6 +601,17 @@ The following object is masked from ‘package:purrr’:
 : ! Faceting variables must have at least one value.
 : Run `rlang::last_trace()` to see where the error occurred.
 
+** Reaction metadata
+#+begin_src R :session :results output :exports both
+  library(readxl)
+
+  reaction_data <- readxl::read_excel("../data/model_data/Synechocystis reaction list.xlsx",
+                                      sheet = "Reactions") %>%
+    rename(bigg_id = `Rxn name`)
+#+end_src
+
+#+RESULTS:
+
 ** Correlations
 #+begin_src R :session :results output :exports both
 
@@ -692,7 +692,8 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 
-** Species comparison
+** Species comparison (medians)
+*** Observed growth
 #+begin_src R :session :results output :exports both
   library(transport)
   library(broom)
@@ -729,16 +730,24 @@ The following object is masked from ‘package:purrr’:
     pivot_wider(
       id_cols = reaction_id,
       values_from = normalized_flux,
-      names_from = species
-    )
-    
-    mutate(
-      bigg_id = reaction_id %>%
-        str_remove("^_|_$") %>%
-        str_remove("^R_") %>%
-        str_remove("(__[a-z]+)?$") %>%
-        str_remove("__iJN678__")
+      names_from = species,
+      values_fn = ~ list(.x)
     ) %>%
+    # Add bigg ID
+    mutate(bigg_id = reaction_id %>%
+             str_remove("^_|_$") %>%
+             str_remove("^R_") %>%
+             str_remove("(__[a-z]+)?$") %>%
+             str_remove("__iJN678__")) %>%
+    # Comparing data
+    rowwise() %>%
+    mutate(
+      median_FC = median(dtrp)/median(dleu), # Negative when reactions are operating in opposite directions
+      wdist = wasserstein1d(dtrp, dleu, p = 1),
+      broom::tidy(ks.test(dtrp, dleu)),
+      ) %>%
+    ungroup() %>%
+    select(-c(dtrp, dleu)) %>%
     left_join(., reaction_data, by = "bigg_id", relationship = "one-to-one") %>%
     # Add metabolite transport to subsystem annotation
     mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
@@ -750,43 +759,365 @@ The following object is masked from ‘package:purrr’:
     ))
     
 
-  wdist_strains_OGM <- median_strains_OGM
-    summarize(
-      .by = reaction_id,
-      w1_distance = wasserstein1d(normalized_flux[species == "dtrp"], 
-                                  normalized_flux[species == "dleu"], 
-                                  p = 1
+
+  # Plot
+  median_strains_OGM %>%
+    filter(!Subsystem %in% c("Transport", "Exchange"),
+           median_FC > 0) %>% # There are few reactions which operate in different directions
+    ggplot(aes(x = log2(median_FC), y = statistic)) +
+    geom_vline(xintercept = 0) +
+    ## geom_hline(yintercept = 0) +
+    #geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.5 & statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.7, max.overlaps = 15
+    ) +
+    labs(
+      x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
+      y = "KS Statistic"
+    ) +
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/strain_differences_OGM.png", width = 215, height = 120,
+         dpi = 400, units = "mm")
+#+end_src
+
+*** High growth
+#+begin_src R :session :results output :exports both
+  library(transport)
+  library(broom)
+  library(ggrepel)
+
+  median_strains_HGM <- data_clean %>%
+    filter(dataset %in% c(
+      ##"Observed composition + growth"
+      "High growth + constrained composition"
+      ## "Low growth + free composition",
+      ## "High growth + free composition"
+    )) %>%
+    # Get all fluxes as the same variable
+    pivot_longer(
+      cols = -c(
+        "dataset",
+        "dleu_fraction_reaction", "dtrp_fraction_reaction",
+        "community_biomass"
       ),
-      median_diff = median(normalized_flux[species == "dtrp"]) - median(normalized_flux[species == "dleu"])
-      # K-S test
-      ## broom::tidy(ks.test(x = normalized_flux[dataset == "Observed composition + growth"],
-      ##                     y = normalized_flux[dataset ==  "High growth + constrained composition"])))
+      names_to = "reaction",
+      values_to = "flux"
     ) %>%
+    mutate(
+      species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+      # Flux in mutant biomass units (controlling for different community composition)
+      normalized_flux = case_when(
+        species == "dleu" ~ flux / dleu_fraction_reaction,
+        species == "dtrp" ~ flux / dtrp_fraction_reaction,
+        .default = flux
+      )
+    ) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ("dleu|dtrp"))) %>%
+    filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
+    pivot_wider(
+      id_cols = reaction_id,
+      values_from = normalized_flux,
+      names_from = species,
+      values_fn = ~ list(.x)
+    ) %>%
+    # Add bigg ID
+    mutate(bigg_id = reaction_id %>%
+             str_remove("^_|_$") %>%
+             str_remove("^R_") %>%
+             str_remove("(__[a-z]+)?$") %>%
+             str_remove("__iJN678__")) %>%
+    # Comparing data
+    rowwise() %>%
+    mutate(
+      median_FC = median(dtrp)/median(dleu), # Negative when reactions are operating in opposite directions
+      wdist = wasserstein1d(dtrp, dleu, p = 1),
+      broom::tidy(ks.test(dtrp, dleu)),
+      ) %>%
     ungroup() %>%
-    # mutate(p.adjusted = p.adjust(p.value, method = "BH")) %>%
-    # arrange(desc(w1_distance)) %>%
-     %>%
-    #select(-c(reaction)) %>%
+    select(-c(dtrp, dleu)) %>%
+    left_join(., reaction_data, by = "bigg_id", relationship = "one-to-one") %>%
+    # Add metabolite transport to subsystem annotation
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+      case_when(
+        str_detect(bigg_id, "TF_") ~ "Exchange",
+        str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+        .default = NA
+      )
+    ))
+    
 
 
   # Plot
-  wdist_strains_OGM %>%
-    filter(!Subsystem %in% c("Transport", "Exchange")) %>%
-    ggplot(aes(x = median_diff_dtrp, y = median_diff_dleu)) +
+  median_strains_HGM %>%
+    filter(!Subsystem %in% c("Transport", "Exchange"),
+           median_FC > 0) %>% # There are few reactions which operate in different directions
+    ggplot(aes(x = log2(median_FC), y = statistic)) +
     geom_vline(xintercept = 0) +
-    geom_hline(yintercept = 0) +
-    geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    ## geom_hline(yintercept = 0) +
+    #geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
     geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
     geom_label_repel(
-      data = ~ .x %>% filter(abs(median_diff_dtrp) > 0.15 | abs(median_diff_dleu) > 0.15),
-      aes(label = bigg_id, fill = Subsystem), size = 2, max.overlaps = 15
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.5 & statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 20
     ) +
     labs(
-      x = "Median flux in ΔtrpF (mmol/strain gDW•h)",
-      y = "Median flux in ΔleuB (mmol/strain gDW•h)"
+      x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
+      y = "KS Statistic"
     ) +
     theme_pubr(base_size = 7)
-  ggsave("../results/figures/sampling/strain_differences.png", width = 200, units = "mm")
+  ggsave("../results/figures/sampling/strain_differences_HGM.png", width = 215, height = 120,
+         dpi = 400, units = "mm")
+#+end_src
+*** Both
+#+begin_src R :session :results output :exports both
+  library(transport)
+  library(broom)
+  library(ggrepel)
+
+  median_strains_both <- data_clean %>%
+    filter(dataset %in% c(
+      "Observed composition + growth",
+      "High growth + constrained composition"
+      ## "Low growth + free composition",
+      ## "High growth + free composition"
+    )) %>%
+    # Get all fluxes as the same variable
+    pivot_longer(
+      cols = -c(
+        "dataset",
+        "dleu_fraction_reaction", "dtrp_fraction_reaction",
+        "community_biomass"
+      ),
+      names_to = "reaction",
+      values_to = "flux"
+    ) %>%
+    mutate(
+      species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+      # Flux in mutant biomass units (controlling for different community composition)
+      normalized_flux = case_when(
+        species == "dleu" ~ flux / dleu_fraction_reaction,
+        species == "dtrp" ~ flux / dtrp_fraction_reaction,
+        .default = flux
+      )
+    ) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ("dleu|dtrp"))) %>%
+    filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
+    pivot_wider(
+      id_cols = c(reaction_id, dataset),
+      values_from = normalized_flux,
+      names_from = species,
+      values_fn = ~ list(.x)
+    ) %>%
+    # Add bigg ID
+    mutate(bigg_id = reaction_id %>%
+             str_remove("^_|_$") %>%
+             str_remove("^R_") %>%
+             str_remove("(__[a-z]+)?$") %>%
+             str_remove("__iJN678__")) %>%
+    # Comparing data
+    rowwise() %>%
+    mutate(
+      median_FC = median(dtrp)/median(dleu), # Negative when reactions are operating in opposite directions
+      wdist = wasserstein1d(dtrp, dleu, p = 1),
+      broom::tidy(ks.test(dtrp, dleu)),
+      ) %>%
+    ungroup() %>%
+    select(-c(dtrp, dleu)) %>%
+    left_join(., reaction_data, by = "bigg_id", relationship = "many-to-one") %>%
+    # Add metabolite transport to subsystem annotation
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+      case_when(
+        str_detect(bigg_id, "TF_") ~ "Exchange",
+        str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+        str_detect(bigg_id, "KARA") ~ "Valine leucine and isoleucine biosynthesis",
+        str_detect(bigg_id, "(DASYN|PGPP|SQD2|PGSA|DGDG)([0-9]+_?|_?)") ~ "Fatty acid biosynthesis",
+        .default = NA
+      )
+    ))
+    
+
+
+  # Plot
+  median_strains_both %>%
+    filter(
+      #!Subsystem %in% c("Transport", "Exchange"),
+      median_FC > 0
+    ) %>% # There are few reactions which operate in different directions
+    ggplot(aes(x = log2(median_FC), y = statistic)) +
+    geom_vline(xintercept = 0) +
+    ## geom_hline(yintercept = 0) +
+    #geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.3 & statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 20
+    ) +
+    facet_wrap(~dataset, ncol=1)+
+    labs(
+      x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
+      y = "KS Statistic"
+    ) +
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/strain_differences_both.svg", width = 215, height = 240,
+         dpi = 400, units = "mm")
+#+end_src
+
+
+** Pairwise fold change / difference
+#+begin_src R :session :results output :exports both
+  reactions <- data_clean %>% select(-c(
+        "dataset",
+        "dleu_fraction_reaction", "dtrp_fraction_reaction", "f_final",
+        "dleu_to_community_biomass", "dtrp_to_community_biomass",
+        "community_biomass")) %>% colnames()
+
+  dleu_reactions <- reactions[str_detect(reactions, "dleu")]
+  dtrp_reactions <- reactions[str_detect(reactions, "dtrp")]
+  other <- reactions[!str_detect(reactions, "dleu") & !str_detect(reactions, "dtrp")]
+
+  reactions_mapped <- map2(dleu_reactions, dtrp_reactions, function(dleu, dtrp) {
+    # Example: extract shared base name (e.g., "rxn1_dleu" -> "rxn1")
+    base_name <- stringr::str_remove_all(dleu, "dleu")
+    # Check that both elements belong to the same reaction
+    stopifnot(base_name == stringr::str_remove_all(dtrp, "dtrp"))
+    tibble(
+      reaction_id = base_name,
+      bigg_id = base_name %>%
+        str_remove("^_|_$") %>%
+        str_remove("^R_") %>%
+        str_remove("(__[a-z]+)?$") %>%
+        str_remove("__iJN678__"),
+      dleu = dleu,
+      dtrp = dtrp
+    )
+  }) %>%
+    list_rbind()
+
+  normalized_data <- data_clean %>%
+    # Normalize flux by strain abundance
+    mutate(
+      across(all_of(dleu_reactions), ~ .x / dleu_fraction_reaction),
+      across(all_of(dtrp_reactions), ~ .x / dtrp_fraction_reaction)
+    )
+
+  # Analyze every observation
+  pairwise_data <- pmap(reactions_mapped, function(reaction_id, bigg_id, dleu, dtrp){
+    v_dleu <- normalized_data[[dleu]]
+    v_dtrp <- normalized_data[[dtrp]]
+    total_flux <- abs(v_dtrp) + abs(v_dleu)
+    tibble(
+      dataset = normalized_data$dataset,
+      reaction_id = reaction_id,
+      bigg_id = bigg_id,
+      flux_dtrp = v_dtrp,
+      flux_dleu = v_dleu,
+      # Fold change (dtrp / dleu) (signed)
+      fold_change = v_dtrp / v_dleu,
+      # Pairwise difference
+      diff = v_dtrp - v_dleu,
+      # Absolute pairwise difference (captures workload regardless of direction)
+      abs_diff = abs(v_dtrp) - abs(v_dleu)
+    )
+  }) %>%
+    bind_rows()
+
+  # Example plot: rubisco
+  pairwise_data %>%
+    filter(bigg_id == "RBPC") %>%
+    ggplot(aes(x = diff, fill = dataset))+
+    geom_density(alpha = 0.8)+
+    geom_vline(xintercept = 0)+
+    ## geom_vline(data = ~.x %>% summarize(.by = c(dataset), fold_change = median(fold_change)),
+    ##            aes(xintercept = fold_change, color = dataset))+
+    theme_bw(base_size = 30)
+
+  pairwise_data %>%
+    filter(bigg_id == "RBCh") %>%
+    ggplot(aes(x = flux_dtrp, y = flux_dleu, fill = dataset))+
+    geom_point(alpha = 0.8, shape = 21)+
+    theme_bw(base_size = 30)
+
+  # Both datapoints joined
+  median_pairwise_data <- pairwise_data %>%
+    filter(dataset %in% c("Observed composition + growth",
+                          "High growth + constrained composition")) %>%
+    # Summarize all fold changes by the median
+    summarize(.by = c(dataset, bigg_id, reaction_id),
+              median_FC = median(fold_change),
+              median_diff = median(diff, na.rm = TRUE),
+              median_abs_diff = median(abs_diff, na.rm = TRUE),
+              spearman_corr = cor(flux_dtrp, flux_dleu, method = "spearman"),
+              # Median flux in each species
+              median_flux_dtrp = median(flux_dtrp),
+              median_flux_dleu = median(flux_dleu)
+              ) %>%
+    # Join with KS test statistic
+    ## left_join(ks_data %>% select(dataset, bigg_id, statistic, p.value, p_adj), by = c("bigg_id", "dataset"),
+    ##           relationship = "one-to-one") %>%
+    # Join with reaction metadata
+    left_join(., reaction_data, by = "bigg_id", relationship = "many-to-one") %>%
+    select(-c(LB, UB, Objective, Reversible, Notes, `Confidence Score`, References)) %>%
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+        case_when(
+          str_detect(bigg_id, "TF_") ~ "Exchange",
+          str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+          str_detect(bigg_id, "KARA") ~ "Valine leucine and isoleucine biosynthesis",
+          str_detect(bigg_id, "(DASYN|PGPP|SQD2|PGSA|DGDG)([0-9]+_?|_?)") ~ "Fatty acid biosynthesis",
+          .default = NA
+        )
+      ))
+
+  # Plot
+  median_pairwise_data %>%
+    filter(dataset %in% c(
+                          "Observed composition + growth",
+                          "High growth + constrained composition"
+                        ),
+           median_FC > 0,
+           !Subsystem %in% c("Transport", "Exchange"),
+           ) %>%
+    ggplot(aes(x = log2(median_FC), y = median_abs_diff)) +
+    geom_vline(xintercept = 0) +
+    geom_hline(yintercept = 0) +
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.5 & median_abs_diff > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 30
+    ) +
+    facet_wrap(~dataset, ncol = 1) +
+    labs(
+      x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
+      y = "Median absolute flux difference (|ΔtrpF - ΔleuB|) (mmol/strain gDW·h)"
+    ) +
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/strain_differences_pairwise.svg",
+         width = 215, height = 240,
+         dpi = 400, units = "mm")
+#+end_src
+
+*** GSEA (on median flux difference)
+#+begin_src R :session :results output :exports both
+  library(fgsea)
+
+  pathways <- reaction_data %>%
+    select(bigg_id, Subsystem) %>%
+    split(x = .$bigg_id, f = .$Subsystem)
+
+  sorted_reactions <- median_pairwise_data %>%
+    filter(dataset == "Observed composition + growth") %>%
+    #arrange(desc(median_diff)) %>%
+    .$median_diff
+  names(sorted_reactions) <- median_pairwise_data %>% filter(dataset == "Observed composition + growth") %>% .$bigg_id
+  sorted_reactions <- sort(sorted_reactions, decreasing = TRUE)
+
+  gsea <- fgsea(pathways = pathways, 
+                   stats = sorted_reactions,
+                   scoreType = 'std', 
+                minSize = 3) %>%
+    filter(padj < 0.05) %>%
+    arrange(desc(NES), padj)
 #+end_src
 
 ** Condition comparison (wasserstein distance)
@@ -903,7 +1234,7 @@ The following object is masked from ‘package:purrr’:
     
 #+end_src
 
-* Escher map of species metabolism
+* Escher maps of species metabolism
 ** Export
 #+begin_src R :session :results output :exports both
   library(tidyverse)
@@ -955,33 +1286,72 @@ The following object is masked from ‘package:purrr’:
   to_escher_json(escher_summary, "dleu", "signed_median", "../results/flux_sampling/0-escher_data/dleu_median_flux.json")
   to_escher_json(escher_summary, "dtrp", "signed_median", "../results/flux_sampling/0-escher_data/dtrp_median_flux.json")
 
-  # Comparison (-log2 Median fold change dtrp/dleu)
+  # Comparison (Median fold change dtrp/dleu)
   dir.create(dirname("../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json"), recursive = TRUE, showWarnings = FALSE)
-  escher_summary %>%
-    mutate(
-        bigg_id = reaction_id %>%
-          str_remove("^_|_$") %>%
-          str_remove("^R_") %>%
-          str_remove("(__[a-z]+)?$")
-    ) %>%
-    filter(species != "community") %>%
-    pivot_wider(
-      id_cols = bigg_id,
-      values_from = signed_median,
-      names_from = species
-    )  %>%
-    mutate(median_FC = dtrp/dleu) %>%  # Will be negative if reactions operate in different directions
-             ## ifelse(
-             ## sign(dtrp) == sign(dleu), log2(dtrp/dleu), # Normal fold change
-             ## NA)) %>%                                     # Return NA if the reaction is differen
-    #mutate(median_diff = dtrp - dleu) %>%
+  ## escher_summary %>%
+  ##   mutate(
+  ##       bigg_id = reaction_id %>%
+  ##         str_remove("^_|_$") %>%
+  ##         str_remove("^R_") %>%
+  ##         str_remove("(__[a-z]+)?$")
+  ##   ) %>%
+  ##   filter(species != "community") %>%
+  ##   pivot_wider(
+  ##     id_cols = bigg_id,
+  ##     values_from = signed_median,
+  ##     names_from = species
+  ##   )  %>%
+  ##   mutate(median_FC = dtrp/dleu) %>%  # Will be negative if reactions operate in different directions
+  ##            ## ifelse(
+  ##            ## sign(dtrp) == sign(dleu), log2(dtrp/dleu), # Normal fold change
+  ##            ## NA)) %>%                                     # Return NA if the reaction is differen
+  ##   #mutate(median_diff = dtrp - dleu) %>%
+  ##   select(bigg_id, median_FC) %>%
+  ##   deframe() %>%
+  ##   as.list() %>%
+  ##   write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json", auto_unbox = TRUE, pretty = TRUE)
+
+
+  # OGM median fold change
+  median_pairwise_data %>%
+    filter(dataset == "Observed composition + growth") %>%
+    mutate(bigg_id = ifelse(str_detect(reaction_id, "__iJN678__"),
+                            paste0("__iJN678__", bigg_id),
+                            bigg_id)) %>%
     select(bigg_id, median_FC) %>%
     deframe() %>%
     as.list() %>%
-    write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json", auto_unbox = TRUE, pretty = TRUE)
+    write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_ogm_fc.json", auto_unbox = TRUE, pretty = TRUE)
+    
+  # HGM median fold change
+  median_pairwise_data %>%
+    filter(dataset == "High growth + constrained composition") %>%
+    mutate(bigg_id = ifelse(str_detect(reaction_id, "__iJN678__"),
+                            paste0("__iJN678__", bigg_id),
+                            bigg_id)) %>%
+    select(bigg_id, median_FC) %>%
+    deframe() %>%
+    as.list() %>%
+    write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_hgm_fc.json", auto_unbox = TRUE, pretty = TRUE)
+    
+#+end_src
 
-    
-    
+#+RESULTS:
+
+** Data loading in jupyter
+#+begin_src jupyter-python :exports both :kernel auxo-model :session py
+    ## Data loading
+  import json
+  import escher
+
+  with open("../results/flux_sampling/0-escher_data/dleu_median_flux.json") as f:
+    dleu_flux = json.load(f)
+  with open("../results/flux_sampling/0-escher_data/dtrp_median_flux.json") as f:
+    dtrp_flux = json.load(f)
+  with open("../results/flux_sampling/0-escher_data/dtrp_dleu_ogm_fc.json") as f:
+    fc_ogm = json.load(f)
+  with open("../results/flux_sampling/0-escher_data/dtrp_dleu_hgm_fc.json") as f:
+    fc_hgm = json.load(f)
 #+end_src
 
 #+RESULTS:
@@ -1051,17 +1421,6 @@ This was vibe coded (allows then to plot values as colors on top without changin
     return json.dumps(map_obj)
 
   # Use it on the iJN678 map
-  ## Data loading
-  import json
-  import escher
-
-  with open("../results/flux_sampling/0-escher_data/dleu_median_flux.json") as f:
-    dleu_flux = json.load(f)
-  with open("../results/flux_sampling/0-escher_data/dtrp_median_flux.json") as f:
-    dtrp_flux = json.load(f)
-  with open("../results/flux_sampling/0-escher_data/dtrp_dleu_fc.json") as f:
-    fc_flux = json.load(f)
-
 
   dtrp_map = fix_map_reversibility(escher_map="../data/escher/iJN678_escher.core.json",
                                    reaction_data=dtrp_flux,
@@ -1080,7 +1439,7 @@ This was vibe coded (allows then to plot values as colors on top without changin
 
 ** Creating maps
 #+begin_src jupyter-python :exports both :kernel auxo-model :session py
-
+  import escher
 
   eps = 1e-5
   reaction_scale = [
@@ -1129,7 +1488,7 @@ This was vibe coded (allows then to plot values as colors on top without changin
   builder_diff = escher.Builder(
       map_json="../data/escher/iJN678_dtrp.central metabolism.json",
       #model_json = "../models/iJN678/iJN678.json",
-      reaction_data=fc_flux,
+      reaction_data=fc_ogm,
       reaction_styles=["color", "size", "text"],
       reaction_scale=reaction_scale,
       reaction_size_scale=reaction_size_scale,
@@ -1137,7 +1496,39 @@ This was vibe coded (allows then to plot values as colors on top without changin
       reaction_no_data_size=8,
       hide_secondary_metabolites=True
   )
-  builder_diff.save_html("../results/figures/sampling/escher/dleu_vs_dtrp_diff.html")
+  builder_diff.save_html("../results/figures/sampling/escher/dleu_vs_dtrp_OGM.html")
+
+  builder_diff = escher.Builder(
+      map_json="../data/escher/iJN678_dtrp.central metabolism.json",
+      #model_json = "../models/iJN678/iJN678.json",
+      reaction_data=fc_hgm,
+      reaction_styles=["color", "size", "text"],
+      reaction_scale=reaction_scale,
+      reaction_size_scale=reaction_size_scale,
+      reaction_no_data_color="#e0e0e0",
+      reaction_no_data_size=8,
+      hide_secondary_metabolites=True
+  )
+  builder_diff.save_html("../results/figures/sampling/escher/dleu_vs_dtrp_HGM.html")
+
 #+end_src
 
 #+RESULTS:
+:RESULTS:
+# [goto error]
+#+begin_example
+  ---------------------------------------------------------------------------
+  NameError                                 Traceback (most recent call last)
+  Cell In[1], line 31
+       27 # Option A: Individual species map (saves interactive HTML or displays in Jupyter)
+       28 builder_dleu = escher.Builder(
+       29     map_json="../data/escher/iJN678.central metabolism.json",
+       30     model_json = "../models/iJN678/iJN678_dleu.json",
+  ---> 31     reaction_data=dleu_flux,
+       32     # reaction_scale=shared_scale,
+       33     reaction_styles=["color", "size", "abs", "text"],
+       34 )
+
+  NameError: name 'dleu_flux' is not defined
+#+end_example
+:END:
