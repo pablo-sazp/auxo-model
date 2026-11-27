@@ -244,6 +244,17 @@ The following object is masked from ‘package:purrr’:
 
 #+RESULTS:
 
+** Reaction metadata
+#+begin_src R :session :results output :exports both
+  library(readxl)
+
+  reaction_data <- readxl::read_excel("../data/model_data/Synechocystis reaction list.xlsx",
+                                      sheet = "Reactions") %>%
+    rename(bigg_id = `Rxn name`)
+#+end_src
+
+#+RESULTS:
+
 ** Composition histograms
 #+begin_src R :session :results output :exports both
   library(ggpubr)
@@ -601,17 +612,6 @@ The following object is masked from ‘package:purrr’:
 : ! Faceting variables must have at least one value.
 : Run `rlang::last_trace()` to see where the error occurred.
 
-** Reaction metadata
-#+begin_src R :session :results output :exports both
-  library(readxl)
-
-  reaction_data <- readxl::read_excel("../data/model_data/Synechocystis reaction list.xlsx",
-                                      sheet = "Reactions") %>%
-    rename(bigg_id = `Rxn name`)
-#+end_src
-
-#+RESULTS:
-
 ** Correlations
 #+begin_src R :session :results output :exports both
 
@@ -966,6 +966,7 @@ The following object is masked from ‘package:purrr’:
 
 
 ** Pairwise fold change / difference
+*** Data wrangling
 #+begin_src R :session :results output :exports both
   reactions <- data_clean %>% select(-c(
         "dataset",
@@ -1017,12 +1018,118 @@ The following object is masked from ‘package:purrr’:
       fold_change = v_dtrp / v_dleu,
       # Pairwise difference
       diff = v_dtrp - v_dleu,
+      relative_diff = diff / (abs(v_dtrp) + abs(v_dleu)), # Change in flux relative to total flux across both species 
       # Absolute pairwise difference (captures workload regardless of direction)
       abs_diff = abs(v_dtrp) - abs(v_dleu)
     )
   }) %>%
-    bind_rows()
+    bind_rows() %>%
+    # Add status to differentiate NAs and Infs on fold change
+    mutate(status = case_when(
+             flux_dleu == 0 & flux_dtrp == 0 ~ "Inactive in both",
+             flux_dleu == 0 ~ "Inactive in ΔleuB",
+             flux_dtrp == 0 ~ "Inactive in ΔtrpF",
+             sign(flux_dtrp) > sign(flux_dleu) ~ "ΔtrpF+, ΔleuB-",
+             sign(flux_dtrp) < sign(flux_dleu) ~ "ΔtrpF-, ΔleuB+",
+             sign(flux_dtrp) == sign(flux_dleu) ~ "Same flux direction"
+           ))
+#+end_src
 
+#+RESULTS:
+
+*** Quantify flux status
+#+begin_src R :session :results output :exports both
+  status_counts <- pairwise_data %>%
+    filter(dataset %in% c(
+      "Observed composition + growth",
+      "High growth + constrained composition"
+    )) %>%
+    group_by(dataset, bigg_id, reaction_id) %>%
+    count(status) %>%
+    mutate(pct = n / sum(n)) %>%
+    mutate(
+      majority_cat = status[which.max(pct)],
+      majority_val = max(pct)
+    ) %>%
+    ungroup() %>%
+    arrange(majority_cat, desc(majority_val)) %>%
+    mutate(bigg_id = fct_inorder(bigg_id))
+
+  status_counts %>%
+    ggplot(aes(y = pct, x = bigg_id))+
+    geom_col(aes(fill = status), position = "stack", width = 1, color = NA)+
+    scale_fill_brewer(type = "qual", palette = "Set3")+
+    facet_wrap(~dataset, scales = "free_x")+
+    scale_y_discrete(expand = c(0, 0))+
+    theme_pubr(base_size = 25)+
+    theme(axis.text.x = element_blank())+
+    labs(x = "Reaction",
+         y = "Flux status percentage")
+  ggsave("../results/figures/sampling/flux_status.png")
+
+  # How many fall cleanly into one set
+  status_counts %>%
+    group_by(dataset) %>%
+    mutate(single_category = ifelse(pct == 1, "Coherent", "Complex")) %>%
+    count(single_category)
+
+  # Reactions for which both reactions have flux in the same direction
+  consistent_reactions <- status_counts %>%
+    group_by(dataset) %>%
+    filter(
+      status == "Same flux direction",
+      pct == 1
+    ) %>%
+    select(dataset, bigg_id) %>%
+    pivot_wider(
+      names_from = dataset,
+      values_from = bigg_id,
+      values_fn = list
+    )
+
+  # Reactions only active in trpF
+  trpF_reactions <- status_counts %>%
+    group_by(dataset) %>%
+    filter(
+      status == "Inactive in ΔleuB",
+      pct == 1
+    ) %>%
+    select(dataset, bigg_id) %>%
+    pivot_wider(
+      names_from = dataset,
+      values_from = bigg_id,
+      values_fn = list
+    )
+  leuB_reactions <- status_counts %>%
+    group_by(dataset) %>%
+    filter(
+      status == "Inactive in ΔtrpF",
+      pct == 1
+    ) %>%
+    select(dataset, bigg_id) %>%
+    pivot_wider(
+      names_from = dataset,
+      values_from = bigg_id,
+      values_fn = list
+    )
+#+end_src
+
+#+RESULTS:
+#+begin_example
+Error in theme_pubr(base_size = 25) : 
+  could not find function "theme_pubr"
+# A tibble: 4 × 3
+# Groups:   dataset [2]
+  dataset                               single_category     n
+  <chr>                                 <chr>           <int>
+1 High growth + constrained composition Coherent          837
+2 High growth + constrained composition Complex           153
+3 Observed composition + growth         Coherent          817
+4 Observed composition + growth         Complex           208
+#+end_example
+
+*** Example plots
+#+begin_src R :session :results output :exports both
   # Example plot: rubisco
   pairwise_data %>%
     filter(bigg_id == "RBPC") %>%
@@ -1039,8 +1146,23 @@ The following object is masked from ‘package:purrr’:
     geom_point(alpha = 0.8, shape = 21)+
     theme_bw(base_size = 30)
 
-  # Both datapoints joined
-  median_pairwise_data <- pairwise_data %>%
+  pairwise_data %>%
+    filter(bigg_id == "RBPC") %>%
+    ggplot(aes(x = relative_diff, fill = dataset))+
+    geom_density(alpha = 0.8)+
+    geom_vline(xintercept = 0)+
+    geom_vline(data = ~.x %>% summarize(.by = c(dataset), relative_diff = median(relative_diff)),
+               aes(xintercept = relative_diff, color = dataset))+
+    theme_bw(base_size = 30)
+#+end_src
+
+*** Summarizing distributions
+
+#+begin_src R :session :results output :exports both
+  library(broom)
+
+  # Summarizing across datasets + reactions (comparing distributions)
+  pairwise_data_summarized <- pairwise_data %>%
     filter(dataset %in% c("Observed composition + growth",
                           "High growth + constrained composition")) %>%
     # Summarize all fold changes by the median
@@ -1048,15 +1170,25 @@ The following object is masked from ‘package:purrr’:
               median_FC = median(fold_change),
               median_diff = median(diff, na.rm = TRUE),
               median_abs_diff = median(abs_diff, na.rm = TRUE),
-              spearman_corr = cor(flux_dtrp, flux_dleu, method = "spearman"),
+              median_relative_diff = median(relative_diff, na.rm = TRUE),
+              # spearman_corr = cor(flux_dtrp, flux_dleu, method = "spearman"),
               # Median flux in each species
               median_flux_dtrp = median(flux_dtrp),
-              median_flux_dleu = median(flux_dleu)
+              median_flux_dleu = median(flux_dleu),
+              # Wilcoxon rank test
+              ## broom::tidy(wilcox.test(
+              ##          diff,
+              ##          mu = 0,
+              ##          exact = FALSE
+              ##        ))
+              # KS test
+              broom::tidy(ks.test(
+                       flux_dtrp,
+                       flux_dleu
+                     ))
               ) %>%
-    # Join with KS test statistic
-    ## left_join(ks_data %>% select(dataset, bigg_id, statistic, p.value, p_adj), by = c("bigg_id", "dataset"),
-    ##           relationship = "one-to-one") %>%
-    # Join with reaction metadata
+    # Adjust p value from wilcoxon test
+    mutate(p.adj = p.adjust(p.value, method = "BH")) %>%
     left_join(., reaction_data, by = "bigg_id", relationship = "many-to-one") %>%
     select(-c(LB, UB, Objective, Reversible, Notes, `Confidence Score`, References)) %>%
     mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
@@ -1067,36 +1199,136 @@ The following object is masked from ‘package:purrr’:
           str_detect(bigg_id, "(DASYN|PGPP|SQD2|PGSA|DGDG)([0-9]+_?|_?)") ~ "Fatty acid biosynthesis",
           .default = NA
         )
-      ))
+        ))
 
-  # Plot
-  median_pairwise_data %>%
-    filter(dataset %in% c(
-                          "Observed composition + growth",
-                          "High growth + constrained composition"
-                        ),
-           median_FC > 0,
-           !Subsystem %in% c("Transport", "Exchange"),
-           ) %>%
-    ggplot(aes(x = log2(median_FC), y = median_abs_diff)) +
+  # Joint color palette
+  library(scales) # or RColorBrewer / viridisLite
+  all_subsystems <- pairwise_data_summarized %>%
+    rowwise() %>%
+    filter(bigg_id %in% consistent_reactions[[dataset]][[1]] | bigg_id %in% trpF_reactions[[dataset]][[1]] | bigg_id %in% leuB_reactions[[dataset]][[1]]) %>%
+    pull(Subsystem) %>%
+    unique() %>%
+    sort() %>%
+    na.omit()
+  subsystem_colors <- setNames(
+    scales::hue_pal()(length(all_subsystems)),
+    all_subsystems
+  )
+  shared_fill_scale <- scale_fill_manual(
+    values = subsystem_colors,
+    #limits = all_subsystems,
+    drop = FALSE,
+    na.value = "grey80"
+  )
+
+  # Plotting
+  center_plot <- pairwise_data_summarized %>%
+    # Only plot reactions with consistent flux signs
+    rowwise() %>%
+    filter(bigg_id %in% consistent_reactions[[dataset]][[1]]) %>%
+    ungroup() %>%
+    # Plot
+    ggplot(aes(x = log2(median_FC), y = statistic)) +
     geom_vline(xintercept = 0) +
-    geom_hline(yintercept = 0) +
-    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    #geom_hline(yintercept = -log10(0.01)) +
+    geom_point(fill = "darkgrey", shape = 21,  size = 1, alpha = 0.8, show.legend = FALSE) +
     geom_label_repel(
-      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.5 & median_abs_diff > 0.25),
-      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 30
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.2, statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 25
     ) +
     facet_wrap(~dataset, ncol = 1) +
     labs(
       x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
-      y = "Median absolute flux difference (|ΔtrpF - ΔleuB|) (mmol/strain gDW·h)"
+      y = "KS statistic",
+      title = "Active in both strains (same flux direction)"
     ) +
+    shared_fill_scale +
     theme_pubr(base_size = 7)
+  left_plot <- pairwise_data_summarized %>% # Only active in leuB
+    rowwise() %>%
+    filter(bigg_id %in% leuB_reactions[[dataset]][[1]]) %>%
+    ungroup() %>%
+    ggplot(aes(x = -1, y = 1))+
+    geom_point(fill = "darkgrey", shape = 21,  size = 1, alpha = 0.8, show.legend = FALSE,
+               position = position_jitter(width = 0, height = 0.25, seed = 1))+
+    geom_label_repel(
+      #data = ~ .x %>% filter(abs(log2(median_FC)) > 0.2, statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 50,
+      position = position_jitter(width = 0, height = 0.25, seed = 1)
+    )+
+    facet_wrap(~dataset, ncol = 1) +
+    labs(
+      x = "",
+      y = "",
+      title = "Only in ΔleuB"
+    ) +
+    scale_x_continuous(limits = c(-2, 0))+
+    shared_fill_scale+
+    theme_pubr(base_size = 7)+
+    theme(axis.text = element_blank(),
+          axis.ticks.length = unit(0, "mm"))
+  right_plot <- pairwise_data_summarized %>% # Only active in leuB
+    rowwise() %>%
+    filter(bigg_id %in% trpF_reactions[[dataset]][[1]]) %>%
+    ungroup() %>%
+    ggplot(aes(x = 1, y = 1))+
+    geom_point(fill = "darkgrey", shape = 21,  size = 1, alpha = 0.8, show.legend = FALSE,
+               position = position_jitter(width = 0, height = 0.25, seed = 1))+
+    geom_label_repel(
+      #data = ~ .x %>% filter(abs(log2(median_FC)) > 0.2, statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.5, max.overlaps = 50,
+      position = position_jitter(width = 0, height = 0.25, seed = 1)
+    )+
+    facet_wrap(~dataset, ncol = 1) +
+    labs(
+      x = "",
+      y = "",
+      title = "Only in ΔtrpF"
+    ) +
+    scale_x_continuous(limits = c(0, 2))+
+    shared_fill_scale+
+    theme_pubr(base_size = 7)+
+    theme(axis.text = element_blank(),
+          axis.ticks.length = unit(0, "mm"))
+
+
+  library(patchwork)
+  full_plot <- (left_plot | center_plot | right_plot) +
+    plot_layout(widths = c(1, 4, 1), guides = "collect") &
+    theme(legend.position = "bottom")
   ggsave("../results/figures/sampling/strain_differences_pairwise.svg",
-         width = 215, height = 240,
+         full_plot,
+         width = 215, height = 190,
          dpi = 400, units = "mm")
+
+
 #+end_src
 
+
+#+begin_src R :session :results output :exports both
+  # Plotting
+  pairwise_data_summarized %>%
+    # Only plot reactions with consistent flux signs
+    ## rowwise() %>%
+    ## filter(bigg_id %in% consistent_reactions[[dataset]][[1]]) %>%
+    ## ungroup() %>%
+    # Plot
+    ggplot(aes(x = median_relative_diff, y = statistic)) +
+    geom_vline(xintercept = 0) +
+    #geom_hline(yintercept = -log10(0.01)) +
+    geom_point(fill = "darkgrey", shape = 21,  size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(statistic > 0.25, abs(median_relative_diff) > 0.2),
+      aes(label = bigg_id, fill = Subsystem), size = 5, max.overlaps = 25
+    ) +
+    facet_wrap(~dataset, ncol = 1) +
+    labs(
+      x = "Median relative flux difference ((ΔtrpF-ΔleuB)/total absolute flux)",
+      y = "KS statistic"
+    ) +
+    shared_fill_scale +
+    theme_pubr(base_size = 30)
+#+end_src
 *** GSEA (on median flux difference)
 #+begin_src R :session :results output :exports both
   library(fgsea)
@@ -1105,11 +1337,16 @@ The following object is masked from ‘package:purrr’:
     select(bigg_id, Subsystem) %>%
     split(x = .$bigg_id, f = .$Subsystem)
 
-  sorted_reactions <- median_pairwise_data %>%
-    filter(dataset == "Observed composition + growth") %>%
+  sorted_reactions <-  pairwise_data_summarized %>%
+    #filter(dataset == "Observed composition + growth") %>%
+    filter(dataset == "High growth + constrained composition") %>%
     #arrange(desc(median_diff)) %>%
-    .$median_diff
-  names(sorted_reactions) <- median_pairwise_data %>% filter(dataset == "Observed composition + growth") %>% .$bigg_id
+    ## mutate(median_FC = case_when(
+    ##          sign(median_FC) == -1 ~ -10000,
+    ##          is.infinite(median_FC) ~ 10000,
+    ##          .default = median_FC)) %>%
+    .$median_relative_diff
+  names(sorted_reactions) <- pairwise_data_summarized %>% filter(dataset == "Observed composition + growth") %>% .$bigg_id
   sorted_reactions <- sort(sorted_reactions, decreasing = TRUE)
 
   gsea <- fgsea(pathways = pathways, 
@@ -1313,7 +1550,7 @@ The following object is masked from ‘package:purrr’:
 
 
   # OGM median fold change
-  median_pairwise_data %>%
+  pairwise_data_summarized %>%
     filter(dataset == "Observed composition + growth") %>%
     mutate(bigg_id = ifelse(str_detect(reaction_id, "__iJN678__"),
                             paste0("__iJN678__", bigg_id),
@@ -1324,7 +1561,7 @@ The following object is masked from ‘package:purrr’:
     write_json(x = ., path = "../results/flux_sampling/0-escher_data/dtrp_dleu_ogm_fc.json", auto_unbox = TRUE, pretty = TRUE)
     
   # HGM median fold change
-  median_pairwise_data %>%
+  pairwise_data_summarized %>%
     filter(dataset == "High growth + constrained composition") %>%
     mutate(bigg_id = ifelse(str_detect(reaction_id, "__iJN678__"),
                             paste0("__iJN678__", bigg_id),
