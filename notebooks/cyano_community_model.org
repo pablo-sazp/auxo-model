@@ -27,9 +27,6 @@
 
 
 #+RESULTS:
-: Set parameter Username
-: Set parameter LicenseID to value 2873879
-: Academic license - for non-commercial use only - expires 2027-10-12
 : /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
 :   warn("need to pass in a list")
 
@@ -65,19 +62,22 @@
   # Under aerobic conditions, the bidirectional hydrogenase is not active
   cyano_model.reactions.H2ASE_syn.knock_out()
 
+
+  # Block the uptake of carbon metabolites (Purely photoautotrophic growth)
+  from auxomodel.modify_model import limit_carbon_secretion, limit_carbon_uptake, add_aa_transport
+
+  limit_carbon_uptake(cyano_model)
+
   # The model does not include a tryptophan permease (or any aromatic aminoacid transporter), so the tryptophan auxotroph cannot grow
   # Using the data of Labarre et al., (1987), We can add aminoacids which are known to be uptaken and secreted to the model
   import pandas as pd
-  from auxomodel import modify_model
-
   aminoacid_data = pd.read_csv("../data/model_data/Aminoacid_transport.csv")
 
   #modify_model.add_aa_transport(cyano_model, aminoacid_data)
-  modify_model.add_aa_transport(cyano_model, aminoacid_data, constrain_uptake=True)
+  add_aa_transport(cyano_model, aminoacid_data, constrain_uptake=True)
 
 
 
-   #print(cyano_model.summary())
 #+end_src
 
 #+RESULTS:
@@ -184,142 +184,12 @@
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmpp2t9lfkn.lp
+: Read LP format model from file /tmp/tmp5m4jdumj.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1784 columns, 7992 nonzeros
-: Read LP format model from file /tmp/tmpmh_ya1nn.lp
+: Read LP format model from file /tmp/tmpg265nuna.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1784 columns, 7992 nonzeros
-
-** Limited uptake models - Only aminoacid exchange allowed
-#+begin_src jupyter-python :exports both
-  from auxomodel.modify_model import limit_carbon_secretion, limit_carbon_uptake, add_aa_transport
-
-  # Forbid secretion
-  # limit_carbon_secretion(cyano_leu)
-  # limit_carbon_secretion(cyano_trp)
-
-  # # Readd aminoacid secretion for those with evidence (Labarre et al., 1987)
-  # for model in [cyano_leu, cyano_trp]:
-  #     model.reactions.TRPtex.lower_bound = -1000.0
-  #     model.reactions.LEUtex.lower_bound = -1000.0
-  #     model.reactions.PHEtex.lower_bound = -1000.0
-  #     model.reactions.TYRtex.lower_bound = -1000.0
-  #     model.reactions.ALAtex.lower_bound = -1000.0
-  #     model.reactions.VALtex.lower_bound = -1000.0
-
-  #No organic acid uptake
-  limit_carbon_uptake(cyano_leu)
-  limit_carbon_uptake(cyano_trp)
-
-  # # Re-add uptake bounds for aminoacids with evidence for it
-  aminoacid_data = pd.read_csv("../data/model_data/Aminoacid_transport.csv")
-  add_aa_transport(cyano_leu, aminoacid_data, constrain_uptake=True)
-  add_aa_transport(cyano_trp, aminoacid_data, constrain_uptake=True)
-
-  # # Readd aminoacid uptake for those with evidence (Labarre et al., 1987)
-  # for model in [cyano_leu, cyano_trp]:
-  #     model.reactions.TRPtex.upper_bound = -1000.0
-  #     model.reactions.LEUtex.upper_bound = -1000.0
-  #     # model.reactions.PHEtex.upper_bound = -1000.0
-  #     # model.reactions.TYRtex.upper_bound = -1000.0
-  #     # model.reactions.ALAtex.upper_bound = -1000.0
-  #     # model.reactions.VALtex.upper_bound = -1000.0
-#+end_src
-
-#+RESULTS:
-#+begin_example
-  INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
-  INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
-  INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
-  INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
-  INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
-  INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
-  INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
-  INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
-  INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
-  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSperm
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for cys (CYSperm)
-  INFO:auxomodel.modify_model:Removed previous ile transport reaction: ILEperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for ile (ILEperm)
-  INFO:auxomodel.modify_model:Removed previous met transport reaction: METperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for met (METperm)
-  INFO:auxomodel.modify_model:Removed previous asn transport reaction: ASNperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for asn (ASNperm)
-  INFO:auxomodel.modify_model:Removed previous thr transport reaction: THRperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for thr (THRperm)
-  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
-  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
-  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
-  INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
-  INFO:auxomodel.modify_model:Removed previous asp transport reaction: ASPperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for asp (ASPperm)
-  INFO:auxomodel.modify_model:Removed previous arg transport reaction: ARGabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for arg (ARGabcpp)
-  INFO:auxomodel.modify_model:Removed previous his transport reaction: HISabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for his (HISabcpp)
-  INFO:auxomodel.modify_model:Removed previous lys transport reaction: LYSabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for lys (LYSabcpp)
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAabcpp
-  INFO:auxomodel.modify_model:Removed previous ala transport reaction: ALAperm
-  INFO:auxomodel.modify_model:Added ABC transporter for ala (ALAabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for ala (ALAperm)
-  INFO:auxomodel.modify_model:Removed previous gln transport reaction: GLNabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for gln (GLNabcpp)
-  INFO:auxomodel.modify_model:Removed previous gly transport reaction: GLYabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for gly (GLYabcpp)
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUabcpp
-  INFO:auxomodel.modify_model:Removed previous leu transport reaction: LEUperm
-  INFO:auxomodel.modify_model:Added ABC transporter for leu (LEUabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for leu (LEUperm)
-  INFO:auxomodel.modify_model:Removed previous pro transport reaction: PROabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for pro (PROabcpp)
-  INFO:auxomodel.modify_model:Removed previous ser transport reaction: SERabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for ser (SERabcpp)
-  INFO:auxomodel.modify_model:Removed previous val transport reaction: VALperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for val (VALperm)
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSperm
-  INFO:auxomodel.modify_model:Removed previous cys transport reaction: CYSabcpp
-  INFO:auxomodel.modify_model:Added ABC transporter for cys (CYSabcpp)
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for cys (CYSperm)
-  INFO:auxomodel.modify_model:Removed previous ile transport reaction: ILEperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for ile (ILEperm)
-  INFO:auxomodel.modify_model:Removed previous met transport reaction: METperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for met (METperm)
-  INFO:auxomodel.modify_model:Removed previous asn transport reaction: ASNperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for asn (ASNperm)
-  INFO:auxomodel.modify_model:Removed previous thr transport reaction: THRperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for thr (THRperm)
-  INFO:auxomodel.modify_model:Removed previous trp transport reaction: TRPperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for trp (TRPperm)
-  INFO:auxomodel.modify_model:Removed previous phe transport reaction: PHEperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for phe (PHEperm)
-  INFO:auxomodel.modify_model:Removed previous tyr transport reaction: TYRperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for tyr (TYRperm)
-  INFO:auxomodel.modify_model:Updated directionality of glutamate Na+ and H+ symports
-  INFO:auxomodel.modify_model:Removed previous asp transport reaction: ASPperm
-  INFO:auxomodel.modify_model:Added hypothetical proton symport for asp (ASPperm)
-#+end_example
 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
@@ -395,40 +265,40 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  2026-11-20 13:47:29,189 - PyCoMo - INFO - Logger initialized.
-  INFO:pycomo.1269645.ef4311a1:Logger initialized.
-  Read LP format model from file /tmp/tmppkzrf6z4.lp
+  2026-11-30 11:27:49,020 - PyCoMo - INFO - Logger initialized.
+  INFO:pycomo.1360912.1bba755b:Logger initialized.
+  Read LP format model from file /tmp/tmpmbdj1kdk.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmp189egu7k.lp
+  Read LP format model from file /tmp/tmpu9avrndq.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-20 13:47:31,132 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1269645.ef4311a1:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmphkhba2bl.lp
+  2026-11-30 11:27:50,807 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.1360912.1bba755b:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpgtfob2ah.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-20 13:47:32,018 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1269645.ef4311a1:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-20 13:47:32,020 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1269645.ef4311a1:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmp4ayu661r.lp
+  2026-11-30 11:27:52,035 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1360912.1bba755b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-30 11:27:52,037 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1360912.1bba755b:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp_9ltreir.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-11-30 11:27:56,435 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.1360912.1bba755b:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-11-30 11:27:56,436 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.1360912.1bba755b:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpw6vfz9tz.lp
   Reading time = 0.01 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-20 13:47:36,567 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1269645.ef4311a1:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-20 13:47:36,568 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1269645.ef4311a1:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpih1db58w.lp
-  Reading time = 0.01 seconds
-  : 2020 rows, 4192 columns, 15096 nonzeros
-  2026-11-20 13:47:43,174 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1269645.ef4311a1:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-11-20 13:47:43,175 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1269645.ef4311a1:Generated community model.
+  : 2021 rows, 4194 columns, 15102 nonzeros
+  2026-11-30 11:28:03,225 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.1360912.1bba755b:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-11-30 11:28:03,227 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.1360912.1bba755b:Generated community model.
   Objective
   =========
-  1.0 community_biomass = 0.04272967528078915
+  1.0 community_biomass = 0.042728583915727626
 
   Uptake
   ------
@@ -581,7 +451,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/cb632637b840513bbe174c5cd10f0ae17980ab23.png]]
+[[file:./.ob-jupyter/5d93e25ee05ecd8f44617d5239e36090d8801d6d.png]]
 
 #+begin_src jupyter-python :exports both
   from auxomodel.analyze_community_model import map_fixed_reactions_at_composition
