@@ -1,0 +1,387 @@
+#+Title: Analyzing proteomics data from cyano communities
+* Data loading
+#+begin_src R :session :results output :exports both
+  setwd("./notebooks")
+  library(tidyverse)
+
+  comp_files <- c("dia_msstats_20260808_A10A12Control_pcc6803.tsv",
+                  "dia_msstats_20260808_A7A9Control_pcc6803.tsv",
+                  "dia_msstats_20260808_B1B3Control_pcc6803.tsv")
+
+  pairwise_comparisons <- list()
+  for(file in comp_files){
+    pairwise_comparisons[[file]] <- read_tsv(paste0("../data/cyano_proteomics/20260828_searchedWithEnclopeDIA/",file)) %>%
+      mutate(dataset = as.character(file),
+             comparison = case_when(
+               str_detect(dataset, "A7A9") ~ "WT + Leu",
+               str_detect(dataset, "A10A12") ~ "WT + Trp",
+               str_detect(dataset, "B1B3") ~ "WT"
+             )) %>%
+      filter(ambig == "no") %>%        
+      #filter(log2FC != 1 & log2FC != -1) %>% #filter(log2FC != "Inf" & log2FC != "-Inf") %>%
+      mutate(Significant = case_when(
+               log2FC >= 1 & adj.pvalue <= 0.01 ~ "Up",
+               log2FC <= 1 & adj.pvalue <= 0.01 ~ "Down",
+               .default = "NS"
+             ))
+  }
+  pairwise_comparisons <- pairwise_comparisons %>% reduce(rbind)
+
+  well_anotations <- read.csv("../data/cyano_proteomics/20260828_searchedWithEnclopeDIA/layout_20260808_Intensities_pcc6803.csv") %>%
+    mutate(experiment = str_replace(experiment, "\\?", "Δ"))
+
+  # Intensities
+  intensities <- read_tsv(paste0("../data/cyano_proteomics/20260828_searchedWithEnclopeDIA/",
+                                 "intensites_median_normalised.tsv")) %>%
+    left_join(., well_anotations, by = "originalRUN")
+#+end_src
+
+#+RESULTS:
+#+begin_example
+── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.2.1     ✔ readr     2.1.5
+✔ forcats   1.0.1     ✔ stringr   1.6.0
+✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+✔ lubridate 1.9.5     ✔ tidyr     1.3.2
+✔ purrr     1.2.2     
+── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
+indexing dia_msstats_20260808_A10A12Control_pcc6803.tsv [==========================================================================================================================] 231.83GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
+dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, ImputationPercentage, Length
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing dia_msstats_20260808_A7A9Control_pcc6803.tsv [============================================================================================================================] 546.49GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
+dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, ImputationPercentage, Length
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing dia_msstats_20260808_B1B3Control_pcc6803.tsv [============================================================================================================================] 601.42GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
+dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, ImputationPercentage, Length
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+indexing intensites_median_normalised.tsv [==================================================--------------------------------------------------------------------------------------] 716.83GB/s, eta:  0sindexing intensites_median_normalised.tsv [==========================================================================================================================================] 4.63GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 129004 Columns: 46
+── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Delimiter: "\t"
+chr (29): Protein, originalRUN, GROUP, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontol...
+dbl (16): RUN, LogIntensities, SUBJECT, TotalGroupMeasurements, NumMeasuredFeature, MissingPercentage.x, NumImputedFeature, log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage.y, Imputati...
+lgl  (1): more50missing
+
+ℹ Use `spec()` to retrieve the full column specification for this data.
+ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
+#+end_example
+
+* Analysis
+** Pairwise comparison
+#+begin_src R :session :results output :exports both
+  library(ggplot2)
+  library(ggrepel)
+
+  pairwise_comparisons %>%
+    filter(Label != "WT") %>%
+    ggplot(aes(x = log2FC, y = -log10(adj.pvalue), fill = Significant))+
+    geom_point(alpha = 0.2, size = 2.5, stroke = 0, shape = 21, color = "black")+
+    geom_hline(yintercept = -log10(0.01), linetype = "dotted", color = "#3d3d3d", linewidth = 0.9) +
+    geom_vline(xintercept = c(-1, 1), linetype = "dotted", color = "#3d3d3d", linewidth = 0.9)+
+    scale_fill_manual(values = c("Up" = "#e48a4f", "Down" = "#74c5ac", "NS" = "grey"))+
+    geom_text_repel(
+      #data = subset(pairwise_comparisons, gene_names_primary %in% genes_to_label),
+      data = ~ .x %>% filter(adj.pvalue < 0.01, abs(log2FC) > 1),
+      aes(label = gene_names_primary),
+      color = "#3d3d3d",
+      size = 4,
+      box.padding = 0.3,
+      point.padding = 0.3,
+      segment.size = 0.2,
+      max.overlaps = 50
+    ) +
+    xlab("Log2(Fold Change)") +
+    ylab("-Log10(adj.pvalue)") +
+    theme_bw(base_size = 20) +
+    facet_grid(~Label)+
+    theme(
+      axis.text = element_text(color = "#3d3d3d"),
+      axis.title = element_text(size = 11),
+      legend.position = "none",
+      plot.title = element_text(hjust = 0.5, size = 16, face = "bold"),
+      plot.subtitle = element_blank(),
+      panel.border = element_rect(color = "grey", linewidth = 1.2)
+    )
+  ggsave("../results/figures/proteomics/volcano_all.png")
+#+end_src
+
+** GSEA on comparisons
+#+begin_src R :session :results output :exports both
+  library(fgsea)
+  library(ggpubr)
+
+  pathways <- intensities %>%
+    summarize(.by = Entry,
+              #c(Protein, gene_names_ordered_locus, gene_names_primary, `Protein names`, Pathway),
+              #pathway = first(`Gene ontology (GO)`)) %>%
+              pathway = first(Pathway) %>% str_remove("PATHWAY: ") %>% str_remove_all(". \\{.*\\}")) %>%
+    filter(!is.na(pathway)) %>%
+    separate_longer_delim(pathway, "; ") %>%
+    split(x = .$Entry, f = .$pathway)
+
+
+  # Run one gsea for every dataset
+  experiments <- pairwise_comparisons %>%
+    filter(Label != "WT") %>%
+    pull(Label) %>%
+    unique()
+  comparisons <- pairwise_comparisons %>%
+    pull(comparison) %>%
+    unique()
+
+  results <- list()
+  for(comp_id in comparisons){
+    for(exp_id in experiments){
+      sorted_list <- pairwise_comparisons %>%
+        filter(Label == exp_id,
+               comparison == comp_id) %>%
+        # Sort by T-test statistic
+        filter(!is.na(Tvalue)) %>%
+        arrange(desc(Tvalue))
+      sorted_vector <- sorted_list$Tvalue
+      names(sorted_vector) <- sorted_list$Entry
+      # Run GSEA
+      comp_label <- paste(exp_id %>%
+                          str_replace("(.*?)_auxo", "Δ\\1") %>% str_replace("_", "\\+"),
+                          "vs",
+                          comp_id %>%
+                          str_replace("(.*?)_auxo", "Δ\\1") %>% str_replace("_", "\\+"))
+      results[[comp_label]] <- fgsea(
+        pathways = pathways,
+        stats = sorted_vector
+      ) %>%
+        mutate(comparison = comp_label)
+    }
+  }
+  results <- results %>% reduce(rbind)
+
+  # Get significant
+  pathway_order <- results %>%
+      group_by(pathway) %>%
+      summarise(
+        n_sig = sum(padj < 0.05),
+        mean_nes = mean(NES),
+        .groups = "drop"
+      ) %>%
+      arrange(n_sig, mean_nes) %>%
+      filter(n_sig > 0) %>% # At least significant in one set
+      pull(pathway)
+  plot_df <- results %>%
+    filter(pathway %in% pathway_order) %>%
+    # Remove uninteresting comparisons
+    filter(!comparison %in% c("WT+Leu vs WT + Trp")) %>%
+    mutate(
+      pathway = factor(pathway, levels = pathway_order),
+      is_sig  = factor(padj < 0.05, levels = c(TRUE, FALSE)),
+      neg_log10_padj = -log10(padj)
+    )
+
+  # Plot
+  plot_df %>%
+    ggplot(aes(x = comparison, y = pathway)) +
+    geom_point(
+      aes(
+        fill  = NES,
+        size  = neg_log10_padj,
+        color = is_sig,
+        alpha = is_sig
+      ),
+      shape  = 21,
+      stroke = 1.1
+    ) +
+    geom_text(
+      data = filter(plot_df, padj < 0.05),
+      aes(label = sprintf("%.2f", NES)),
+      size = 5,
+      fontface = "bold",
+      color = "grey15",
+      nudge_x = 0.18,
+      nudge_y = 0.1
+    ) +
+    scale_fill_viridis_c(
+      #option = "magma",
+      #direction = -1,
+      name = "Normalized\nEnrichment Score (NES)"    
+    ) +
+    scale_size_continuous(
+      range = c(5, 15),
+      name = expression(-log[10](italic(p)[adj]))
+    ) +
+    scale_color_manual(
+      values = c("TRUE" = "black", "FALSE" = "grey75"),
+      labels = c("TRUE" = "FDR < 0.05", "FALSE" = "Not significant"),
+      name = "Significance"
+    ) +
+    scale_alpha_manual(
+      values = c("TRUE" = 1, "FALSE" = 0.30),
+      guide = "none"
+    ) +
+    scale_y_discrete(labels = function(x) str_wrap(x, width = 28)) +
+    scale_x_discrete(expand = expansion(mult = c(0.10, 0.16))) +
+    labs(
+      ## title = "Shared Metabolic Pathway Enrichment Across Independent Datasets",
+      ## subtitle = "Top enriched pathways by protein abundance (at most 3 significant per comparison)",
+      x = NULL,
+      y = NULL
+    ) +
+    theme_pubclean(base_size = 30) +
+    theme(
+      ## panel.grid.major = element_line(color = "grey90", linewidth = 0.4),
+      ## panel.grid.minor = element_blank(),
+      axis.text.x = element_text(face = "bold", color = "grey15", angle = 25, hjust = 1),
+      #axis.text.y = element_text(face = "bold", color = "grey15"),
+      ## plot.title = element_text(face = "bold", size = 13),
+      ## plot.subtitle = element_text(color = "grey40", size = 10),
+      legend.position = "right"
+    )
+  ggsave("../results/figures/proteomics/gsea_relative_pathways.png")
+#+end_src
+
+** GSEA on metabolic pathways
+
+#+begin_src R :session :results output :exports both
+  library(fgsea)
+  library(ggpubr)
+
+  pathways <- intensities %>%
+    summarize(.by = Entry,
+              #c(Protein, gene_names_ordered_locus, gene_names_primary, `Protein names`, Pathway),
+              pathway = first(`Gene ontology (biological process)`)) %>%
+              #pathway = first(Pathway) %>% str_remove("PATHWAY: ") %>% str_remove_all(". \\{.*\\}")) %>%
+    filter(!is.na(pathway)) %>%
+    separate_longer_delim(pathway, "; ") %>%
+    split(x = .$Entry, f = .$pathway)
+
+
+  # Run one gsea for every dataset
+  experiments <- intensities$experiment %>% unique()
+  results <- list()
+  for(exp_id in experiments){
+    sorted_list <- intensities %>%
+      # Get median intensity and sort by it
+      summarize(
+        .by = c(Entry, originalRUN, GROUP, experiment),
+        LogIntensity = first(LogIntensities)
+      ) %>%
+      summarize(
+        .by = c(Entry, GROUP, experiment),
+        MeanIntensity = mean(LogIntensity)
+      ) %>%
+      filter(experiment == as.character(exp_id)) %>%
+      arrange(desc(MeanIntensity)) %>%
+      select(-GROUP)
+    # Sort list
+    sorted_vector <- sorted_list$MeanIntensity
+    names(sorted_vector) <- sorted_list$Entry
+    # Run gsea
+    results[[exp_id]] <- fgsea(
+      pathways = pathways,
+      stats = sorted_vector,
+      # minSize = 1,
+      scoreType = "pos"
+    ) %>%
+      mutate(experiment = exp_id)
+  }
+
+  # Bind all results
+  results <- results %>% reduce(rbind)
+
+  # Get significant and order them
+  pathway_order <- results %>%
+    group_by(pathway) %>%
+    summarise(
+      n_sig = sum(padj < 0.05),
+      mean_nes = mean(NES),
+      .groups = "drop"
+    ) %>%
+    arrange(n_sig, mean_nes) %>%
+    filter(n_sig > 0) %>% # At least significant in one set
+    pull(pathway)
+  plot_df <- results %>%
+    filter(pathway %in% pathway_order) %>%
+    mutate(
+      pathway = factor(pathway, levels = pathway_order),
+      is_sig  = factor(padj < 0.05, levels = c(TRUE, FALSE)),
+      neg_log10_padj = -log10(padj)
+    )
+
+  # Plot
+  plot_df %>%
+    ggplot(aes(x = experiment, y = pathway)) +
+    geom_point(
+      aes(
+        fill  = NES,
+        size  = neg_log10_padj,
+        color = is_sig,
+        alpha = is_sig
+      ),
+      shape  = 21,
+      stroke = 1.1
+    ) +
+    geom_text(
+      data = filter(plot_df, padj < 0.05),
+      aes(label = sprintf("%.2f", NES)),
+      size = 5,
+      fontface = "bold",
+      color = "grey15",
+      nudge_x = 0.18,
+      nudge_y = 0.1
+    ) +
+    scale_fill_viridis_c(
+      #option = "magma",
+      #direction = -1,
+      name = "Normalized\nEnrichment Score (NES)",
+      limits = c(-3, 6)
+    ) +
+    scale_size_continuous(
+      range = c(5, 15),
+      name = expression(-log[10](italic(p)[adj]))
+    ) +
+    scale_color_manual(
+      values = c("TRUE" = "black", "FALSE" = "grey75"),
+      labels = c("TRUE" = "FDR < 0.05", "FALSE" = "Not significant"),
+      name = "Significance"
+    ) +
+    scale_alpha_manual(
+      values = c("TRUE" = 1, "FALSE" = 0.30),
+      guide = "none"
+    ) +
+    scale_y_discrete(labels = function(x) str_wrap(x, width = 28)) +
+    scale_x_discrete(expand = expansion(mult = c(0.10, 0.16))) +
+    labs(
+      ## title = "Shared Metabolic Pathway Enrichment Across Independent Datasets",
+      ## subtitle = "Top enriched pathways by protein abundance (at most 3 significant per experiment)",
+      x = NULL,
+      y = NULL
+    ) +
+    theme_pubclean(base_size = 30) +
+    theme(
+      ## panel.grid.major = element_line(color = "grey90", linewidth = 0.4),
+      ## panel.grid.minor = element_blank(),
+      axis.text.x = element_text(face = "bold", color = "grey15", angle = 25, hjust = 1),
+      #axis.text.y = element_text(face = "bold", color = "grey15"),
+      ## plot.title = element_text(face = "bold", size = 13),
+      ## plot.subtitle = element_text(color = "grey40", size = 10),
+      legend.position = "right"
+    )
+  ggsave("../results/figures/proteomics/gsea_abundance_go.png")
+#+end_src
+
+#+RESULTS:
