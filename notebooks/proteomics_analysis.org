@@ -38,17 +38,8 @@
 
 #+RESULTS:
 #+begin_example
-── Attaching core tidyverse packages ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
-✔ dplyr     1.2.1     ✔ readr     2.1.5
-✔ forcats   1.0.1     ✔ stringr   1.6.0
-✔ ggplot2   4.0.3     ✔ tibble    3.3.1
-✔ lubridate 1.9.5     ✔ tidyr     1.3.2
-✔ purrr     1.2.2     
-── Conflicts ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
-✖ dplyr::filter() masks stats::filter()
-✖ dplyr::lag()    masks stats::lag()
-ℹ Use the conflicted package (<http://conflicted.r-lib.org/>) to force all conflicts to become errors
-indexing dia_msstats_20260808_A10A12Control_pcc6803.tsv [==========================================================================================================================] 231.83GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+Error in setwd("./notebooks") : cannot change working directory
+indexing dia_msstats_20260808_A10A12Control_pcc6803.tsv [==========================================================================================================================] 449.82GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: "\t"
 chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
@@ -56,7 +47,7 @@ dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, Imputat
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing dia_msstats_20260808_A7A9Control_pcc6803.tsv [============================================================================================================================] 546.49GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+indexing dia_msstats_20260808_A7A9Control_pcc6803.tsv [============================================================================================================================] 423.34GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: "\t"
 chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
@@ -64,7 +55,7 @@ dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, Imputat
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing dia_msstats_20260808_B1B3Control_pcc6803.tsv [============================================================================================================================] 601.42GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
+indexing dia_msstats_20260808_B1B3Control_pcc6803.tsv [============================================================================================================================] 477.31GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 8876 Columns: 36
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: "\t"
 chr (27): Protein, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontology (GO), Gene ontol...
@@ -72,7 +63,7 @@ dbl  (9): log2FC, SE, Tvalue, DF, pvalue, adj.pvalue, MissingPercentage, Imputat
 
 ℹ Use `spec()` to retrieve the full column specification for this data.
 ℹ Specify the column types or set `show_col_types = FALSE` to quiet this message.
-indexing intensites_median_normalised.tsv [==================================================--------------------------------------------------------------------------------------] 716.83GB/s, eta:  0sindexing intensites_median_normalised.tsv [==========================================================================================================================================] 4.63GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 129004 Columns: 46
+indexing intensites_median_normalised.tsv [=============================-----------------------------------------------------------------------------------------------------------] 988.65GB/s, eta:  0sindexing intensites_median_normalised.tsv [==========================================================================================================================================] 2.46GB/s, eta:  0s                                                                                                                                                                                                                                            Rows: 129004 Columns: 46
 ── Column specification ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 Delimiter: "\t"
 chr (29): Protein, originalRUN, GROUP, Label, issue, Entry, ambig, gene_names_ordered_locus, gene_names_primary, Gene names  (synonym ), Protein names, Function [CC], Catalytic activity, Gene ontol...
@@ -84,6 +75,45 @@ lgl  (1): more50missing
 #+end_example
 
 * Analysis
+** New pairwise comparison (ΔleuB vs ΔtrpF)
+#+begin_src R :session :results output :exports both
+  library(broom)
+
+  test <- intensities %>%
+    filter(experiment %in% c("ΔleuB + Leu", "ΔtrpF + Trp")) %>%
+    # Get only intensities
+    summarize(
+      .by = c(Entry, Protein, originalRUN, GROUP, experiment),
+      LogIntensities = first(LogIntensities)
+    ) %>%
+    # Remove proteins with only counts in one experiment or less than two counts per experiment
+    filter(
+      .by = c(Entry, experiment),
+      n() >= 2
+    ) %>%
+    filter(.by = Entry,
+           n_distinct(experiment) == 2) %>%
+    # T.test between experiments (TrpF vs LeuB)
+    mutate(
+      experiment = factor(experiment, levels = c("ΔtrpF + Trp", "ΔleuB + Leu"))
+    ) %>%
+    summarize(
+      .by = c(Entry),
+      broom::tidy(t.test(LogIntensities~experiment))
+    ) %>%
+    select(Entry, statistic, p.value, estimate) %>%
+    # Harmonize names with other data
+    mutate(adj.pvalue = p.adjust(p.value, method = "BH"),
+           Label = "TrpF_auxo",
+           comparison = "LeuB_auxo")  %>%
+    rename(pvalue = p.value,
+           Tvalue = statistic,
+           Log2FC = estimate)
+
+
+  all_comparisons <- bind_rows(pairwise_comparisons, test)
+#+end_src
+
 ** Pairwise comparison
 #+begin_src R :session :results output :exports both
   library(ggplot2)
@@ -138,20 +168,22 @@ lgl  (1): more50missing
 
 
   # Run one gsea for every dataset
-  experiments <- pairwise_comparisons %>%
+  experiments <- all_comparisons %>%
     filter(Label != "WT") %>%
     pull(Label) %>%
     unique()
-  comparisons <- pairwise_comparisons %>%
+  comparisons <- all_comparisons %>%
     pull(comparison) %>%
     unique()
 
   results <- list()
   for(comp_id in comparisons){
     for(exp_id in experiments){
-      sorted_list <- pairwise_comparisons %>%
+      current_list <- all_comparisons %>%
         filter(Label == exp_id,
-               comparison == comp_id) %>%
+               comparison == comp_id)
+      if(nrow(current_list) == 0){next} # Skip empty combinations
+      sorted_list <- current_list %>%
         # Sort by T-test statistic
         filter(!is.na(Tvalue)) %>%
         arrange(desc(Tvalue))
