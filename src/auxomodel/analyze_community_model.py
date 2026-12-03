@@ -145,3 +145,42 @@ def map_fixed_reactions_at_composition(community_model: pycomo.CommunityModel, n
     community_model.apply_fixed_growth_rate(0.08) # Just to set it at a reasonable number
     
     return growth_df
+
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
+def plot_growth_curves(models, n_points=21):
+    """Plots max. growth-composition on a list of community models"""
+    names = [getattr(cm, "name", None) or f"Model {i}" for i, cm in enumerate(models)]
+    if len(set(names)) < len(names):
+        names = [f"{i}: {n}" for i, n in enumerate(names)]
+
+    rows = []
+    sp1_names = set()
+    for cm, label in zip(models, names):
+        sp1, sp2 = cm.get_member_names()[:2]
+        sp1_names.add(sp1)
+        orig = cm.abundance_dict.copy() if getattr(cm, "abundance_dict", None) else None
+        for f in np.linspace(0, 1, n_points):
+            cm.apply_fixed_abundance({sp1: float(f), sp2: float(1.0 - f)})
+            sol = cm.model.optimize()
+            growth = 0.0 if str(sol.status) != "optimal" else sol.objective_value
+            rows.append({"model": label, "Species 1 (%)": f * 100, "growth": growth})
+        if orig:
+            cm.apply_fixed_abundance(orig)
+
+    sns.set_theme(style="white", context="paper", palette="deep", font_scale=1.2)
+    ax = sns.lineplot(
+        pd.DataFrame(rows),
+        x="Species 1 (%)",
+        y="growth",
+        hue="model",
+        style="model",
+        markers=True,
+    )
+    if len(sp1_names) == 1:
+        ax.set_xlabel(f"{sp1_names.pop()} (%)")
+    return ax
