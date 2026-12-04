@@ -27,9 +27,6 @@
 
 
 #+RESULTS:
-: Set parameter Username
-: Set parameter LicenseID to value 2873879
-: Academic license - for non-commercial use only - expires 2027-10-12
 : /home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
 :   warn("need to pass in a list")
 
@@ -71,8 +68,7 @@
 
   limit_carbon_uptake(cyano_model)
 
-  # The model does not include a tryptophan permease (or any aromatic aminoacid transporter), so the tryptophan auxotroph cannot grow
-  # Using the data of Labarre et al., (1987), We can add aminoacids which are known to be uptaken and secreted to the model
+  # Using the data of Labarre et al. (1987), We can add aminoacids which are known to be uptaken and secreted to the model
   import pandas as pd
   aminoacid_data = pd.read_csv("../data/model_data/Aminoacid_transport.csv")
 
@@ -187,13 +183,484 @@
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmp1xvyu7ck.lp
-: Reading time = 0.00 seconds
-: : 815 rows, 1784 columns, 7992 nonzeros
-: Read LP format model from file /tmp/tmp1sv4k8b4.lp
-: Reading time = 0.00 seconds
-: : 815 rows, 1784 columns, 7992 nonzeros
 
+* Single-species model analysis
+** Biomass reaction analysis
+#+begin_src jupyter-python :exports both :eval query
+  import pandas as pd
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  biomass_rxn = cyano_model.reactions.BIOMASS_Ec_SynAuto
+  b_met = biomass_rxn.metabolites
+  target_aas = {"arg__L_c", "his__L_c", "lys__L_c", "ala__L_c",
+                      "gln__L_c", "gly_c", "leu__L_c",
+                      "pro__L_c", "ser__L_c", "val__L_c",
+                      "cys__L_c", "ile__L_c", "met__L_c",
+                      "asn__L_c", "thr__L_c", "trp__L_c",
+                      "phe__L_c", "tyr__L_c", "glu__L_c", "asp__L_c"}
+
+  aa_met = []
+  for met, stoich in b_met.items():
+      if met.id in target_aas:
+          aa_met.append({
+              "metabolite": met.id,
+              "abundance": stoich
+          })
+  aa_met = pd.DataFrame(aa_met)
+
+  # Plot
+  aa_met['abundance'] = aa_met['abundance'].abs()
+  aa_met['metabolite'] = aa_met['metabolite'].str.replace("(__L)?_c$", "", regex = True).str.capitalize()
+  aa_met_sorted = aa_met.sort_values("abundance", ascending=False)
+  highlight = {"Leu", "Trp"}
+  aa_met_sorted["is_highlighted"] = aa_met_sorted["metabolite"].isin(highlight)
+
+  plt.figure(figsize=(10, 5))
+  g = sns.barplot(data=aa_met_sorted,
+                  x="metabolite", y="abundance",
+                  hue = "is_highlighted",
+                  palette={True: "crimson", False: "lightgray"})
+
+  plt.title("Amino Acid Stoichiometry in Biomass Reaction")
+  plt.xlabel("")
+  g.legend_.remove()
+  plt.ylabel("Abundance (mmol/gDW)")
+  plt.xticks(rotation=45, ha="right")
+  plt.tight_layout()
+  plt.show()
+  g.get_figure().savefig("../results/figures/general/aa_stoichiometry.png")
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/841730be2d4b416d05b12bcd092bd8f81cfc5371.png]]
+
+** Feasible aminoacid secretion
+#+begin_src jupyter-python :exports code :eval query
+  from cobra.flux_analysis import production_envelope
+
+  target_reactions = ['EX_trp__L_e', 'EX_leu__L_e']
+
+  envelopes = []
+  for rxn in target_reactions:
+      env = production_envelope(
+          cyano_model,
+          objective = 'BIOMASS_Ec_SynAuto',
+          reactions = rxn,
+          carbon_sources= 'EX_co2_e',
+          points = 30
+      )
+      env = env.rename(columns={rxn: "secretion_flux"})
+      env["Product"] = rxn[3:6].capitalize() # Clean aa name
+      envelopes.append(env)
+
+  df_env = pd.concat(envelopes, ignore_index=True)
+
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  palette = sns.color_palette("tab10", n_colors=len(target_reactions))
+  sns.set_theme(style="white", context="paper", 
+                  palette="deep", font_scale=1.2)
+  fig, ax = plt.subplots(figsize=(8, 5))
+
+  for (label, group), color in zip(df_env.groupby("Product", sort=False), palette):
+      ax.fill_between(
+          group["flux_maximum"],
+          group["secretion_flux"],
+          #group["flux_minimum"],
+          color=color,
+          alpha=0.12,
+      )
+
+  g = sns.lineplot(
+      data=df_env,
+      y="secretion_flux",
+      x="flux_maximum",
+      hue="Product",
+      palette=palette,
+      linewidth=2.2,
+      ax=ax,
+  )
+  ax.set_ylabel("Maximum Secretion Flux (mmol/gDW·h)")
+  ax.set_xlabel("Growth Rate ($\\mu$) (h$^{-1}$)")
+  plt.tight_layout()
+  g.get_figure().savefig("../results/figures/general/aa_production.png")
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/bd9b44ab13500290e00994cab1a23abbcbdd40e6.png]]
+
+Theoretical maximum growth rate supported by each secretion flux (divided by metabolite abundance in biomass)
+
+#+begin_src jupyter-python :exports code :eval query
+
+  growth_supported = df_env.merge(aa_met, how = 'left',
+                                 right_on = 'metabolite', left_on = 'Product',
+                                 validate = 'm:1')
+  growth_supported['supported'] = growth_supported['secretion_flux']/growth_supported['abundance']
+
+  fig, ax = plt.subplots(figsize=(8, 5))
+  for (label, group), color in zip(growth_supported.groupby("Product", sort=False), palette):
+        ax.fill_between(
+            group["flux_maximum"],
+            group["supported"],
+            #group["flux_minimum"],
+            color=color,
+            alpha=0.12,
+        )
+  g = sns.lineplot(
+        data=growth_supported,
+        x="flux_maximum",
+        y="supported",
+        hue="Product",
+        palette=palette,
+        #linewidth=2.2,
+        ax=ax,
+    )
+  g.set_ylabel("Theoretical Growth Supported by Max. Secretion (h$^{-1}$)")
+  g.set_xlabel("Secreting Species Growth Rate ($\\mu$) (h$^{-1}$)")
+  ax.axhline(y=cyano_model.slim_optimize(), color='black', linestyle='--')
+  ax.annotate(
+      "Wild-type $\\mu_{max}$",
+      xy=(0.18, cyano_model.slim_optimize()),                  # x in axes fraction (0–1), y in data units
+      xycoords=ax.get_yaxis_transform(), # mixes axes-x with data-y
+      xytext=(0, 5),                     # offset 5 points upward so text doesn't touch the line
+      textcoords="offset points",
+      ha="right",
+      va="bottom",
+      #color="crimson",
+      fontsize=11,
+      )
+  g.set_ylim(bottom = 0, top = 0.1)
+  g.set_xlim(left = 0)
+  plt.tight_layout()
+  g.get_figure().savefig("../results/figures/general/aa_supported.png")
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/9d3fc4654e48ebf095605da11a901f3b243a424a.png]]
+
+** Resistance to lethal mutations
+*** Functions
+
+#+begin_src jupyter-python :exports both
+  import pycomo
+  import cobra
+  from cobra.flux_analysis import single_gene_deletion
+  import pandas as pd
+  import math
+
+  def screen_single_gene_lethality(
+      model: cobra.Model,
+      #gene_list: list[str | cobra.Gene] | None = None,
+      threshold: float = 0.01,
+      processes: int | None = None,
+  ) -> pd.DataFrame:
+      """Screen single-gene knockouts for lethality in a COBRApy metabolic model.
+      All genes screened
+
+      Args:
+          model: A COBRApy metabolic model.
+          threshold: Minimum fraction of wild-type growth required to survive
+              (default 0.01, i.e., <1% of wild-type growth is classified as lethal).
+          processes: Number of CPU cores for parallel execution.
+
+      Returns:
+          DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
+          growth_ratio, status, and is_lethal.
+      """
+      wt_growth = model.slim_optimize()
+      if pd.isna(wt_growth) or wt_growth <= 0:
+          raise ValueError(
+              f"Wild-type model is non-viable or infeasible (growth={wt_growth})."
+          )
+
+      deletions = single_gene_deletion(
+          model,
+          #gene_list=gene_list,
+          processes=processes,
+      )
+
+      # COBRApy stores knocked-out identifiers as Python sets in the 'ids'
+      gene_ids = [next(iter(gene_set)) for gene_set in deletions["ids"]]
+      gene_names = [model.genes.get_by_id(gid).name for gid in gene_ids]
+      # Get also subsystems for further analysis
+      subsystems = []
+      for gene in gene_ids:
+          gene_subsystems = []
+          rxns = [rxn for rxn in model.genes.get_by_id(gene).reactions]
+          for rxn in rxns:
+              gene_subsystems.append(rxn.subsystem)
+          gene_subsystems = math.nan if len(gene_subsystems) == 0 else gene_subsystems
+          subsystems.append(gene_subsystems)
+
+      # Infeasible knockouts return NaN growth; treat them as zero growth
+      ko_growth = deletions["growth"].fillna(0.0).to_numpy()
+      status = deletions["status"].to_numpy()
+      growth_ratio = ko_growth / wt_growth
+
+      is_lethal = (status != "optimal") | (growth_ratio < threshold)
+
+      results = pd.DataFrame(
+          {
+              "gene_id": gene_ids,
+              "gene_name": gene_names,
+              "subsystems": subsystems,
+              "ko_growth": ko_growth,
+              "wt_growth": wt_growth,
+              "growth_ratio": growth_ratio,
+              "status": status,
+              "is_lethal": is_lethal,
+          }
+      )
+
+      return results.sort_values(
+          by=["is_lethal", "growth_ratio", "gene_id"],
+          ascending=[False, True, True],
+      ).reset_index(drop=True)
+
+  def screen_single_gene_lethality_community(
+      com_model: pycomo.CommunityModel,
+      #gene_list: list[str | cobra.Gene] | None = None,
+      threshold: float = 0.01,
+      processes: int | None = None,
+  ) -> pd.DataFrame:
+      """Screen single-gene knockouts for lethality in a pycomo community metabolic model.
+      All genes screened
+
+      Args:
+          model: A COBRApy metabolic model.
+          threshold: Minimum fraction of wild-type growth required to survive
+              (default 0.01, i.e., <1% of wild-type growth is classified as lethal).
+          processes: Number of CPU cores for parallel execution.
+
+      Returns:
+          DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
+          growth_ratio, status, and is_lethal.
+      """
+      max_growth = com_model.max_growth_rate()
+      if pd.isna(max_growth) or max_growth <= 0:
+          raise ValueError(
+              f"Wild-type model is non-viable or infeasible (growth={max_growth})."
+          )
+
+      # Set model fixed to a percentage of max growth, lethal genes will be infeasible
+      com_model.convert_to_fixed_growth_rate()
+      com_model.apply_fixed_growth_rate(max_growth*threshold)
+      deletions = single_gene_deletion(
+          com_model.model,
+          #gene_list=gene_list,
+          processes=processes,
+      )
+
+      # COBRApy stores knocked-out identifiers as Python sets in the 'ids'
+      gene_ids = [next(iter(gene_set)) for gene_set in deletions["ids"]]
+      gene_names = [com_model.model.genes.get_by_id(gid).name for gid in gene_ids]
+      # Get also subsystems for further analysis
+      subsystems = []
+      for gene in gene_ids:
+          gene_subsystems = []
+          rxns = [rxn for rxn in com_model.model.genes.get_by_id(gene).reactions]
+          for rxn in rxns:
+              gene_subsystems.append(rxn.subsystem)
+          gene_subsystems = math.nan if len(gene_subsystems) == 0 else gene_subsystems
+          subsystems.append(gene_subsystems)
+
+      # Infeasible knockouts return NaN growth; treat them as zero growth
+      ko_growth = deletions["growth"].fillna(0.0).to_numpy()
+      status = deletions["status"].to_numpy()
+      growth_ratio = ko_growth / max_growth # This will always be 1 in community models (fixed growth rate)
+
+      is_lethal = (status != "optimal") | (growth_ratio < threshold)
+
+      results = pd.DataFrame(
+          {
+              "gene_id": gene_ids,
+              "gene_name": gene_names,
+              "ko_growth": ko_growth,
+              "max_growth": max_growth,
+              "growth_ratio": growth_ratio,
+              "status": status,
+              "is_lethal": is_lethal,
+          }
+      )
+
+      return results.sort_values(
+          by=["is_lethal", "growth_ratio", "gene_id"],
+          ascending=[False, True, True],
+      ).reset_index(drop=True)
+#+end_src
+
+#+RESULTS:
+
+*** Eval
+#+begin_src jupyter-python :exports both
+  single_lethality_wt = screen_single_gene_lethality(cyano_model)
+
+  with cyano_trp as model:
+      model.reactions.EX_trp__L_e.lower_bound = -1000.0
+      single_lethality_trp = screen_single_gene_lethality(model)
+
+  with cyano_leu as model:
+      model.reactions.EX_leu__L_e.lower_bound = -1000.0
+      single_lethality_leu = screen_single_gene_lethality(model)
+
+  # com_wt_lethality = screen_single_gene_lethality_community(
+  #     pycomo.CommunityModel([
+  #         pycomo.SingleOrganismModel(cyano_model, "WT_1"),
+  #         pycomo.SingleOrganismModel(cyano_model, "WT_2"),
+  #     ]),
+  #     "WT_WT"
+  # )
+  com_lethality = screen_single_gene_lethality_community(community_model)
+
+  # Harmonize gene names
+  com_lethality['species'] = com_lethality['gene_id'].str.extract(r'(dleu|dtrp)_')
+  com_lethality['gene_name'] = com_lethality['gene_name'].str.replace(r'(dleu|dtrp)_',
+                                                                      '', regex = True)
+
+  com_lethality_trp = com_lethality[com_lethality['species'] == 'dtrp']
+  com_lethality_leu = com_lethality[com_lethality['species'] == 'dleu']
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+: 2026-12-03 15:37:41,224 - PyCoMo - INFO - New round: lb: 0.0, ub: 1000.0, x: 2e-06
+: INFO:pycomo.16532.6dd68bdb:New round: lb: 0.0, ub: 1000.0, x: 2e-06
+# [goto error]
+#+begin_example
+  ---------------------------------------------------------------------------
+  GurobiError                               Traceback (most recent call last)
+  Cell In[24], line 18
+       14 #         pycomo.SingleOrganismModel(cyano_model, "WT_2"),
+       15 #     ]),
+       16 #     "WT_WT"
+       17 # )
+  ---> 18 com_lethality = screen_single_gene_lethality_community(community_model)
+       19 
+       20 # Harmonize gene names
+       21 com_lethality['species'] = com_lethality['gene_id'].str.extract(r'(dleu|dtrp)_')
+
+  Cell In[23], line 95, in screen_single_gene_lethality_community(com_model, threshold, processes)
+       91     Returns:
+       92         DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
+       93         growth_ratio, status, and is_lethal.
+       94     """
+  ---> 95     max_growth = com_model.max_growth_rate()
+       96     if pd.isna(max_growth) or max_growth <= 0:
+       97         raise ValueError(
+       98             f"Wild-type model is non-viable or infeasible (growth={max_growth})."
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/pycomo/pycomo_models.py:2562, in CommunityModel.max_growth_rate(self, minimal_abundance, return_abundances, sensitivity)
+     2559 try:
+     2560     # run fba
+     2561     logger.debug("Running FBA to see if infeasible")
+  -> 2562     objective_value = self.model.slim_optimize()
+     2563     logger.debug(f"Objecive value after FBA: {objective_value}")
+     2564     if np.isnan(objective_value):
+     2565         # FBA was infeasible
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1196, in Model.slim_optimize(self, error_value, message)
+     1158 def slim_optimize(
+     1159     self, error_value: Optional[float] = float("nan"), message: Optional[str] = None
+     1160 ) -> float:
+     1161     """Optimize model without creating a solution object.
+     1162 
+     1163     Creating a full solution object implies fetching shadow prices and
+     (...)   1194         If error_value was set as None and the optimization fails.
+     1195     """
+  -> 1196     self.solver.optimize()
+     1197     if self.solver.status == optlang.interface.OPTIMAL:
+     1198         return self.solver.objective.value
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/optlang/interface.py:1506, in Model.optimize(self)
+     1491 """
+     1492 Solve the optimization problem using the relevant solver back-end.
+     1493 The status returned by this method tells whether an optimal solution was found,
+     (...)   1503     Solution status.
+     1504 """
+     1505 self.update()
+  -> 1506 status = self._optimize()
+     1507 if status != OPTIMAL and self.configuration.presolve == "auto":
+     1508     self.configuration.presolve = True
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/optlang/gurobi_interface.py:672, in Model._optimize(self)
+      670     self.problem.reset()
+      671 self.problem.update()
+  --> 672 self.problem.optimize()
+      673 status = _GUROBI_STATUS_TO_STATUS[self.problem.getAttr("Status")]
+      674 return status
+
+  File src/gurobipy/_model.pyx:926, in gurobipy._model.Model.optimize()
+  --> 926 'Could not get source, probably due dynamically evaluated source code.'
+
+  GurobiError: Model too large for size-limited license; visit https://gurobi.com/unrestricted for more information
+#+end_example
+:END:
+
+*** Plot
+#+begin_src jupyter-python :exports both
+  import pandas as pd
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  # Join data
+  dfs = {
+      "WT": single_lethality_wt,
+      "ΔLeuB + Leu": single_lethality_leu,
+      "ΔTrpF + Trp": single_lethality_trp,
+      "ΔLeuB (community)": com_lethality_leu,
+      "ΔTrpF (community)": com_lethality_trp,
+  }
+
+  combined_data = pd.concat([
+      pd.DataFrame({
+          "Dataset": name,
+          "gene_id": df['gene_name'],
+          "Value": df['is_lethal'].map({True: "Lethal", False: "Non-lethal"})
+      })
+      for name, df in dfs.items()],
+                            ignore_index=True,
+                            )
+
+  # Plot
+  sns.set_theme(style="ticks", context="paper", font_scale=1.2)
+  palette = sns.color_palette("Set2")
+  fig, ax = plt.subplots(figsize=(8, 5))
+
+  g = sns.histplot(
+      data=combined_data,
+      x="Dataset",
+      hue="Value",
+      hue_order=["Lethal", "Non-lethal"],
+      multiple="stack",
+      shrink=0.65,
+      palette={"Lethal": palette[1], "Non-lethal": palette[0]},  # Colorblind-safe blue & orange
+      edgecolor="black",
+      linewidth=0.8,
+      ax=ax,
+  )
+
+
+  for container in ax.containers:
+      labels = [int(v) if v > 0 else "" for v in container.datavalues]
+      ax.bar_label(container, labels=labels, label_type="center", color="white", fontweight="bold")
+
+  #ax.set_title("Gene lethality in auxotrophs")
+  ax.set_xlabel("")
+  g.legend_.set_title(None)
+  ax.tick_params(axis="x", rotation=45)
+  plt.setp(ax.get_xticklabels(), ha="right", rotation_mode="anchor")
+  ax.set_ylabel("Number of single gene deletions")
+  plt.tight_layout()
+  g.get_figure().savefig("../results/figures/lethality/count_lethality.png")
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/dcacec8d9ea16dd207364051267b80cf6f77d9b2.png]]
+
+* Community model builiding 
 ** Configuring community model
 Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
@@ -267,74 +734,96 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+end_src
 
 #+RESULTS:
+:RESULTS:
 #+begin_example
-  2026-12-03 10:06:39,569 - PyCoMo - INFO - Logger initialized.
-  INFO:pycomo.1403834.933d87b2:Logger initialized.
-  Read LP format model from file /tmp/tmp1uyiwi9b.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmp5cgdq3f6.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-03 10:06:41,575 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1403834.933d87b2:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp4anntcvq.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-03 10:06:42,662 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1403834.933d87b2:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-03 10:06:42,664 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1403834.933d87b2:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpnl8j2xn0.lp
-  Reading time = 0.00 seconds
-  : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-03 10:06:47,071 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1403834.933d87b2:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-03 10:06:47,072 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1403834.933d87b2:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmptf88cxwm.lp
-  Reading time = 0.01 seconds
-  : 2020 rows, 4192 columns, 15096 nonzeros
-  2026-12-03 10:06:53,728 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1403834.933d87b2:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-12-03 10:06:53,730 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1403834.933d87b2:Generated community model.
-  Objective
-  =========
-  1.0 community_biomass = 0.042728583915727945
-
-  Uptake
-  ------
-               Metabolite                   Reaction      Flux  C-Number C-Flux
-  __iJN678__photon_medium EX___iJN678__photon_medium     20.96         0  0.00%
-               ca2_medium              EX_ca2_medium 0.0001928         0  0.00%
-               co2_medium              EX_co2_medium     1.789         1 99.99%
-           cobalt2_medium          EX_cobalt2_medium  0.000139         0  0.00%
-               cu2_medium              EX_cu2_medium 0.0001285         0  0.00%
-               fe2_medium              EX_fe2_medium 0.0003198         0  0.00%
-               fe3_medium              EX_fe3_medium 0.0002912         0  0.00%
-               h2o_medium              EX_h2o_medium     0.785         0  0.00%
-                 k_medium                EX_k_medium   0.00723         0  0.00%
-               mg2_medium              EX_mg2_medium  0.001229         0  0.00%
-               mn2_medium              EX_mn2_medium 0.0001294         0  0.00%
-              mobd_medium             EX_mobd_medium 0.0001294         0  0.00%
-               na1_medium              EX_na1_medium 0.0001618         0  0.00%
-               nh4_medium              EX_nh4_medium    0.3852         0  0.00%
-                pi_medium               EX_pi_medium   0.02949         0  0.00%
-               so4_medium              EX_so4_medium  0.008107         0  0.00%
-               zn2_medium              EX_zn2_medium 0.0001285         0  0.00%
-       dleu_rdmbzi_dleu_c      dleu_EX_rdmbzi_dleu_c 1.048E-07        14  0.00%
-       dtrp_rdmbzi_dtrp_c      dtrp_EX_rdmbzi_dtrp_c 9.424E-06        14  0.01%
-
-  Secretion
-  ---------
-            Metabolite               Reaction      Flux  C-Number C-Flux
-              h_medium            EX_h_medium    -0.345         0  0.00%
-             o2_medium           EX_o2_medium     -1.93         0  0.00%
-       cpd11416_medium      community_biomass  -0.04273         0  0.00%
-  dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -3.17E-06         6  1.10%
-  dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c -0.000285         6 98.90%
+  2026-12-04 14:24:57,824 - PyCoMo - INFO - Logger initialized.
+  INFO:pycomo.90924.747284b9:Logger initialized.
+  2026-12-04 14:24:58,162 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.90924.747284b9:No community model generated yet. Generating now:
+  2026-12-04 14:24:58,339 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.90924.747284b9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-04 14:24:58,340 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.90924.747284b9:Note: no products in the objective function, adding biomass to it.
+  2026-12-04 14:25:01,803 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.90924.747284b9:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-04 14:25:01,804 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.90924.747284b9:Note: no products in the objective function, adding biomass to it.
+  2026-12-04 14:25:17,217 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.90924.747284b9:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-04 14:25:17,218 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.90924.747284b9:Generated community model.
 #+end_example
+# [goto error]
+#+begin_example
+  ---------------------------------------------------------------------------
+  Infeasible                                Traceback (most recent call last)
+  Cell In[88], line 62
+       58 community_model.model.reactions.EX_fum_medium.upper_bound = 0.00
+       59 community_model.model.reactions.EX_akg_medium.upper_bound = 0.00
+       60 community_model.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+       61 
+  ---> 62 print(community_model.summary())
+       63 
+       64 # Save model
+       65 community_model.save("../models/community-models/cyano-auxo_aaconstr.sbml")
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/pycomo/pycomo_models.py:993, in CommunityModel.summary(self, suppress_f_metabolites, catch_infeasible)
+      991     return "Infeasible!"
+      992 else:
+  --> 993     raise e
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/pycomo/pycomo_models.py:975, in CommunityModel.summary(self, suppress_f_metabolites, catch_infeasible)
+      966 """
+      967 Calls and returns the summary method of community metabolic model. Dummy metabolites and reactions can be
+      968 excluded from the flux report by setting the suppress_f_metabolites flag.
+     (...)    971 :return: The COBRApy summary object of the community metabolic model
+      972 """
+      973 try:
+  --> 975     summary = self.model.summary()
+      977     if suppress_f_metabolites:
+      978         model = self.model
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1389, in Model.summary(self, solution, fva)
+     1362 """
+     1363 Create a summary of the exchange fluxes of the model.
+     1364 
+     (...)   1385 
+     1386 """
+     1387 from cobra.summary import ModelSummary
+  -> 1389 return ModelSummary(model=self, solution=solution, fva=fva)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/summary/model_summary.py:84, in ModelSummary.__init__(self, model, solution, fva, **kwargs)
+       82 self.uptake_flux: Optional[pd.DataFrame] = None
+       83 self.secretion_flux: Optional[pd.DataFrame] = None
+  ---> 84 self._generate(model, solution, fva)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/summary/model_summary.py:115, in ModelSummary._generate(self, model, solution, fva)
+      113 if solution is None:
+      114     logger.info("Generating new parsimonious flux distribution.")
+  --> 115     solution = pfba(model)
+      117 if isinstance(fva, float):
+      118     logger.info("Performing flux variability analysis.")
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/flux_analysis/parsimonious.py:95, in pfba(model, fraction_of_optimum, objective, reactions)
+       93 with model as m:
+       94     add_pfba(m, objective=objective, fraction_of_optimum=fraction_of_optimum)
+  ---> 95     m.slim_optimize(error_value=None)
+       96     solution = get_solution(m, reactions=reactions)
+       97 return solution
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1202, in Model.slim_optimize(self, error_value, message)
+     1200     return error_value
+     1201 else:
+  -> 1202     assert_optimal(self, message)
+
+  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:590, in assert_optimal(model, message)
+      588 if status != OPTIMAL:
+      589     exception_cls = OPTLANG_TO_EXCEPTIONS_DICT.get(status, OptimizationError)
+  --> 590     raise exception_cls(f"{message} ({status}).")
+
+  Infeasible: None (infeasible).
+#+end_example
+:END:
 
 ** Cycle enumeration
 #+begin_src jupyter-python :exports both
@@ -364,53 +853,6 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   ch.javasoft.metabolic.efm.main.CalculateFluxModes with following arguments: -kind stoichiometry -arithmetic fractional -zero 1e-10 -compression default -log console -level WARNING -maxthreads -1 -normalize min -adjacency-method pattern-tree-minzero -rowordering MostZerosOrAbsLexMin -tmpdir /tmp/tmpr1u3469y -stoich stoich.txt -rev revs.txt -meta mnames.txt -reac rnames.txt -out matlab efms.mat
   ERROR:efmtool.efmtool:EFM computation failed.
 #+end_example
-
-* Model variants for sampling
-
-** Fixing growth rate, variable community composition
-#+begin_src jupyter-python :exports both :eval query
-  # Community model as it is now has a fixed abundance at the observed population composition
-
-  # Observed ratio (variable) + fixed growth rate at that observed (0.0456 h^-1)
-  community_model.convert_to_fixed_growth_rate()
-  community_model.apply_fixed_growth_rate(0.0456)
-  ## Ratio between 98 and 99.9% dtrpF
-  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0.98, 1)
-  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 0.03)
-
-  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.046growth-constrained_ratio.sbml")
-
-  # Any possible ratio + fixed growth rate at maximum (0.08835) (Ideal / Optimal growth rate)
-  community_model.apply_fixed_growth_rate(0.0883)
-  ## Free community composition
-  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0, 1)
-  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 1)
-
-  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.088growth-free_ratio.sbml")
-
-  # dtrpF dominated community + fixed growth rate at maximum (0.08835) (More realistic? rate)
-  community_model.apply_fixed_growth_rate(0.0883)
-  ## Free community composition
-  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0.75, 1)
-  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 0.4)
-
-  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.088growth-constrained_ratio.sbml")
-
-
-  # Observed ratio (variable) + fixed growth rate at that observed (0.0456 h^-1)
-  community_model.apply_fixed_growth_rate(0.0456)
-  ## Ratio between 97 and 99.9% dtrpF
-  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0, 1)
-  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 1)
-
-  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.046growth-free_ratio.sbml")
-#+end_src
-
-#+RESULTS:
-: 2026-11-20 14:08:40,692 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
-: INFO:pycomo.1269645.ef4311a1:Note: Model already has fixed growth rate structure.
-
-
 
 * Community model analysis
 
@@ -454,7 +896,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/5d93e25ee05ecd8f44617d5239e36090d8801d6d.png]]
+[[file:./.ob-jupyter/1c20bb0b2b67c247f9d33870f54d9c20fb70ac80.png]]
 
 #+begin_src jupyter-python :exports both
   from auxomodel.analyze_community_model import map_fixed_reactions_at_composition
@@ -836,226 +1278,50 @@ Check differences in metabolite exchanges
 #+end_example
 :END:
 
-* Resistance to lethal mutations
-** Functions
+* Model variants for sampling
 
-#+begin_src jupyter-python :exports both
-  import pycomo
-  import cobra
-  from cobra.flux_analysis import single_gene_deletion
-  import pandas as pd
+** Fixing growth rate, variable community composition
+#+begin_src jupyter-python :exports both :eval query
+  # Community model as it is now has a fixed abundance at the observed population composition
 
-  def screen_single_gene_lethality(
-      model: cobra.Model,
-      #gene_list: list[str | cobra.Gene] | None = None,
-      threshold: float = 0.01,
-      processes: int | None = None,
-  ) -> pd.DataFrame:
-      """Screen single-gene knockouts for lethality in a COBRApy metabolic model.
-      All genes screened
+  # Observed ratio (variable) + fixed growth rate at that observed (0.0456 h^-1)
+  community_model.convert_to_fixed_growth_rate()
+  community_model.apply_fixed_growth_rate(0.0456)
+  ## Ratio between 98 and 99.9% dtrpF
+  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0.98, 1)
+  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 0.03)
 
-      Args:
-          model: A COBRApy metabolic model.
-          threshold: Minimum fraction of wild-type growth required to survive
-              (default 0.01, i.e., <1% of wild-type growth is classified as lethal).
-          processes: Number of CPU cores for parallel execution.
+  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.046growth-constrained_ratio.sbml")
 
-      Returns:
-          DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
-          growth_ratio, status, and is_lethal.
-      """
-      wt_growth = model.slim_optimize()
-      if pd.isna(wt_growth) or wt_growth <= 0:
-          raise ValueError(
-              f"Wild-type model is non-viable or infeasible (growth={wt_growth})."
-          )
+  # Any possible ratio + fixed growth rate at maximum (0.08835) (Ideal / Optimal growth rate)
+  community_model.apply_fixed_growth_rate(0.0883)
+  ## Free community composition
+  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0, 1)
+  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 1)
 
-      deletions = single_gene_deletion(
-          model,
-          #gene_list=gene_list,
-          processes=processes,
-      )
+  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.088growth-free_ratio.sbml")
 
-      # COBRApy stores knocked-out identifiers as Python sets in the 'ids'
-      gene_ids = [next(iter(gene_set)) for gene_set in deletions["ids"]]
-      gene_names = [model.genes.get_by_id(gid).name for gid in gene_ids]
+  # dtrpF dominated community + fixed growth rate at maximum (0.08835) (More realistic? rate)
+  community_model.apply_fixed_growth_rate(0.0883)
+  ## Free community composition
+  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0.75, 1)
+  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 0.4)
 
-      # Infeasible knockouts return NaN growth; treat them as zero growth
-      ko_growth = deletions["growth"].fillna(0.0).to_numpy()
-      status = deletions["status"].to_numpy()
-      growth_ratio = ko_growth / wt_growth
+  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.088growth-constrained_ratio.sbml")
 
-      is_lethal = (status != "optimal") | (growth_ratio < threshold)
 
-      results = pd.DataFrame(
-          {
-              "gene_id": gene_ids,
-              "gene_name": gene_names,
-              "ko_growth": ko_growth,
-              "wt_growth": wt_growth,
-              "growth_ratio": growth_ratio,
-              "status": status,
-              "is_lethal": is_lethal,
-          }
-      )
+  # Observed ratio (variable) + fixed growth rate at that observed (0.0456 h^-1)
+  community_model.apply_fixed_growth_rate(0.0456)
+  ## Ratio between 97 and 99.9% dtrpF
+  community_model.model.reactions.dtrp_fraction_reaction.bounds = (0, 1)
+  community_model.model.reactions.dleu_fraction_reaction.bounds = (0, 1)
 
-      return results.sort_values(
-          by=["is_lethal", "growth_ratio", "gene_id"],
-          ascending=[False, True, True],
-      ).reset_index(drop=True)
-
-  def screen_single_gene_lethality_community(
-      com_model: pycomo.CommunityModel,
-      #gene_list: list[str | cobra.Gene] | None = None,
-      threshold: float = 0.01,
-      processes: int | None = None,
-  ) -> pd.DataFrame:
-      """Screen single-gene knockouts for lethality in a pycomo community metabolic model.
-      All genes screened
-
-      Args:
-          model: A COBRApy metabolic model.
-          threshold: Minimum fraction of wild-type growth required to survive
-              (default 0.01, i.e., <1% of wild-type growth is classified as lethal).
-          processes: Number of CPU cores for parallel execution.
-
-      Returns:
-          DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
-          growth_ratio, status, and is_lethal.
-      """
-      max_growth = com_model.max_growth_rate()
-      if pd.isna(max_growth) or max_growth <= 0:
-          raise ValueError(
-              f"Wild-type model is non-viable or infeasible (growth={max_growth})."
-          )
-
-      # Set model fixed to a percentage of max growth, lethal genes will be infeasible
-      com_model.convert_to_fixed_growth_rate()
-      com_model.apply_fixed_growth_rate(max_growth*threshold)
-      deletions = single_gene_deletion(
-          com_model.model,
-          #gene_list=gene_list,
-          processes=processes,
-      )
-
-      # COBRApy stores knocked-out identifiers as Python sets in the 'ids'
-      gene_ids = [next(iter(gene_set)) for gene_set in deletions["ids"]]
-      gene_names = [com_model.model.genes.get_by_id(gid).name for gid in gene_ids]
-
-      # Infeasible knockouts return NaN growth; treat them as zero growth
-      ko_growth = deletions["growth"].fillna(0.0).to_numpy()
-      status = deletions["status"].to_numpy()
-      growth_ratio = ko_growth / max_growth # This will always be 1 in community models (fixed growth rate)
-
-      is_lethal = (status != "optimal") | (growth_ratio < threshold)
-
-      results = pd.DataFrame(
-          {
-              "gene_id": gene_ids,
-              "gene_name": gene_names,
-              "ko_growth": ko_growth,
-              "max_growth": max_growth,
-              "growth_ratio": growth_ratio,
-              "status": status,
-              "is_lethal": is_lethal,
-          }
-      )
-
-      return results.sort_values(
-          by=["is_lethal", "growth_ratio", "gene_id"],
-          ascending=[False, True, True],
-      ).reset_index(drop=True)
+  community_model.save("../models/community-models/cyano-auxo-bounded/cyano-auxo-0.046growth-free_ratio.sbml")
 #+end_src
 
 #+RESULTS:
-
-** Eval
-#+begin_src jupyter-python :exports both
-  single_lethality_wt = screen_single_gene_lethality(cyano_model)
-
-  with cyano_trp as model:
-      model.reactions.EX_trp__L_e.lower_bound = -1000.0
-      single_lethality_trp = screen_single_gene_lethality(model)
-
-  with cyano_leu as model:
-      model.reactions.EX_leu__L_e.lower_bound = -1000.0
-      single_lethality_leu = screen_single_gene_lethality(model)
-
-  # com_wt_lethality = screen_single_gene_lethality_community(
-  #     pycomo.CommunityModel([
-  #         pycomo.SingleOrganismModel(cyano_model, "WT_1"),
-  #         pycomo.SingleOrganismModel(cyano_model, "WT_2"),
-  #     ]),
-  #     "WT_WT"
-  # )
-  com_lethality = screen_single_gene_lethality_community(community_model)
-
-  # Harmonize gene names
-  com_lethality['species'] = com_lethality['gene_id'].str.extract(r'(dleu|dtrp)_')
-  com_lethality['gene_name'] = com_lethality['gene_name'].str.replace(r'(dleu|dtrp)_',
-                                                                      '', regex = True)
-
-  com_lethality_trp = com_lethality[com_lethality['species'] == 'dtrp']
-  com_lethality_leu = com_lethality[com_lethality['species'] == 'dleu']
-#+end_src
-
-** Plot
-#+begin_src jupyter-python :exports both
-  import pandas as pd
-  import seaborn as sns
-  import matplotlib.pyplot as plt
-
-  # Join data
-  dfs = {
-      "WT": single_lethality_wt,
-      "ΔLeuB + Leu": single_lethality_leu,
-      "ΔTrpF + Trp": single_lethality_trp,
-      "ΔLeuB (community)": com_lethality_leu,
-      "ΔTrpF (community)": com_lethality_trp,
-  }
-
-  combined_data = pd.concat([
-      pd.DataFrame({
-          "Dataset": name,
-          "gene_id": df['gene_name'],
-          "Value": df['is_lethal'].map({True: "Lethal", False: "Non-lethal"})
-      })
-      for name, df in dfs.items()],
-                            ignore_index=True,
-                            )
-
-  # Plot
-  sns.set_theme(style="ticks", context="paper", font_scale=1.2)
-  palette = sns.color_palette("Set2")
-  fig, ax = plt.subplots(figsize=(8, 5))
-
-  g = sns.histplot(
-      data=combined_data,
-      x="Dataset",
-      hue="Value",
-      hue_order=["Lethal", "Non-lethal"],
-      multiple="stack",
-      shrink=0.65,
-      palette={"Lethal": palette[1], "Non-lethal": palette[0]},  # Colorblind-safe blue & orange
-      edgecolor="black",
-      linewidth=0.8,
-      ax=ax,
-  )
+: 2026-11-20 14:08:40,692 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+: INFO:pycomo.1269645.ef4311a1:Note: Model already has fixed growth rate structure.
 
 
-  for container in ax.containers:
-      labels = [int(v) if v > 0 else "" for v in container.datavalues]
-      ax.bar_label(container, labels=labels, label_type="center", color="white", fontweight="bold")
 
-  #ax.set_title("Gene lethality in auxotrophs")
-  ax.set_xlabel("")
-  g.legend_.set_title(None)
-  ax.tick_params(axis="x", rotation=45)
-  plt.setp(ax.get_xticklabels(), ha="right", rotation_mode="anchor")
-  ax.set_ylabel("Number of single gene deletions")
-  plt.tight_layout()
-  g.get_figure().savefig("../results/figures/lethality/count_lethality.png")
-#+end_src
-
-#+RESULTS:
-[[file:./.ob-jupyter/dcacec8d9ea16dd207364051267b80cf6f77d9b2.png]]
