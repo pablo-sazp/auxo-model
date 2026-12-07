@@ -161,6 +161,8 @@ def plot_growth_curves(models, n_points=21):
     rows = []
     sp1_names = set()
     for cm, label in zip(models, names):
+        # Sets the model to fixed abundance
+        cm.convert_to_fixed_abundance()
         sp1, sp2 = cm.get_member_names()[:2]
         sp1_names.add(sp1)
         orig = cm.abundance_dict.copy() if getattr(cm, "abundance_dict", None) else None
@@ -181,6 +183,105 @@ def plot_growth_curves(models, n_points=21):
         style="model",
         markers=True,
     )
+    for line in ax.lines:
+        x, y = line.get_xdata(), line.get_ydata()
+        if len(x) > 0:
+            ax.fill_between(x, y, alpha=0.2, color=line.get_color())
+
+    ax.set_ylim(bottom=0)
     if len(sp1_names) == 1:
         ax.set_xlabel(f"{sp1_names.pop()} (%)")
+    # Remove index
+    #ax.legend(handles[1:], labels[1:])
     return ax
+
+from typing import Sequence, Union
+import cobra
+from optlang.symbolics import add
+
+def run_subset_pfba(
+    community_model: Union["pycomo.CommunityModel", cobra.Model],
+    reaction_ids: Sequence[str],
+    fraction_of_optimum: float = 1.0 - 1e-6,
+    objective: Union[str, cobra.Reaction, dict, None] = None,
+) -> cobra.Solution:
+    """
+    Run pFBA minimizing total absolute flux over a specific subset of reactions.
+
+    Parameters
+    ----------
+    community_model : pycomo.CommunityModel or cobra.Model
+        A PyCoMo CommunityModel (from which `.model` is extracted) or a COBRApy Model
+        in PyCoMo's bound-free formulation.
+    reaction_ids : Sequence[str]
+        Reaction IDs whose sum of absolute fluxes will be minimized in the second step
+        (e.g., member-level or community-level metabolite exchange reactions).
+    fraction_of_optimum : float, optional
+        Fraction of the primary objective value to enforce during flux minimization.
+        Defaults to `1.0 - 1e-6` to prevent solver infeasibility from numerical tolerances.
+    objective : str, cobra.Reaction, dict, or None, optional
+        Optional primary objective to override `model.objective` during optimization.
+
+    Returns
+    -------
+    cobra.Solution
+        Optimal flux distribution with minimized total flux across `reaction_ids`.
+    """
+    model = community_model.model if hasattr(community_model, "model") else community_model
+
+    if not reaction_ids:
+        raise ValueError("`reaction_ids` must contain at least one reaction ID.")
+
+    missing = [rxn_id for rxn_id in reaction_ids if rxn_id not in model.reactions]
+    if missing:
+        raise ValueError(f"Reaction IDs not found in model: {missing[:10]}")
+
+    # Deduplicate while preserving order so reactions are not double-weighted
+    target_reactions = [model.reactions.get_by_id(rxn_id) for rxn_id in dict.fromkeys(reaction_ids)]
+
+    with model:
+        if objective is not None:
+            model.objective = objective
+
+        # Step 1: Optimize the primary community objective (e.g., community growth rate)
+        primary_sol = model.optimize()
+        if primary_sol.status != "optimal":
+            raise RuntimeError(
+                f"Primary optimization failed with status '{primary_sol.status}'."
+            )
+
+        opt_val = primary_sol.objective_value
+        tol_margin = abs(opt_val) * (1.0 - fraction_of_optimum)
+
+        # Constrain primary objective value without altering reaction bounds
+        obj_expr = model.objective.expression
+        if model.objective.direction == "max":
+            opt_constraint = model.problem.Constraint(
+                obj_expr,
+                lb=opt_val - tol_margin,
+                name="subset_pfba_primary_opt",
+            )
+        else:
+            opt_constraint = model.problem.Constraint(
+                obj_expr,
+                ub=opt_val + tol_margin,
+                name="subset_pfba_primary_opt",
+            )
+        model.add_cons_vars([opt_constraint])
+
+        # Step 2: Minimize sum of |v_i| = v_i_forward + v_i_reverse for target reactions.
+        # Works both for reversible reactions and reactions already split into irreversible pairs
+        # (where reverse_variable is fixed at 0).
+        flux_terms = [
+            rxn.forward_variable + rxn.reverse_variable for rxn in target_reactions
+        ]
+        model.objective = model.problem.Objective(add(flux_terms), direction="min")
+
+        pfba_sol = model.optimize()
+        if pfba_sol.status != "optimal":
+            raise RuntimeError(
+                f"Secondary flux minimization failed with status '{pfba_sol.status}'. "
+                "Try lowering `fraction_of_optimum` slightly (e.g., 0.99999)."
+            )
+
+        return pfba_sol

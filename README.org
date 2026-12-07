@@ -19,7 +19,7 @@ Obligate cross-feeding complementation between amino acid auxotrophs (mainly Δt
 - =data/= :: Experimental growth, flow cytometry, microscopy, and literature transport parameters. Not in repository to avoid hitting memory limits on Github.
 - =models/iJN678/= :: Single-species models and knockout strains.
 - =models/community-models/= :: Generated multi-species PyCoMo models in SBML format.
-- =src/auxomodel/= :: Helper Python package for model curation, bounds setting, and community analysis.
+- =src/auxomodel/= :: Helper Python package for model constraining and analysis.
 
 * Setup & Environment
 
