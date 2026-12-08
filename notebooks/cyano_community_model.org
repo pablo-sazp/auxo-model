@@ -183,6 +183,12 @@
 #+end_src
 
 #+RESULTS:
+: Read LP format model from file /tmp/tmp15go25oo.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1784 columns, 7992 nonzeros
+: Read LP format model from file /tmp/tmpvh5_oa6l.lp
+: Reading time = 0.00 seconds
+: : 815 rows, 1784 columns, 7992 nonzeros
 
 * Single-species model analysis
 ** Biomass reaction analysis
@@ -525,79 +531,52 @@ Theoretical maximum growth rate supported by each secretion flux (divided by met
 #+end_src
 
 #+RESULTS:
-:RESULTS:
-: 2026-12-03 15:37:41,224 - PyCoMo - INFO - New round: lb: 0.0, ub: 1000.0, x: 2e-06
-: INFO:pycomo.16532.6dd68bdb:New round: lb: 0.0, ub: 1000.0, x: 2e-06
-# [goto error]
 #+begin_example
-  ---------------------------------------------------------------------------
-  GurobiError                               Traceback (most recent call last)
-  Cell In[24], line 18
-       14 #         pycomo.SingleOrganismModel(cyano_model, "WT_2"),
-       15 #     ]),
-       16 #     "WT_WT"
-       17 # )
-  ---> 18 com_lethality = screen_single_gene_lethality_community(community_model)
-       19 
-       20 # Harmonize gene names
-       21 com_lethality['species'] = com_lethality['gene_id'].str.extract(r'(dleu|dtrp)_')
-
-  Cell In[23], line 95, in screen_single_gene_lethality_community(com_model, threshold, processes)
-       91     Returns:
-       92         DataFrame with columns: gene_id, gene_name, ko_growth, wt_growth,
-       93         growth_ratio, status, and is_lethal.
-       94     """
-  ---> 95     max_growth = com_model.max_growth_rate()
-       96     if pd.isna(max_growth) or max_growth <= 0:
-       97         raise ValueError(
-       98             f"Wild-type model is non-viable or infeasible (growth={max_growth})."
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/pycomo/pycomo_models.py:2562, in CommunityModel.max_growth_rate(self, minimal_abundance, return_abundances, sensitivity)
-     2559 try:
-     2560     # run fba
-     2561     logger.debug("Running FBA to see if infeasible")
-  -> 2562     objective_value = self.model.slim_optimize()
-     2563     logger.debug(f"Objecive value after FBA: {objective_value}")
-     2564     if np.isnan(objective_value):
-     2565         # FBA was infeasible
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1196, in Model.slim_optimize(self, error_value, message)
-     1158 def slim_optimize(
-     1159     self, error_value: Optional[float] = float("nan"), message: Optional[str] = None
-     1160 ) -> float:
-     1161     """Optimize model without creating a solution object.
-     1162 
-     1163     Creating a full solution object implies fetching shadow prices and
-     (...)   1194         If error_value was set as None and the optimization fails.
-     1195     """
-  -> 1196     self.solver.optimize()
-     1197     if self.solver.status == optlang.interface.OPTIMAL:
-     1198         return self.solver.objective.value
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/optlang/interface.py:1506, in Model.optimize(self)
-     1491 """
-     1492 Solve the optimization problem using the relevant solver back-end.
-     1493 The status returned by this method tells whether an optimal solution was found,
-     (...)   1503     Solution status.
-     1504 """
-     1505 self.update()
-  -> 1506 status = self._optimize()
-     1507 if status != OPTIMAL and self.configuration.presolve == "auto":
-     1508     self.configuration.presolve = True
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/optlang/gurobi_interface.py:672, in Model._optimize(self)
-      670     self.problem.reset()
-      671 self.problem.update()
-  --> 672 self.problem.optimize()
-      673 status = _GUROBI_STATUS_TO_STATUS[self.problem.getAttr("Status")]
-      674 return status
-
-  File src/gurobipy/_model.pyx:926, in gurobipy._model.Model.optimize()
-  --> 926 'Could not get source, probably due dynamically evaluated source code.'
-
-  GurobiError: Model too large for size-limited license; visit https://gurobi.com/unrestricted for more information
+  2026-12-08 10:12:18,324 - PyCoMo - INFO - New round: lb: 0.0, ub: 1000.0, x: 2e-06
+  INFO:pycomo.4395.5eef04a0:New round: lb: 0.0, ub: 1000.0, x: 2e-06
+  2026-12-08 10:12:21,518 - PyCoMo - INFO - Logger initialized.
+  Set parameter Username
+  Set parameter LicenseID to value 2873879
+  Academic license - for non-commercial use only - expires 2027-10-12
+  Read LP format model from file /tmp/tmpt5nyn7ki.lp
+  Reading time = 0.02 seconds
+  : 3986 rows, 8281 columns, 30113 nonzeros
+  2026-12-08 10:12:24,369 - PyCoMo - INFO - Logger initialized.
+  Set parameter Username
+  Set parameter LicenseID to value 2873879
+  Academic license - for non-commercial use only - expires 2027-10-12
+  Read LP format model from file /tmp/tmp0bcuqyqu.lp
+  Reading time = 0.02 seconds
+  : 3986 rows, 8281 columns, 30113 nonzeros
+  2026-12-08 10:12:25,492 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.4395.5eef04a0:Processed 100.0% of fva steps
+  2026-12-08 10:12:25,948 - PyCoMo - INFO - New round: lb: 0.08835330630568677, ub: 1000.0, x: 0.08835530630568678
+  INFO:pycomo.4395.5eef04a0:New round: lb: 0.08835330630568677, ub: 1000.0, x: 0.08835530630568678
+  2026-12-08 10:12:26,445 - PyCoMo - INFO - New round: lb: 0.08835330630568677, ub: 0.08835530630568678, x: 0.08835430630568678
+  INFO:pycomo.4395.5eef04a0:New round: lb: 0.08835330630568677, ub: 0.08835530630568678, x: 0.08835430630568678
+  2026-12-08 10:12:26,845 - PyCoMo - INFO - New round: lb: 0.08835330630568677, ub: 0.08835430630568678, x: 0.08835380630568677
+  INFO:pycomo.4395.5eef04a0:New round: lb: 0.08835330630568677, ub: 0.08835430630568678, x: 0.08835380630568677
+  2026-12-08 10:12:29,860 - PyCoMo - INFO - Logger initialized.
+  Set parameter Username
+  Set parameter LicenseID to value 2873879
+  Academic license - for non-commercial use only - expires 2027-10-12
+  Read LP format model from file /tmp/tmpmsj2b9td.lp
+  Reading time = 0.02 seconds
+  : 3986 rows, 8281 columns, 30113 nonzeros
+  2026-12-08 10:12:32,629 - PyCoMo - INFO - Logger initialized.
+  Set parameter Username
+  Set parameter LicenseID to value 2873879
+  Academic license - for non-commercial use only - expires 2027-10-12
+  Read LP format model from file /tmp/tmpnaavfh44.lp
+  Reading time = 0.02 seconds
+  : 3986 rows, 8281 columns, 30113 nonzeros
+  2026-12-08 10:12:33,869 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.4395.5eef04a0:Processed 100.0% of fva steps
+  2026-12-08 10:12:34,754 - PyCoMo - INFO - Maximum growth-rate is 0.088353
+  INFO:pycomo.4395.5eef04a0:Maximum growth-rate is 0.088353
+  2026-12-08 10:12:34,755 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.4395.5eef04a0:Note: Model already has fixed growth rate structure.
 #+end_example
-:END:
 
 *** Plot
 #+begin_src jupyter-python :exports both
@@ -658,7 +637,7 @@ Theoretical maximum growth rate supported by each secretion flux (divided by met
 #+end_src
 
 #+RESULTS:
-[[file:./.ob-jupyter/dcacec8d9ea16dd207364051267b80cf6f77d9b2.png]]
+[[file:./.ob-jupyter/1445dc2b784c49b2c50d46f91f030473aa2fa9c4.png]]
 
 * Community model builiding 
 ** Configuring community model
@@ -734,6 +713,72 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 #+end_src
 
 #+RESULTS:
+#+begin_example
+  Read LP format model from file /tmp/tmpdxhb3a2m.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmp6nwvwx0_.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 14:46:32,929 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.9995.94da2173:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp27nty3jf.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 14:46:34,077 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.9995.94da2173:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-08 14:46:34,078 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.9995.94da2173:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpblmcajbp.lp
+  Reading time = 0.01 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 14:46:38,430 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.9995.94da2173:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-08 14:46:38,431 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.9995.94da2173:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp2wj0mh3t.lp
+  Reading time = 0.01 seconds
+  : 2022 rows, 4196 columns, 15108 nonzeros
+  2026-12-08 14:46:45,096 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.9995.94da2173:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-08 14:46:45,097 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.9995.94da2173:Generated community model.
+  Objective
+  =========
+  1.0 community_biomass = 0.04272088172376924
+
+  Uptake
+  ------
+               Metabolite                   Reaction      Flux  C-Number C-Flux
+  __iJN678__photon_medium EX___iJN678__photon_medium     20.96         0  0.00%
+               ca2_medium              EX_ca2_medium 0.0001928         0  0.00%
+               co2_medium              EX_co2_medium     1.789         1 99.99%
+           cobalt2_medium          EX_cobalt2_medium 0.0001389         0  0.00%
+               cu2_medium              EX_cu2_medium 0.0001285         0  0.00%
+               fe2_medium              EX_fe2_medium 0.0003198         0  0.00%
+               fe3_medium              EX_fe3_medium 0.0002912         0  0.00%
+               h2o_medium              EX_h2o_medium    0.7848         0  0.00%
+                 k_medium                EX_k_medium  0.007228         0  0.00%
+               mg2_medium              EX_mg2_medium  0.001229         0  0.00%
+               mn2_medium              EX_mn2_medium 0.0001294         0  0.00%
+              mobd_medium             EX_mobd_medium 0.0001294         0  0.00%
+               na1_medium              EX_na1_medium 0.0001618         0  0.00%
+               nh4_medium              EX_nh4_medium    0.3851         0  0.00%
+                pi_medium               EX_pi_medium   0.02949         0  0.00%
+               so4_medium              EX_so4_medium  0.008106         0  0.00%
+               zn2_medium              EX_zn2_medium 0.0001285         0  0.00%
+       dleu_rdmbzi_dleu_c      dleu_EX_rdmbzi_dleu_c 1.048E-07        14  0.00%
+       dtrp_rdmbzi_dtrp_c      dtrp_EX_rdmbzi_dtrp_c 9.422E-06        14  0.01%
+
+  Secretion
+  ---------
+            Metabolite               Reaction       Flux  C-Number C-Flux
+              h_medium            EX_h_medium    -0.3449         0  0.00%
+             o2_medium           EX_o2_medium      -1.93         0  0.00%
+       cpd11416_medium      community_biomass   -0.04272         0  0.00%
+  dleu__5mdru1p_dleu_c dleu_EX_5mdru1p_dleu_c -3.169E-06         6  1.10%
+  dtrp__5mdru1p_dtrp_c dtrp_EX_5mdru1p_dtrp_c  -0.000285         6 98.90%
+#+end_example
 :RESULTS:
 #+begin_example
   2026-12-07 10:54:24,984 - PyCoMo - INFO - Logger initialized.
@@ -928,6 +973,8 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 *** Plotting
 #+begin_src jupyter-python :exports code
+  from auxomodel.analyze_community_model import plot_growth_curves
+  
   g = plot_growth_curves([wt_leu, trp_wt, trp_leu], n_points = 63)
   g.set_xlabel("Species 1 abundance (ΔTrpF or WT) (%)")
   g.set_ylabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
@@ -953,11 +1000,18 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   import pycomo
   from auxomodel.analyze_community_model import run_subset_pfba
 
-  # At every community compostion, perform an fva on exchanged compounds
-  def composition_exchange_fva(model: pycomo.CommunityModel, n_points = 20):
+  exchanges = ['dtrp_TF_ala__L_dtrp_e', 'dleu_TF_ala__L_dleu_e',
+               'dtrp_TF_leu__L_dtrp_e', 'dleu_TF_leu__L_dleu_e',
+               'dtrp_TF_val__L_dtrp_e', 'dleu_TF_val__L_dleu_e',
+               'dtrp_TF_trp__L_dtrp_e', 'dleu_TF_trp__L_dleu_e',
+               'dtrp_TF_phe__L_dtrp_e', 'dleu_TF_phe__L_dleu_e',
+               'dtrp_TF_tyr__L_dtrp_e', 'dleu_TF_tyr__L_dleu_e']
+
+  # At every community compostion, perform an pfba on exchanged compounds (minimum exchanged flux)
+  def composition_exchange_fva(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
       rows = []
       model.convert_to_fixed_abundance()
-      exchanges = [r.id for r in model.transfer_reactions]
+      #exchanges = [r.id for r in model.transfer_reactions]
       for f in np.linspace(0.001, 0.999, n_points): # Avoids single species community (no exchange)
           model.apply_fixed_abundance({"dtrp": f, "dleu": 1-f})
           # Run analysis
@@ -973,6 +1027,18 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
               #"fva"            : fva_sol,
               "exchange_pfba"  : exch_pfba_sol,
           })
+      # Also test exactly 0.989% TrpF
+      f = 0.989
+      model.apply_fixed_abundance({"dtrp": f, "dleu": 1-f})
+      exch_pfba_sol = run_subset_pfba(model,
+                                      reaction_ids = exchanges) # Minimizes total flux across 
+      rows.append({
+          "dtrp_abundance" : f,
+          "dleu_abundance" : 1-f,
+          "max_growth"     : model.model.slim_optimize(),
+          #"fva"            : fva_sol,
+          "exchange_pfba"  : exch_pfba_sol,
+      })
       return rows
 #+end_src
 
@@ -982,11 +1048,11 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   import pandas as pd
   import numpy as np
 
-  results = composition_exchange_fva(community_model, n_points = 61)
+  results = composition_exchange_fva(community_model, n_points = 124)
 
-  relevant_metabolites = ['trp__L', 'leu__L',
-                          'ala__L', 'val__L',
-                          'phe__L', 'tyr__L']
+  relevant_metabolites = ['trp', 'leu',
+                          'ala', 'val',
+                          'phe', 'tyr']
 
   # Join data for plot
   joint_results = pd.DataFrame()
@@ -997,12 +1063,14 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
       pfba_fluxes = pfba_results.reset_index(names = "reaction_id")
       pfba_fluxes = pfba_fluxes[pfba_fluxes.reaction_id.str.match(r'(dtrp|dleu)_TF_.*')]
       pfba_fluxes['species'] = pfba_fluxes.reaction_id.str.extract(r'(dleu|dtrp)')
-      pfba_fluxes['metabolite'] = pfba_fluxes.reaction_id.str.extract(r'TF_([a-zA-Z\d_]+)_(?:dleu|dtrp)')
+      pfba_fluxes['metabolite'] = pfba_fluxes.reaction_id.str.extract(r'TF_([a-zA-Z\d_]+)(?:__L)_(?:dleu|dtrp)')
       # Get only relevant mets
       pfba_fluxes = pfba_fluxes[pfba_fluxes['metabolite'].isin(relevant_metabolites)]
+      pfba_fluxes['metabolite'] = pfba_fluxes['metabolite'].str.capitalize()
       # Add metadata
       pfba_fluxes['dtrp_abundance'] = point['dtrp_abundance']
       pfba_fluxes['dleu_abundance'] = point['dleu_abundance']
+      pfba_fluxes['max_growth'] = point['max_growth']
       pfba_fluxes['objective_value'] = point['exchange_pfba'].objective_value # Sum of all fluxes
       # Scale fluxes to per strain
       pfba_fluxes['scaled_fluxes'] = np.where(pfba_fluxes.species == 'dtrp',
@@ -1011,6 +1079,45 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
       # Join all data
       joint_results = pd.concat([joint_results, pfba_fluxes])
 #+end_src
+
+#+RESULTS:
+: 2026-12-08 14:47:03,095 - PyCoMo - INFO - Note: Model already has fixed abundance structure.
+: INFO:pycomo.9995.94da2173:Note: Model already has fixed abundance structure.
+
+Full secretions
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+
+  priority = ['Trp', 'Leu']
+  other = [c for c in joint_results['metabolite'].unique() if c not in priority]
+
+  only_dtrp = joint_results[joint_results['species'] == 'dtrp']
+
+  g = sns.lineplot(
+      data = only_dtrp,
+      y = 'fluxes',
+      x = 'dtrp_abundance',
+      hue = 'metabolite',
+      hue_order = priority + other
+  )
+  g.set_xlabel("ΔTrpF abundance (%)")
+  g.set_ylabel("Parsimonious secretion flux (mmol/gDW community · h$^{-1 }$)")
+  g.axhline(y = 0, color = 'black', linestyle = '--')
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.axvline(x = 0.98, color = 'grey', linestyle = '-')
+  g.set_title("Amino acid exchange by ΔTrpF (scaled by community biomass)")
+  g.get_legend().set_title(None)
+  g.get_figure().savefig("../results/figures/general/pfba_comm.png", dpi = 300)
+
+  g.set_xlim([0.85, 1.0])
+  g.set_ylim([-0.008, 0.01])
+  g.get_figure().savefig("../results/figures/general/pfba_comm_focused.png", dpi = 300)
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/e54fd1c7b1d53861066f6b580fac43b8840cce4e.png]]
+
+TrpF secretions
 
 #+begin_src jupyter-python :exports code
   import seaborn as sns
@@ -1021,24 +1128,188 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
       data = only_dtrp,
       y = 'scaled_fluxes',
       x = 'dtrp_abundance',
-      hue = 'metabolite'
+      hue = 'metabolite',
+      hue_order = priority + other
   )
   g.set_xlabel("ΔTrpF abundance (%)")
-  g.set_ylabel("Parsimonious secretion flux (mmol/gDW ΔtrpF · h$^{-1 }$)")
+  g.set_ylabel("Parsimonious secretion flux (mmol/gDW ΔTrpF · h$^{-1 }$)")
   g.axhline(y = 0, color = 'black', linestyle = '--')
-
-  g.set_xlim([0.4, 1.0])
+  #g.axvline(x = 0.98, color = 'grey', linestyle = '-')
+  g.set_ylim([-0.3, 0.8])
+  g.set_title("Amino acid exchange by ΔTrpF (scaled by strain biomass)")
+  g.get_legend().set_title(None)
+  g.get_figure().savefig("../results/figures/general/pfba_dtrp.png", dpi = 300)
+  #g.set_xlim([0.4, 1.0])
 
   # Objective value
+  # g = sns.lineplot(
+  #     data = only_dtrp,
+  #     y = 'objective_value',
+  #     x = 'dtrp_abundance',
+  #     #hue = 'metabolite',
+  # )
+  # g.set_xlabel("ΔTrpF abundance (%)")
+  # g.set_ylabel("Parsimonious secretion flux (mmol/gDW ΔtrpF · h$^{-1 }$)")
+  # g.axhline(y = 0, color = 'black', linestyle = '--')
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/c038e133004b490e4cf5714ccd01a376b35157ca.png]]
+
+LeuB secretion:
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+
+  only_dleu = joint_results[joint_results['species'] == 'dleu']
+
   g = sns.lineplot(
-      data = only_dtrp,
+      data = only_dleu,
+      y = 'scaled_fluxes',
+      x = 'dleu_abundance',
+      hue = 'metabolite',
+      hue_order= priority + other
+  )
+  g.set_xlabel("ΔLeuB abundance (%)")
+  g.set_ylabel("Parsimonious secretion flux (mmol/gDW ΔLeuB · h$^{-1 }$)")
+  g.axhline(y = 0, color = 'black', linestyle = '--')
+  g.set_title("Amino acid exchange by ΔLeuB (scaled by strain biomass)")
+  g.get_legend().set_title(None)
+  g.set_ylim([-0.3, 0.8])
+  g.get_figure().savefig("../results/figures/general/pfba_dleu.png", dpi = 300)
+
+  #g.set_xlim([0.4, 1.0])
+#+end_src
+
+#+RESULTS:
+[[file:./.ob-jupyter/150795caad16808bbe404b3c530fdb165556473a.png]]
+
+*** Objective vs growth rate
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  #Objective value
+  g = sns.lineplot(
+      data = joint_results,
       y = 'objective_value',
       x = 'dtrp_abundance',
-      #hue = 'metabolite'
+      color = 'crimson'
+      #hue = 'max_growth'
   )
   g.set_xlabel("ΔTrpF abundance (%)")
-  g.set_ylabel("Parsimonious secretion flux (mmol/gDW ΔtrpF · h$^{-1 }$)")
-  g.axhline(y = 0, color = 'black', linestyle = '--')
+  g.set_ylabel("Minimum total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  g.set_ylim([0.0, None])
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.set_title("")
+  g.get_figure().savefig("../results/figures/general/pfba_objective.png", dpi = 300)
+
+  # 3D
+  fig = plt.figure(figsize=(8, 6))
+  ax = fig.add_subplot(111, projection="3d")
+
+  x = joint_results.dtrp_abundance
+  y = joint_results.objective_value
+  z = joint_results.max_growth
+  ax.plot(x, y, z,
+          color="crimson", linewidth=2.5, label="3D Trajectory")
+
+  ax.plot(x, y, z.min(), color="gray", alpha=0.35, linestyle="--")  # XY floor
+  ax.plot(x, np.full_like(y, y.max()), z, color="gray", alpha=0.35, linestyle="--")  # XZ wall
+  ax.plot(np.full_like(x, x.min()), y, z, color="gray", alpha=0.25, linestyle=":")  # YZ wall
+
+  ax.xaxis.pane.fill = False
+  ax.yaxis.pane.fill = False
+  ax.zaxis.pane.fill = False
+  ax.set_xlabel("ΔTrpF abundance (%)")
+  ax.set_ylabel("Min. total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  ax.set_zlabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
+  ax.view_init(elev=22, azim=-55)  # Adjust camera angle so lines don't overlap
+
+  plt.tight_layout()
+  plt.show()
+  plt.savefig("../results/figures/general/pfba_3d.png", dpi = 300)
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+[[file:./.ob-jupyter/d548cfa41588a971b945c20d1c1dac023246e922.png]]
+[[file:./.ob-jupyter/bfabb09acee107788d7b18fa3ba9afd38b513c40.png]]
+: <Figure size 640x480 with 0 Axes>
+:END:
+
+
+** Inferring secretion rates
+What if the maximum secretion rate is that given by pFBA at the observed composition
+
+#+begin_src jupyter-python :exports code :results none
+  # What does the optimal biomass graph look like if we constrain secretions by the ones observed?
+  feasible_secretions = joint_results[(joint_results['dtrp_abundance'] == 0.989) &
+                                      (joint_results['fluxes'] > 0)]
+  feasible_secretions.to_csv("../results/pfba/secretions_at_observed_composition.csv")
+  import pycomo
+
+  #community_model.name = 'Default constraints'
+  constrained_models = []
+
+  ## Act on copies of auxotroph model
+  # leu_working = cyano_leu.copy()
+  # trp_working = cyano_trp.copy()
+
+  for rxn in feasible_secretions.itertuples():
+      with cyano_leu as leu_working:
+          with cyano_trp as trp_working:
+              # Make a model constrained by the secretion predicted by pfba
+              ## Constrain them
+              rxn_name = f"{rxn.metabolite.upper()}tex" # Reactions named e.g. ALATex
+              leu_working.reactions.get_by_id(rxn_name).lower_bound = -rxn.scaled_fluxes
+              trp_working.reactions.get_by_id(rxn_name).lower_bound = -rxn.scaled_fluxes
+              ## Build community model
+              cur_model = pycomo.CommunityModel(
+                  [
+                      pycomo.SingleOrganismModel(trp_working, "dtrp"),
+                      pycomo.SingleOrganismModel(leu_working, "dleu")
+                  ],
+                  f"Constrained_{rxn.metabolite}_secretion"     # Name it ({rxn.scaled_fluxes:e})
+              )
+              ## Apply medium and other constraints
+              cur_model.medium = BG11_medium
+              cur_model.apply_medium()
+              cur_model.model.reactions.EX_pyr_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_cit_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_ac_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_succ_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_fum_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_akg_medium.upper_bound = 0.00
+              cur_model.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+              cur_model.model.solver.problem.Params.LPWarmStart = 0 # Avoids crashes?
+              print(cur_model.model.optimize()) # Just to initialize it
+              constrained_models.append(cur_model)
+  print("Models built")
+#+end_src
+
+#+RESULTS:
+
+
+#+begin_src jupyter-python :exports code
+  from auxomodel.analyze_community_model import plot_growth_curves
+  import seaborn as sns
+
+  # Reordering the models (for colors)
+  constrained_models = [constrained_models[5], constrained_models[1], constrained_models[0],
+                        constrained_models[2], constrained_models[3], constrained_models[4]]
+
+  g = plot_growth_curves(constrained_models, n_points = 84)
+  g.set_xlabel("ΔTrpF abundance (%)")
+  g.set_ylabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
+  g.get_legend().set_title(None)
+  sns.move_legend(
+      g,
+      loc="upper left",
+      bbox_to_anchor=(1.04, 1),
+      title=None
+  )
+  g.axvline(x = 98.9, color = 'darkgrey', linestyle = ':')
+  g.get_figure().savefig("../results/figures/general/pfba_constraints.png", dpi = 300, bbox_inches="tight")
 #+end_src
 
 ** Testing EFMs/Sampling
