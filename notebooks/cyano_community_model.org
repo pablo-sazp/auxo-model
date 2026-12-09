@@ -186,10 +186,10 @@
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmp15go25oo.lp
+: Read LP format model from file /tmp/tmppqv1j69v.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1784 columns, 7992 nonzeros
-: Read LP format model from file /tmp/tmpvh5_oa6l.lp
+: Read LP format model from file /tmp/tmp_r3alpxq.lp
 : Reading time = 0.00 seconds
 : : 815 rows, 1784 columns, 7992 nonzeros
 
@@ -717,35 +717,37 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpdxhb3a2m.lp
+  2026-12-09 13:03:19,455 - PyCoMo - INFO - Logger initialized.
+  INFO:pycomo.5407.e270d92f:Logger initialized.
+  Read LP format model from file /tmp/tmpxm_9r7a4.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmp6nwvwx0_.lp
+  Read LP format model from file /tmp/tmp0uvcsx1t.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 14:46:32,929 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.9995.94da2173:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp27nty3jf.lp
+  2026-12-09 13:03:21,471 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.5407.e270d92f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpxguezo6j.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 14:46:34,077 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.9995.94da2173:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 14:46:34,078 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.9995.94da2173:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpblmcajbp.lp
-  Reading time = 0.01 seconds
+  2026-12-09 13:03:22,556 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:03:22,557 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpdvc2utrs.lp
+  Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 14:46:38,430 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.9995.94da2173:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 14:46:38,431 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.9995.94da2173:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmp2wj0mh3t.lp
+  2026-12-09 13:03:26,959 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:03:26,960 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmptjeta_nx.lp
   Reading time = 0.01 seconds
   : 2022 rows, 4196 columns, 15108 nonzeros
-  2026-12-08 14:46:45,096 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.9995.94da2173:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-12-08 14:46:45,097 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.9995.94da2173:Generated community model.
+  2026-12-09 13:03:33,594 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.5407.e270d92f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-09 13:03:33,595 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.5407.e270d92f:Generated community model.
   Objective
   =========
   1.0 community_biomass = 0.04272088172376924
@@ -1433,35 +1435,35 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmp527flqhp.lp
+  Read LP format model from file /tmp/tmph64ob7xv.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmpzv8xrgp7.lp
+  Read LP format model from file /tmp/tmp9ld3edhh.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:35,683 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.11873.685fbdcb:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp2mcwcu33.lp
+  2026-12-09 13:03:53,100 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.5407.e270d92f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp4uhxr0y4.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:36,598 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 16:05:36,599 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpugkc7g6a.lp
+  2026-12-09 13:03:54,328 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:03:54,329 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp2ckqz3t2.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:41,404 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 16:05:41,405 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmps81xjay2.lp
+  2026-12-09 13:03:58,673 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:03:58,674 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp84vuldoz.lp
   Reading time = 0.01 seconds
   : 2022 rows, 4196 columns, 15108 nonzeros
-  2026-12-08 16:05:47,861 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.11873.685fbdcb:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-12-08 16:05:47,862 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.11873.685fbdcb:Generated community model.
+  2026-12-09 13:04:05,359 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.5407.e270d92f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-09 13:04:05,360 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.5407.e270d92f:Generated community model.
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
     warn(f"Solver status is '{status}'.", UserWarning)
 #+end_example
@@ -1524,36 +1526,41 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
    leu_const_community.save("../models/community-models/cyano-auxo-bounded/cyano-auxo_leuconst-fixedratio.sbml")
 #+end_src
 
-* Substrate production communities
+* Production communities
 ** Lactate strains
 #+begin_src jupyter-python :exports both
   from auxomodel.modify_model import make_lactate_secreter
 
-  cyano_lac_leu = make_lactate_secreter(cyano_leu)
-  cyano_lac_trp = make_lactate_secreter(cyano_trp)
-  cyano_lac = make_lactate_secreter(cyano_model)
+  with cyano_leu as leu_working:
+      with cyano_trp as trp_working:
+          leu_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+          trp_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+
+          cyano_lac_leu = make_lactate_secreter(leu_working)
+          cyano_lac_trp = make_lactate_secreter(trp_working)
+          
+          cyano_constr = cyano_model.copy().reactions.LEUtex.lower_bound = -0.00024946152241519
+          cyano_lac = make_lactate_secreter(cyano_constr)
 #+end_src
 
 #+RESULTS:
+:RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpy2rdxo_q.lp
+  Read LP format model from file /tmp/tmpdispjdl9.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
   WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_p, copying lac__D_c
   WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_e, copying lac__D_c
-  Read LP format model from file /tmp/tmpc9lrh34j.lp
+  Read LP format model from file /tmp/tmpj__tjc6l.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
   WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_p, copying lac__D_c
   WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_e, copying lac__D_c
-  Read LP format model from file /tmp/tmp85o3ib68.lp
+  Read LP format model from file /tmp/tmpylm8vy6p.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_p, copying lac__D_c
-  WARNING:auxomodel.modify_model:Model is missing metabolite lac__D_e, copying lac__D_c
 #+end_example
-
-
+# [goto error]
 *** Community models
 #+begin_src jupyter-python :exports both
   import pycomo
@@ -1618,93 +1625,93 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmpzmbgzx1z.lp
+  Read LP format model from file /tmp/tmp6t5jlf_7.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  Read LP format model from file /tmp/tmpze74laoq.lp
+  Read LP format model from file /tmp/tmp7f44nxuu.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-23 15:15:58,250 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpgaokct3b.lp
+  2026-12-09 13:36:06,223 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.5407.e270d92f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpfznc5546.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:15:59,149 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:15:59,150 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmp2vvd4t2m.lp
+  2026-12-09 13:36:07,126 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:36:07,127 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpx9dv9814.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-23 15:16:04,575 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:16:04,576 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpoblf9gh5.lp
+  2026-12-09 13:36:11,535 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:36:11,536 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmppzjn5cmo.lp
   Reading time = 0.01 seconds
-  : 2020 rows, 4192 columns, 15096 nonzeros
-  2026-11-23 15:16:22,362 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-11-23 15:16:22,363 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1289887.3737974f:Generated community model.
-  Read LP format model from file /tmp/tmp1vhpcbyr.lp
+  : 2022 rows, 4196 columns, 15108 nonzeros
+  2026-12-09 13:36:30,308 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.5407.e270d92f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-09 13:36:30,310 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.5407.e270d92f:Generated community model.
+  Read LP format model from file /tmp/tmpzu2ey_4z.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmp59kggmj3.lp
-  Reading time = 0.00 seconds
+  Read LP format model from file /tmp/tmpzj29kw74.lp
+  Reading time = 0.01 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:16:26,899 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpt4n4dl00.lp
+  2026-12-09 13:36:34,974 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.5407.e270d92f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp8mkqdpvn.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-11-23 15:16:27,787 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:16:27,788 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpsgx02whh.lp
+  2026-12-09 13:36:35,886 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:36:35,887 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpxrea1s3p.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:16:32,141 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:16:32,142 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpy_jau4ru.lp
+  2026-12-09 13:36:40,312 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:36:40,313 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpixiukayc.lp
   Reading time = 0.01 seconds
-  : 2031 rows, 4218 columns, 15172 nonzeros
-  2026-11-23 15:16:55,078 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-11-23 15:16:55,079 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1289887.3737974f:Generated community model.
-  Read LP format model from file /tmp/tmpih0xspyb.lp
+  : 2033 rows, 4222 columns, 15184 nonzeros
+  2026-12-09 13:37:02,163 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.5407.e270d92f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-09 13:37:02,164 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.5407.e270d92f:Generated community model.
+  Read LP format model from file /tmp/tmpey3a1c2m.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  Read LP format model from file /tmp/tmpgcjal703.lp
+  Read LP format model from file /tmp/tmph57e_9c4.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:16:56,876 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.1289887.3737974f:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmpa1kjj9dr.lp
+  2026-12-09 13:37:04,014 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.5407.e270d92f:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmpip6kxcm8.lp
   Reading time = 0.00 seconds
   : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:16:57,758 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:16:57,759 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpqrc4fqzg.lp
-  Reading time = 0.00 seconds
-  : 817 rows, 1792 columns, 8016 nonzeros
-  2026-11-23 15:17:02,152 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.1289887.3737974f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-11-23 15:17:02,153 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.1289887.3737974f:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpwhno9uii.lp
+  2026-12-09 13:37:04,923 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:37:04,924 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmp357vy6yv.lp
   Reading time = 0.01 seconds
-  : 2031 rows, 4218 columns, 15172 nonzeros
-  2026-11-23 15:17:23,278 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.1289887.3737974f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-11-23 15:17:23,279 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.1289887.3737974f:Generated community model.
+  : 817 rows, 1792 columns, 8016 nonzeros
+  2026-12-09 13:37:09,350 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.5407.e270d92f:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-09 13:37:09,351 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.5407.e270d92f:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpt54zo32o.lp
+  Reading time = 0.01 seconds
+  : 2033 rows, 4222 columns, 15184 nonzeros
+  2026-12-09 13:37:29,300 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.5407.e270d92f:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-09 13:37:29,301 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.5407.e270d92f:Generated community model.
 #+end_example
 
 *** Production envelopes
@@ -1719,7 +1726,7 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
       # Lactate production at each growth rate
       model.convert_to_fixed_growth_rate()
       rows = []
-      for i in np.linspace(0, 0.088, 50):         # Growth rate
+      for i in np.linspace(0, 0.04, 50):         # Growth rate
           model.apply_fixed_growth_rate(i)
           
           sol = model.run_fva(
@@ -1851,107 +1858,355 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
   fig, ax, envelope_dfs = plot_community_lactate_envelopes(models_to_plot)
   plt.show()
-  fig.savefig("../results/figures/lactate_growth_envelopes.png", dpi=300, bbox_inches="tight")
+  fig.savefig("../results/figures/product_secretion/lactate_growth_envelopes.png", dpi=300, bbox_inches="tight")
 #+end_src
 
 
 
 #+RESULTS:
 :RESULTS:
-# [goto error]
 #+begin_example
-  ---------------------------------------------------------------------------
-  KeyError                                  Traceback (most recent call last)
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1314, in Model.objective(self, value)
-     1313 try:
-  -> 1314     reactions = self.reactions.get_by_any(value)
-     1315 except KeyError:
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/dictlist.py:113, in DictList.get_by_any(self, iterable)
-      112     iterable = [iterable]
-  --> 113 return [get_item(item) for item in iterable]
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/dictlist.py:105, in DictList.get_by_any.<locals>.get_item(item)
-      104 elif isinstance(item, str):
-  --> 105     return self.get_by_id(item)
-      106 elif item in self:
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/dictlist.py:77, in DictList.get_by_id(self, id)
-       76 """Return the element with a matching id."""
-  ---> 77 return list.__getitem__(self, self._dict[id])
-
-  KeyError: 'EX_lac__l_e'
-
-  During handling of the above exception, another exception occurred:
-
-  ValueError                                Traceback (most recent call last)
-  Cell In[59], line 141
-      137     ("ΔleuB__ΔtrpF_lac", dleu__dtrp_lac),
-      138     ("ΔleuB_lac__ΔtrpF_lac", dleu_lac__dtrp_lac),
-      139 ]
-      140 
-  --> 141 fig, ax, envelope_dfs = plot_community_lactate_envelopes(models_to_plot)
-      142 plt.show()
-      143 fig.savefig("../results/figures/lactate_growth_envelopes.png", dpi=300, bbox_inches="tight")
-
-  Cell In[59], line 70, in plot_community_lactate_envelopes(models, figsize)
-       66         # Gradually step line width down so earlier curves peek out beneath later ones
-       67         linewidth = max(1.6, 2.8 - 0.25 * idx)
-       68 
-       69         if isinstance(model, cobra.Model):
-  ---> 70             env_df = map_lactate_production_single_species(model)
-       71             df = (
-       72                 pd.DataFrame(
-       73                     {
-
-  Cell In[59], line 29, in map_lactate_production_single_species(model)
-       25 def map_lactate_production_single_species(model):
-       26     growth_rxn = 'BIOMASS_Ec_SynAuto'
-       27     lactate_rxn = 'EX_lac__l_e'
-       28 
-  ---> 29     envelope_df = production_envelope(
-       30           model,
-       31           reactions=[growth_rxn],
-       32           objective=lactate_rxn,
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/flux_analysis/phenotype_phase_plane.py:132, in production_envelope(model, reactions, objective, carbon_sources, points, threshold)
-      129 grid = pd.DataFrame(data)
-      131 with model:
-  --> 132     model.objective = objective
-      133     objective_reactions = list(sutil.linear_reaction_coefficients(model))
-      135     if len(objective_reactions) != 1:
-
-  File ~/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/model.py:1316, in Model.objective(self, value)
-     1314     reactions = self.reactions.get_by_any(value)
-     1315 except KeyError:
-  -> 1316     raise ValueError("invalid objective")
-     1317 value = {rxn: 1 for rxn in reactions}
-     1318 # TODO - check that it is reset with context.
-
-  ValueError: invalid objective
+  2026-12-09 13:37:38,074 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.5407.e270d92f:Note: Model already has fixed growth rate structure.
+  2026-12-09 13:37:38,721 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:39,641 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:40,535 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:41,423 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:42,309 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:43,195 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:44,090 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:44,970 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:45,856 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:46,766 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:47,664 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:48,552 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:49,434 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:50,314 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:51,197 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:52,085 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:52,971 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:53,849 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:54,742 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:55,617 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:56,512 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:57,395 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:58,278 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:37:59,162 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:00,034 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:00,910 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:01,772 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:02,633 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:03,497 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:04,379 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:05,258 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:06,141 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:07,027 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:07,899 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:08,768 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:09,657 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:10,530 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:11,409 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:12,289 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:13,167 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:14,046 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:14,931 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:15,810 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:16,702 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:17,581 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:18,469 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:19,352 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:20,251 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:21,141 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:22,024 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:22,274 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.5407.e270d92f:Note: Model already has fixed growth rate structure.
+  2026-12-09 13:38:22,938 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:23,881 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:24,773 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:25,679 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:26,568 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:27,452 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:28,336 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:29,217 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:30,100 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:30,984 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:31,870 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:32,766 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:33,657 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:34,542 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:35,423 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:36,306 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:37,186 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:38,082 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:38,968 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:39,865 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:40,758 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:41,646 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:42,528 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:43,414 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:44,294 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:45,171 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:46,050 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:46,923 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:47,810 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:48,700 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:49,579 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:50,467 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:51,354 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:52,232 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:53,119 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:54,002 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:54,889 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:55,763 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:56,655 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:57,543 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:58,423 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:38:59,310 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:00,186 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:01,082 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:01,960 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:02,843 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:03,760 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:04,642 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:05,516 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:06,407 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:06,661 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
+  INFO:pycomo.5407.e270d92f:Note: Model already has fixed growth rate structure.
+  2026-12-09 13:39:07,318 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:08,251 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:09,156 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:10,059 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:10,950 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:11,845 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:12,746 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:13,634 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:14,532 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:15,435 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:16,333 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:17,223 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:18,106 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:19,006 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:19,889 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:20,781 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:21,663 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:22,541 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:23,421 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:24,312 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:25,201 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:26,079 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:26,963 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:27,851 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:28,733 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:29,618 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:30,514 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:31,413 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:32,309 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:33,195 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:34,088 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:34,991 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:35,881 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:36,788 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:37,675 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:38,563 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:39,457 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:40,351 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:41,230 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:42,118 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:43,009 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:43,910 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:44,812 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:45,698 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:46,586 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:47,486 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:48,366 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:49,260 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:50,144 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
+  2026-12-09 13:39:51,043 - PyCoMo - INFO - Processed 100.0% of fva steps
+  INFO:pycomo.5407.e270d92f:Processed 100.0% of fva steps
 #+end_example
-[[file:./.ob-jupyter/e7772cdb4cbbbf6432fda74e1cc40c1793f92c85.png]]
+[[file:./.ob-jupyter/e8d500ed6c8d74b9d79523b1daf6ac13358cbc7b.png]]
 :END:
 
 ** Sucrose strains
 #+begin_src jupyter-python :exports both
   from auxomodel.modify_model import make_sucrose_secreter
 
-  cyano_sucr_leu = make_sucrose_secreter(cyano_leu, constrain_secretion=False)
-  cyano_sucr_trp = make_sucrose_secreter(cyano_trp, constrain_secretion=False)
-  cyano_sucr = make_sucrose_secreter(cyano_model, constrain_secretion=False)
+  with cyano_leu as leu_working:
+      with cyano_trp as trp_working:
+          leu_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+          trp_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+          
+          cyano_sucr_leu = make_sucrose_secreter(leu_working, constrain_secretion=False)
+          cyano_sucr_trp = make_sucrose_secreter(trp_working, constrain_secretion=False)
+
+          cyano_constr = cyano_model.reactions.LEUtex.lower_bound = -0.00024946152241519
+          cyano_sucr = make_sucrose_secreter(cyano_constr, constrain_secretion=False)
 #+end_src
 
 #+RESULTS:
-: Read LP format model from file /tmp/tmpd6seio_2.lp
-: Reading time = 0.00 seconds
-: : 815 rows, 1784 columns, 7992 nonzeros
-: WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
-:   warn("need to pass in a list")
-: 
-: Read LP format model from file /tmp/tmpcmqqo_aa.lp
-: Reading time = 0.00 seconds
-: : 815 rows, 1784 columns, 7992 nonzeros
+#+begin_example
+  Read LP format model from file /tmp/tmpt8edxyjz.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/core/group.py:147: UserWarning: need to pass in a list
+    warn("need to pass in a list")
+
+  Read LP format model from file /tmp/tmpjh1xwwtr.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmprni9l90u.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+#+end_example
 
 
 *** Community models
@@ -2251,7 +2506,7 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
   fig, ax, envelope_dfs = plot_community_sucrose_envelopes(models_to_plot)
   plt.show()
-  fig.savefig("../results/figures/sucrose_growth_envelopes.png", dpi=300, bbox_inches="tight")
+  fig.savefig("../results/figures/product_secretion/sucrose_growth_envelopes.png", dpi=300, bbox_inches="tight")
 #+end_src
 
 #+RESULTS:
@@ -2869,3 +3124,123 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
 
 
+** Joint models
+#+begin_src jupyter-python :exports code
+  import pycomo
+
+  target_models = [
+      # Trp, Leu, name
+      (cyano_sucr_trp, cyano_sucr_leu, "ΔtrpF_sucr__ΔleuB_sucr"),
+      (cyano_lac_trp, cyano_lac_leu, "ΔtrpF_lac__ΔleuB_lac"),
+      (cyano_sucr_trp, cyano_lac_leu, "ΔtrpF_sucr__ΔleuB_lac"),
+      (cyano_lac_trp, cyano_sucr_leu, "ΔtrpF_lac__ΔleuB_sucr"),
+  ]
+
+  models = []
+  for trp_model, leu_model, name in target_models:
+      # Build community_model
+      community = pycomo.CommunityModel([
+          pycomo.SingleOrganismModel(trp_model, "dtrp"),
+          pycomo.SingleOrganismModel(leu_model, "dleu"),
+      ], name)
+      ## Apply medium and other constraints
+      community.medium = BG11_medium
+      community.apply_medium()
+      community.model.reactions.EX_pyr_medium.upper_bound = 0.00
+      community.model.reactions.EX_cit_medium.upper_bound = 0.00
+      community.model.reactions.EX_ac_medium.upper_bound = 0.00
+      community.model.reactions.EX_succ_medium.upper_bound = 0.00
+      community.model.reactions.EX_fum_medium.upper_bound = 0.00
+      community.model.reactions.EX_akg_medium.upper_bound = 0.00
+      community.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+      # Append to list
+      models.append(community)
+      
+
+
+#+end_src
+
+#+begin_src jupyter-python :exports code
+  from cobra.flux_analysis import production_envelope
+  import seaborn as sns
+  import pandas as pd
+
+  envelopes = pd.DataFrame()
+  for com_model in models:
+      reactions = [
+          'EX_lac__D_medium' if 'lac' in com_model.name else None,
+          'EX_sucr_medium' if 'sucr' in com_model.name else None,
+      ]
+      # Remove nones
+      reactions = [i for i in reactions if i is not None]
+
+      # Iterate across all possible compositions
+      com_model.convert_to_fixed_growth_rate()
+      model_envelopes = []
+      for i in np.linspace(0., 0.042, 22): # Avoid extremes
+          #com_model.apply_fixed_abundance({"dtrp": i, "dleu": 1-i})
+          com_model.apply_fixed_growth_rate(i)
+
+          max_growth = com_model.model.slim_optimize()
+          envelope = production_envelope(
+              model = com_model.model,
+              reactions = reactions,
+              #carbon_sources=['EX_co2_medium']
+          )
+          envelope['growth_rate'] = max_growth
+          model_envelopes.append(envelope)
+      model_envelopes = pd.concat(model_envelopes, ignore_index = True)
+      model_envelopes['model'] = com_model.name
+      
+      envelopes = pd.concat([envelopes, model_envelopes], ignore_index = True)
+#+end_src
+
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  envelopes['joint_flux'] = envelopes['EX_sucr_medium']*12 + envelopes['EX_lac__D_medium']*3
+  g = sns.lineplot(envelopes,
+               x = 'flux_maximum',
+               y = 'joint_flux',
+               hue = 'model')
+  g.get_figure().savefig("../results/figures/product_secretion/joint_production.png")
+
+
+  fig, (ax1, ax2) = plt.subplots(ncols=2, sharey=True, sharex = True, layout = "constrained")
+  sns.lineplot(envelopes, ax = ax1,
+               x = 'flux_maximum',
+               y = 'EX_sucr_medium',
+               hue = 'model',
+               legend = False)
+  sns.lineplot(envelopes, ax = ax2,
+               x = 'flux_maximum',
+               y = 'EX_lac__D_medium',
+               hue = 'model')
+
+  ax1.set_title("Sucrose Secretion", pad=10)
+  ax1.set_ylabel("Secretion flux (mmol gDW⁻¹ h⁻¹)")
+
+  ax2.set_title("D-Lactate Secretion", pad=10)
+  ax2.set_ylabel("Secretion flux (mmol gDW⁻¹ h⁻¹)")
+
+  for ax in [ax1, ax2]:
+      ax.set_xlabel("Growth rate (h⁻¹)")
+      ax.set_xlim(left=0)
+      ax.set_ylim(bottom=0)
+      ax.grid(True, linestyle="--", alpha=0.35)
+
+  handles, labels = ax2.get_legend_handles_labels()
+  ax2.get_legend().remove()
+  fig.legend(
+      handles,
+      labels,
+      title="Model",
+      loc="outside upper center",
+      ncol=min(len(labels), 2),
+      frameon=False,
+  )
+  sns.despine(fig=fig)
+
+  fig.savefig("../results/figures/product_secretion/tradeoff.png", dpi = 300)
+#+end_src
