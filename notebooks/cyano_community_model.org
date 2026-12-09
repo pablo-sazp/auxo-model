@@ -1396,9 +1396,75 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 #+end_example
 :END:
 
+* Estimated Leu secretion model
+#+begin_src jupyter-python :exports code
+  with cyano_leu as leu_working:
+      with cyano_trp as trp_working:
+          # Constrain leucine secretion
+          leu_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+          trp_working.reactions.LEUtex.lower_bound = -0.00024946152241519
+          # Make community
+          leu_const_community = pycomo.CommunityModel(
+                    [
+                        pycomo.SingleOrganismModel(trp_working, "dtrp"),
+                        pycomo.SingleOrganismModel(leu_working, "dleu")
+                    ],
+                    "Constrained_Leu_secretion"
+                )
+          ## Apply medium and other constraints
+          leu_const_community.medium = BG11_medium
+          leu_const_community.apply_medium()
+          leu_const_community.model.reactions.EX_pyr_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_cit_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_ac_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_succ_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_fum_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_akg_medium.upper_bound = 0.00
+          leu_const_community.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+          #print(leu_const_community.model.optimize())
+
+  leu_const_community.model.optimize()
+  leu_const_community.save("../models/community-models/cyano-auxo_leuconstr.sbml")
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  Read LP format model from file /tmp/tmp527flqhp.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmpzv8xrgp7.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 16:05:35,683 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.11873.685fbdcb:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp2mcwcu33.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 16:05:36,598 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-08 16:05:36,599 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpugkc7g6a.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-08 16:05:41,404 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-08 16:05:41,405 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmps81xjay2.lp
+  Reading time = 0.01 seconds
+  : 2022 rows, 4196 columns, 15108 nonzeros
+  2026-12-08 16:05:47,861 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.11873.685fbdcb:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-08 16:05:47,862 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.11873.685fbdcb:Generated community model.
+  WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
+    warn(f"Solver status is '{status}'.", UserWarning)
+#+end_example
+
 * Model variants for sampling
 
-** Fixing growth rate, variable community composition
+** Fixing growth rate, variable community composition on default constraints model
 #+begin_src jupyter-python :exports both :eval query
   # Community model as it is now has a fixed abundance at the observed population composition
 
@@ -1438,8 +1504,18 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 #+end_src
 
 #+RESULTS:
-: 2026-11-20 14:08:40,692 - PyCoMo - INFO - Note: Model already has fixed growth rate structure.
-: INFO:pycomo.1269645.ef4311a1:Note: Model already has fixed growth rate structure.
 
 
+** Variants of the Leu secretion-constrained model
+#+begin_src jupyter-python :exports code
+  # Fixed growth rate at that observed (0.0456 h^-1)
+   leu_const_community.convert_to_fixed_growth_rate()
+   leu_const_community.apply_fixed_growth_rate(0.0456)
 
+   leu_const_community.save("../models/community-models/cyano-auxo-bounded/cyano-auxo_leuconst-0.046growth.sbml")
+
+  # Observed ratio fixed
+  leu_const_community.convert_to_fixed_abundance()
+  leu_const_community.apply_fixed_abundance(abundance_dict)
+   leu_const_community.save("../models/community-models/cyano-auxo-bounded/cyano-auxo_leuconst-fixedratio.sbml")
+#+end_src
