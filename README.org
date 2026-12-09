@@ -1,3 +1,64 @@
-#+Title: Modeling metabolic interactions in a synthetic autotroph-heterotroph community
+#+Title: Modeling auxotrophy complementation in a synthetic community of cyanobacteria
+#+Author: Pablo Salamanca Azpeitia
 
+* Overview
 
+This repository contains the code and workflow used to model metabolic interactions in synthetic co-cultures of /Synechocystis/ sp. PCC 6803 auxotrophs. 
+
+Obligate cross-feeding complementation between amino acid auxotrophs (mainly ΔtrpF tryptophan and ΔleuB leucine auxotrophs) are modeled using community metabolic reconstructions based on the =iJN678= model by [[doi:10.1073/pnas.1117907109][Nogales et al. (2012)]] and [[https://github.com/univieCUBE/PyCoMo][PyCoMo]].
+
+* Repository Structure
+
+- =env/= :: Conda environment and dependencies.
+- =notebooks/= :: Analysis notebooks written in emacs org-mode. Could be converted to jupyter notebooks if needed:
+  - =cyano_community_model.org=: Model building, community FBA/FVA, and gene essentiality screening.
+  - =growth_and_sucrose_analysis.org=: Experimental co-culture and flow cytometry data processing and analysis.
+  - =sampling_analysis.org=: Analysis of flux-sampling data.
+- =scripts/= :: Python scripts for running analysis jobs
+  - =sample_model.py=: Sampling the solution space of an (already constrained) community model given as a sbml file.
+- =data/= :: Experimental growth, flow cytometry, microscopy, and literature transport parameters. Not in repository to avoid hitting memory limits on Github.
+- =models/iJN678/= :: Single-species models and knockout strains.
+- =models/community-models/= :: Generated multi-species PyCoMo models in SBML format.
+- =src/auxomodel/= :: Helper Python package for model constraining and analysis.
+
+* Setup & Environment
+
+** 1. Create Conda Environment and Install Dependencies
+Install dependencies using the provided environment file:
+
+#+begin_src sh
+conda env create -f env/auxo-model.yml
+conda activate auxo-model
+#+end_src
+
+All optimization was performed with the Gurobi solver (with the academic license), which is included in the dependencies. Analysis could also be reproduced with GLPK or the solver of choice by indicating it explicitly in the cobra configuration before loading any models:
+
+#+begin_src python :exports code :eval no
+  import cobra
+  cobra.Configuration.solver = 'glpk'
+#+end_src
+
+** 2. Install Internal Python functions
+Install the local =auxomodel= module:
+
+#+begin_src sh
+pip install .
+#+end_src
+
+** 3. (Optional) Register Jupyter Kernel
+To execute the org-babel jupyter-python code blocks or run jupyter notebooks exported from them:
+
+#+begin_src sh
+python -m ipykernel install --user --name auxo-model --display-name "auxo-model"
+#+end_src
+
+* COMMENT Workflow
+
+1. *Curate Model & Add Transporters*: Preprocessing sections in =notebooks/cyano_community_model.org= apply autotrophic constraints, add physiological amino acid transport reactions, and generate single-gene knockouts (ΔtrpF, ΔleuB). Requires the original iJN678 model in =models/iJN678/iJN678.biggr.sbml=.
+2. *Construct Community Models*: Generate fixed-abundance or fixed-growth rate PyCoMo community models under BG-11 media conditions as performed in =notebooks/cyano_community_model.org=.
+3. *Simulation & Sampling*:
+   - Screening of lethal deletions across wild-type and community conditions. -> =notebooks/cyano_community_model.org=
+   - Run flux variability analysis (FVA) and CHRR sampling across community composition ratios. -> =scripts/sample_model.py=
+4. *Data Analysis*:
+   - *Sampling:* Inspection of convergence, flux distributions, and inter-strain metabolite exchange ->  =notebooks/sampling_analysis.org=.
+   - *Experimental growth data:* =notebooks/growth_and_sucrose_analysis.org=
