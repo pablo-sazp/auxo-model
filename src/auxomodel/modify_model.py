@@ -360,3 +360,64 @@ def limit_carbon_uptake(model: Model) -> list[tuple[str, str]]:
                 else:
                     transport_rxn.upper_bound = 0.0
     return blocked_secretion
+
+def test_model_growth(model: Model, comparison_growth_rate: float|None = None) -> bool:
+    """Checks if a single species model can grow.
+    If comparison_growth_rate is provided, checks that the model grows at least at the provided growth rate within model tolerance."""
+
+    growth_rate = model.slim_optimize(error_value=float("nan"))
+    if math.isnan(growth_rate):
+        return False
+
+    # Check if growth rate is equal or higher to that provided
+    # Intended for checking that knockouts grow at least as much as WT
+    tolerance = model.tolerance
+    if comparison_growth_rate is not None:
+        difference = abs(growth_rate  - comparison_growth_rate)
+        return difference <= tolerance or growth_rate > comparison_growth_rate
+
+    # Check that growth rate is not 0
+    else:
+        return growth_rate > tolerance
+
+    
+def find_cyano_knockout_reaction(metabolite_id: str, model: Model) -> list[Reaction]:
+    """Given a specific metabolite, find reactions that can be knocked out to create an auxotroph.
+    Metabolite id given should be for the cytosolic species"""
+    metabolite = model.metabolites.get_by_id(metabolite_id)
+    wt_growth_rate = model.slim_optimize()
+
+    ## Find the metabolite exchange reaction in the extracellular compartment
+    metabolite_e_id = metabolite.id[:-1] + "e"
+    metabolite_e = model.metabolites.get_by_id(metabolite_e_id)
+    
+    exchange_reaction = next(rxn for rxn in metabolite_e.reactions if rxn.compartments == {'e'})
+
+    target_rxns = {rxn for rxn in metabolite.reactions if len(rxn.compartments)==1} # No transport reactions
+    # Also try reactions one metabolite away - but not the metabolites in blacklist_met
+    blacklist_met = ['atp', 'adp', 'nad', 'nadh', 'h_', 'h2o', 'co2']
+    extended_rxns = set()
+    for rxn in target_rxns:
+        for met in rxn.metabolites:
+            if not any(x in met.id for x in blacklist_met): # Metabolite not in blacklist_met
+                extended_rxns.update(
+                    r for r in met.reactions if len(r.compartments) == 1
+                )
+    target_rxns.update(extended_rxns)
+  
+    # Find potential KOs
+    potential_ko_rxn = []
+    for rxn in target_rxns:
+        with model:
+            # Block reaction
+            rxn.knock_out()
+            # Model should not grow under default constraints with the KO
+            if test_model_growth(model):
+                continue
+            # Model should be able to grow when supplemented (at least at 75% of WT)
+            exchange_reaction.lower_bound = -1000.0
+            if test_model_growth(model, wt_growth_rate):
+                # It has passed both checks, the reaction is good for a KO
+                potential_ko_rxn.append(rxn)
+
+    return potential_ko_rxn

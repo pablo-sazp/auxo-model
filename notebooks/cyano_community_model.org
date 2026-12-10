@@ -1429,38 +1429,429 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
 
 #+RESULTS:
 #+begin_example
-  Read LP format model from file /tmp/tmp527flqhp.lp
+  Read LP format model from file /tmp/tmpxwgyp4ix.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  Read LP format model from file /tmp/tmpzv8xrgp7.lp
+  Read LP format model from file /tmp/tmpxtxkon4h.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:35,683 - PyCoMo - INFO - No community model generated yet. Generating now:
-  INFO:pycomo.11873.685fbdcb:No community model generated yet. Generating now:
-  Read LP format model from file /tmp/tmp2mcwcu33.lp
+  2026-12-10 10:23:16,106 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.48437.45f9cda6:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmp6yn1oax_.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:36,598 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 16:05:36,599 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmpugkc7g6a.lp
+  2026-12-10 10:23:17,520 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.48437.45f9cda6:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-10 10:23:17,521 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.48437.45f9cda6:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpjjngggps.lp
   Reading time = 0.00 seconds
   : 815 rows, 1784 columns, 7992 nonzeros
-  2026-12-08 16:05:41,404 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  INFO:pycomo.11873.685fbdcb:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
-  2026-12-08 16:05:41,405 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
-  INFO:pycomo.11873.685fbdcb:Note: no products in the objective function, adding biomass to it.
-  Read LP format model from file /tmp/tmps81xjay2.lp
+  2026-12-10 10:23:22,335 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.48437.45f9cda6:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-10 10:23:22,336 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.48437.45f9cda6:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpvfflgzt6.lp
   Reading time = 0.01 seconds
   : 2022 rows, 4196 columns, 15108 nonzeros
-  2026-12-08 16:05:47,861 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  WARNING:pycomo.11873.685fbdcb:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
-  2026-12-08 16:05:47,862 - PyCoMo - INFO - Generated community model.
-  INFO:pycomo.11873.685fbdcb:Generated community model.
+  2026-12-10 10:23:29,880 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.48437.45f9cda6:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-10 10:23:29,882 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.48437.45f9cda6:Generated community model.
   WARNING:py.warnings:/home/pablo/.miniconda/envs/auxo-model/lib/python3.12/site-packages/cobra/util/solver.py:554: UserWarning: Solver status is 'infeasible'.
     warn(f"Solver status is '{status}'.", UserWarning)
 #+end_example
+
+** Secretions in Leu constrained model
+#+begin_src jupyter-python :exports code
+  import pandas as pd
+  import numpy as np
+
+  results = composition_exchange_fva(leu_const_community, n_points = 124)
+
+  relevant_metabolites = ['trp', 'leu',
+                          'ala', 'val',
+                          'phe', 'tyr']
+
+  # Join data for plot
+  joint_results = pd.DataFrame()
+  for point in results:
+      # Adjust pfba results
+      pfba_results = point['exchange_pfba'].to_frame()
+
+      pfba_fluxes = pfba_results.reset_index(names = "reaction_id")
+      pfba_fluxes = pfba_fluxes[pfba_fluxes.reaction_id.str.match(r'(dtrp|dleu)_TF_.*')]
+      pfba_fluxes['species'] = pfba_fluxes.reaction_id.str.extract(r'(dleu|dtrp)')
+      pfba_fluxes['metabolite'] = pfba_fluxes.reaction_id.str.extract(r'TF_([a-zA-Z\d_]+)(?:__L)_(?:dleu|dtrp)')
+      # Get only relevant mets
+      pfba_fluxes = pfba_fluxes[pfba_fluxes['metabolite'].isin(relevant_metabolites)]
+      pfba_fluxes['metabolite'] = pfba_fluxes['metabolite'].str.capitalize()
+      # Add metadata
+      pfba_fluxes['dtrp_abundance'] = point['dtrp_abundance']
+      pfba_fluxes['dleu_abundance'] = point['dleu_abundance']
+      pfba_fluxes['max_growth'] = point['max_growth']
+      pfba_fluxes['objective_value'] = point['exchange_pfba'].objective_value # Sum of all fluxes
+      # Scale fluxes to per strain
+      pfba_fluxes['scaled_fluxes'] = np.where(pfba_fluxes.species == 'dtrp',
+                                              pfba_fluxes.fluxes / pfba_fluxes['dtrp_abundance'],
+                                              pfba_fluxes.fluxes / pfba_fluxes['dleu_abundance'])
+      # Join all data
+      joint_results = pd.concat([joint_results, pfba_fluxes])
+#+end_src
+
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+
+  priority = ['Trp', 'Leu']
+  other = [c for c in joint_results['metabolite'].unique() if c not in priority]
+
+  only_dtrp = joint_results[joint_results['species'] == 'dtrp']
+
+  g = sns.lineplot(
+      data = only_dtrp,
+      y = 'fluxes',
+      x = 'dtrp_abundance',
+      hue = 'metabolite',
+      hue_order = priority + other
+  )
+  g.set_xlabel("ΔTrpF abundance (%)")
+  g.set_ylabel("Parsimonious secretion flux (mmol/gDW community · h$^{-1 }$)")
+  g.axhline(y = 0, color = 'black', linestyle = '--')
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.axvline(x = 0.98, color = 'grey', linestyle = '-')
+  g.set_title("Amino acid exchange by ΔTrpF (scaled by community biomass)")
+  g.get_legend().set_title(None)
+  #g.get_figure().savefig("../results/figures/general/pfba_comm.png", dpi = 300)
+
+  g.set_xlim([0.85, 1.0])
+  g.set_ylim([-0.008, 0.01])
+  #g.get_figure().savefig("../results/figures/general/pfba_comm_focused.png", dpi = 300)
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+| -0.008 | 0.01 |
+[[file:./.ob-jupyter/18d298df9e51e9973cf470103162acd9085edcfa.png]]
+:END:
+
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  #Objective value
+  g = sns.lineplot(
+      data = joint_results,
+      y = 'objective_value',
+      x = 'dtrp_abundance',
+      color = 'crimson'
+      #hue = 'max_growth'
+  )
+  g.set_xlabel("ΔTrpF abundance (%)")
+  g.set_ylabel("Minimum total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  g.set_ylim([0.0, 0.2])
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.set_title("")
+  #g.get_figure().savefig("../results/figures/general/pfba_objective.png", dpi = 300)
+
+  # 3D
+  fig = plt.figure(figsize=(8, 6))
+  ax = fig.add_subplot(111, projection="3d")
+
+  x = joint_results.dtrp_abundance
+  y = joint_results.objective_value
+  z = joint_results.max_growth
+  ax.plot(x, y, z,
+          color="crimson", linewidth=2.5, label="3D Trajectory")
+
+  ax.plot(x, y, z.min(), color="gray", alpha=0.35, linestyle="--")  # XY floor
+  ax.plot(x, np.full_like(y, y.max()), z, color="gray", alpha=0.35, linestyle="--")  # XZ wall
+  ax.plot(np.full_like(x, x.min()), y, z, color="gray", alpha=0.25, linestyle=":")  # YZ wall
+
+  ax.xaxis.pane.fill = False
+  ax.yaxis.pane.fill = False
+  ax.zaxis.pane.fill = False
+  ax.set_xlabel("ΔTrpF abundance (%)")
+  ax.set_ylabel("Min. total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  ax.set_zlabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
+  ax.view_init(elev=22, azim=-55)  # Adjust camera angle so lines don't overlap
+
+  plt.tight_layout()
+  plt.show()
+  #plt.savefig("../results/figures/general/pfba_3d.png", dpi = 300)
+#+end_src
+
+#+RESULTS:
+:RESULTS:
+[[file:./.ob-jupyter/83b14a5a1f412b5e0c067ee37593072aba9fc11e.png]]
+[[file:./.ob-jupyter/82a0f01b0f87ba38828ace37ee62662ee351ed2a.png]]
+:END:
+
+* Alternate community (Phe-Val)
+#+begin_src jupyter-python :exports code
+  from auxomodel.modify_model import find_cyano_knockout_reaction
+  import pycomo
+  import re
+
+  # Make KOs for phe and val
+  with cyano_model as model:
+      kos = find_cyano_knockout_reaction('phe__L_c', model)
+      #kos[0].knock_out()
+      cyano_phe = model.copy()
+      cyano_phe.reactions.PPNDH.knock_out() # pheA
+  with cyano_model as model:
+      kos = find_cyano_knockout_reaction('val__L_c', model)
+      cyano_val = model.copy()
+      cyano_val.reactions.VALTA.knock_out() # ilvE
+
+
+
+  def adapt_medium_prefixes(
+          medium: dict[str, float],
+          trp_prefix: str,
+          leu_prefix: str) -> dict[str, float]:
+      replacements = {
+          "dtrp": trp_prefix,
+          "dleu": leu_prefix,
+      }
+      pattern = re.compile("|".join(map(re.escape, replacements)))
+      return {
+          pattern.sub(lambda match: replacements[match.group(0)], key): value
+          for key, value in medium.items()
+      }
+  # Make community
+  phe_val_com = pycomo.CommunityModel(
+                      [
+                          pycomo.SingleOrganismModel(cyano_phe, "dphe"),
+                          pycomo.SingleOrganismModel(cyano_val, "dval")
+                      ],
+                      "Alternative auxo community"
+  )
+  ## Apply medium and other constraints
+  phe_val_com.medium = adapt_medium_prefixes(BG11_medium, "dphe", "dval")
+  phe_val_com.apply_medium()
+  phe_val_com.model.reactions.EX_pyr_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_cit_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_ac_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_succ_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_fum_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_akg_medium.upper_bound = 0.00
+  phe_val_com.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+  #print(phe_val_com.model.optimize())
+#+end_src
+
+#+RESULTS:
+#+begin_example
+  Read LP format model from file /tmp/tmp422fi0ug.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmp1c_31jks.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmpgofiia6v.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  Read LP format model from file /tmp/tmp7nunqiju.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-10 11:06:10,253 - PyCoMo - WARNING - Warning: model name Alternative auxo community is not compliant with sbml id standards and was changed to Alternative_auxo_community
+  WARNING:pycomo.48437.45f9cda6:Warning: model name Alternative auxo community is not compliant with sbml id standards and was changed to Alternative_auxo_community
+  2026-12-10 11:06:10,255 - PyCoMo - INFO - No community model generated yet. Generating now:
+  INFO:pycomo.48437.45f9cda6:No community model generated yet. Generating now:
+  Read LP format model from file /tmp/tmplbwxtun4.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-10 11:06:11,148 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.48437.45f9cda6:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-10 11:06:11,149 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.48437.45f9cda6:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmprp5_vvvz.lp
+  Reading time = 0.00 seconds
+  : 815 rows, 1784 columns, 7992 nonzeros
+  2026-12-10 11:06:15,548 - PyCoMo - INFO - Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  INFO:pycomo.48437.45f9cda6:Identified biomass reaction from objective: BIOMASS_Ec_SynAuto
+  2026-12-10 11:06:15,549 - PyCoMo - INFO - Note: no products in the objective function, adding biomass to it.
+  INFO:pycomo.48437.45f9cda6:Note: no products in the objective function, adding biomass to it.
+  Read LP format model from file /tmp/tmpzk94h477.lp
+  Reading time = 0.01 seconds
+  : 2021 rows, 4194 columns, 15102 nonzeros
+  2026-12-10 11:08:40,998 - PyCoMo - WARNING - Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  WARNING:pycomo.48437.45f9cda6:Not all reactions in the model are mass and charge balanced. To check which reactions are imbalanced, please run the get_unbalanced_reactions method of this CommunityModel object
+  2026-12-10 11:08:40,999 - PyCoMo - INFO - Generated community model.
+  INFO:pycomo.48437.45f9cda6:Generated community model.
+#+end_example
+
+#+begin_src jupyter-python :exports code
+  from auxomodel.analyze_community_model import plot_growth_curves
+
+  community_model.name = "ΔtrpF_ΔleuB"
+  phe_val_com.name = "ΔpheA_ΔilvE"
+  g = plot_growth_curves([community_model, phe_val_com], n_points = 121)
+  g.get_legend().set_title(None)
+  g.set_xlabel("Species 1 abundance (ΔtrpF or ΔpheA) (%)")
+  g.set_ylabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
+  g.get_figure().savefig("../results/figures/alternative_comm/community_growth.png", dpi = 300)
+#+end_src
+
+
+*** pfba
+#+begin_src jupyter-python :exports code
+  import numpy as np
+  import pycomo
+  from auxomodel.analyze_community_model import run_subset_pfba
+
+  exchanges = ['dphe_TF_ala__L_dphe_e', 'dval_TF_ala__L_dval_e',
+               'dphe_TF_leu__L_dphe_e', 'dval_TF_leu__L_dval_e',
+               'dphe_TF_val__L_dphe_e', 'dval_TF_val__L_dval_e',
+               'dphe_TF_trp__L_dphe_e', 'dval_TF_trp__L_dval_e',
+               'dphe_TF_phe__L_dphe_e', 'dval_TF_phe__L_dval_e',
+               'dphe_TF_tyr__L_dphe_e', 'dval_TF_tyr__L_dval_e']
+
+  # At every community compostion, perform an pfba on exchanged compounds (minimum exchanged flux)
+  def composition_exchange_fva(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
+      rows = []
+      model.convert_to_fixed_abundance()
+      #exchanges = [r.id for r in model.transfer_reactions]
+      for f in np.linspace(0.001, 0.999, n_points): # Avoids single species community (no exchange)
+          model.apply_fixed_abundance({"dphe": f, "dval": 1-f})
+          # Run analysis
+          # fva_sol = model.run_fva(fraction_of_optimum = 1.0,
+          #                         loopless = True,
+          #                         only_exchange_reactions=True)
+          exch_pfba_sol = run_subset_pfba(model,
+                                         reaction_ids = exchanges) # Minimizes total flux across exchanges
+          rows.append({
+              "dphe_abundance" : f,
+              "dval_abundance" : 1-f,
+              "max_growth"     : model.model.slim_optimize(),
+              #"fva"            : fva_sol,
+              "exchange_pfba"  : exch_pfba_sol,
+          })
+      # Also test exactly 0.989% TrpF
+      f = 0.989
+      model.apply_fixed_abundance({"dphe": f, "dval": 1-f})
+      exch_pfba_sol = run_subset_pfba(model,
+                                      reaction_ids = exchanges) # Minimizes total flux across 
+      rows.append({
+          "dphe_abundance" : f,
+          "dval_abundance" : 1-f,
+          "max_growth"     : model.model.slim_optimize(),
+          #"fva"            : fva_sol,
+          "exchange_pfba"  : exch_pfba_sol,
+      })
+      return rows
+#+end_src
+
+#+RESULTS:
+
+#+begin_src jupyter-python :exports code
+  import pandas as pd
+  import numpy as np
+
+  results = composition_exchange_fva(phe_val_com, n_points = 124)
+
+  relevant_metabolites = ['trp', 'leu',
+                          'ala', 'val',
+                          'phe', 'tyr']
+
+  # Join data for plot
+  joint_results = pd.DataFrame()
+  for point in results:
+      # Adjust pfba results
+      pfba_results = point['exchange_pfba'].to_frame()
+
+      pfba_fluxes = pfba_results.reset_index(names = "reaction_id")
+      pfba_fluxes = pfba_fluxes[pfba_fluxes.reaction_id.str.match(r'(dphe|dval)_TF_.*')]
+      pfba_fluxes['species'] = pfba_fluxes.reaction_id.str.extract(r'(dval|dphe)')
+      pfba_fluxes['metabolite'] = pfba_fluxes.reaction_id.str.extract(r'TF_([a-zA-Z\d_]+)(?:__L)_(?:dval|dphe)')
+      # Get only relevant mets
+      pfba_fluxes = pfba_fluxes[pfba_fluxes['metabolite'].isin(relevant_metabolites)]
+      pfba_fluxes['metabolite'] = pfba_fluxes['metabolite'].str.capitalize()
+      # Add metadata
+      pfba_fluxes['dphe_abundance'] = point['dphe_abundance']
+      pfba_fluxes['dval_abundance'] = point['dval_abundance']
+      pfba_fluxes['max_growth'] = point['max_growth']
+      pfba_fluxes['objective_value'] = point['exchange_pfba'].objective_value # Sum of all fluxes
+      # Scale fluxes to per strain
+      pfba_fluxes['scaled_fluxes'] = np.where(pfba_fluxes.species == 'dphe',
+                                              pfba_fluxes.fluxes / pfba_fluxes['dphe_abundance'],
+                                              pfba_fluxes.fluxes / pfba_fluxes['dval_abundance'])
+      # Join all data
+      joint_results = pd.concat([joint_results, pfba_fluxes])
+#+end_src
+
+#+RESULTS:
+
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+
+  priority = ['Trp', 'Leu']
+  other = [c for c in joint_results['metabolite'].unique() if c not in priority]
+
+  only_dphe = joint_results[joint_results['species'] == 'dphe']
+
+  g = sns.lineplot(
+      data = only_dphe,
+      y = 'fluxes',
+      x = 'dphe_abundance',
+      hue = 'metabolite',
+      hue_order = priority + other
+  )
+  g.set_xlabel("ΔPheA abundance (%)")
+  g.set_ylabel("Parsimonious secretion flux (mmol/gDW community · h$^{-1 }$)")
+  g.axhline(y = 0, color = 'black', linestyle = '--')
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.axvline(x = 0.98, color = 'grey', linestyle = '-')
+  g.set_title("Amino acid exchange by ΔPheA (scaled by community biomass)")
+  g.get_legend().set_title(None)
+  g.get_figure().savefig("../results/figures/alternative_comm/pfba_exchanges.png", dpi = 300)
+#+end_src
+
+
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+  import matplotlib.pyplot as plt
+
+  #Objective value
+  g = sns.lineplot(
+      data = joint_results,
+      y = 'objective_value',
+      x = 'dphe_abundance',
+      color = 'crimson'
+      #hue = 'max_growth'
+  )
+  g.set_xlabel("ΔPheA abundance (%)")
+  g.set_ylabel("Minimum total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  g.set_ylim([0.0, 0.2])
+  g.axvline(x = 0.989, color = 'darkgrey', linestyle = ':')
+  #g.set_title("")
+  g.get_figure().savefig("../results/figures/alternative_comm/pfba_objective.png", dpi = 300)
+
+  # 3D
+  fig = plt.figure(figsize=(8, 6))
+  ax = fig.add_subplot(111, projection="3d")
+
+  x = joint_results.dphe_abundance
+  y = joint_results.objective_value
+  z = joint_results.max_growth
+  ax.plot(x, y, z,
+          color="crimson", linewidth=2.5, label="3D Trajectory")
+
+  ax.plot(x, y, z.min(), color="gray", alpha=0.35, linestyle="--")  # XY floor
+  ax.plot(x, np.full_like(y, y.max()), z, color="gray", alpha=0.35, linestyle="--")  # XZ wall
+  ax.plot(np.full_like(x, x.min()), y, z, color="gray", alpha=0.25, linestyle=":")  # YZ wall
+
+  ax.xaxis.pane.fill = False
+  ax.yaxis.pane.fill = False
+  ax.zaxis.pane.fill = False
+  ax.set_xlabel("ΔPheA abundance (%)")
+  ax.set_ylabel("Min. total exchange flux (mmol/gDW community · h$^{-1 }$)")
+  ax.set_zlabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
+  ax.view_init(elev=22, azim=-55)  # Adjust camera angle so lines don't overlap
+
+  plt.tight_layout()
+  plt.show()
+  plt.savefig("../results/figures/alternative_comm/pfba_3d.png", dpi = 300)
+#+end_src
 
 * Model variants for sampling
 
