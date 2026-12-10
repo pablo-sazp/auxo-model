@@ -77,12 +77,50 @@ The following object is masked from ‘package:purrr’:
 
 
 * Analyzing convergence
+** Leu constrained
+#+begin_src R :session :results output :exports code
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  leuconst <- parse_mcmc_sampling("../results/flux_sampling/2026-12-09_cyano-auxo_leuconst-fixedratio_t200000/",
+                              return_mcmc=TRUE)
+
+  ## library(posterior)
+  ## res <- summarise_draws(as_draws(leuconst), "rhat")
+  ## length(which(res$rhat <= 1.01)) / length(res$rhat)
+
+
+  com_biomass <- leuconst[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
+
+** Default constrains
+
+#+begin_src R :session :results output :exports code
+  library(coda)
+
+  Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
+  defconst <- parse_mcmc_sampling("../results/flux_sampling/2026-12-10_cyano-auxo_aaconstr_t200000/",
+                              return_mcmc=TRUE)
+
+  library(posterior)
+  res <- summarise_draws(as_draws(defconst), "rhat")
+  length(which(res$rhat <= 1.01)) / length(res$rhat)
+
+
+  com_biomass <- defconst[, c("community_biomass", "dleu_fraction_reaction", "dtrp_fraction_reaction")]
+
+  plot(com_biomass, cex.axis=2, cex.lab=2, cex.main=3, cex.sub=3)
+#+end_src
+
 ** Observed
 #+begin_src R :session :results none :exports both 
   library(coda)
 
   Sys.setenv("VROOM_CONNECTION_SIZE" = 131072*3)
-  observed <- parse_mcmc_sampling("../results/flux_sampling/2026-11-20_cyano-auxo-0.046growth-constrained_ratio_t200000",
+  observed <- parse_mcmc_sampling("../results/flux_sampling/2026-11-18_cyano-auxo_aaconstr_t100000/",
                              return_mcmc=TRUE)
 
 
@@ -224,22 +262,29 @@ The following object is masked from ‘package:purrr’:
 
   # Join data
   # As it has converged, appending all columns
-  observed <- observed %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Observed composition + growth")
-  high_growth_constrained_comp <- high_growth_constrained_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + constrained composition")
-  low_growth_free_comp <- low_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Low growth + free composition")
-  high_growth_free_comp <- high_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + free composition")
+  ## observed <- observed %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Observed composition + growth")
+  ## high_growth_constrained_comp <- high_growth_constrained_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + constrained composition")
+  ## low_growth_free_comp <- low_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Low growth + free composition")
+  ## high_growth_free_comp <- high_growth_free_comp %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "High growth + free composition")
 
+
+  defconst <- defconst %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Default constraints")
+  leuconst <- leuconst %>% lapply(as_tibble) %>% reduce(rbind) %>% mutate(dataset = "Leucine secretion-constrained")
 
   data_clean <-
-    rbind(observed, high_growth_constrained_comp, low_growth_free_comp, high_growth_free_comp) %>%
+    rbind(defconst, leuconst) %>%
     select(!matches("(_ub|_lb|chain_id)")) %>%
     mutate(across(where(is.numeric), ~round(.x, digits = 7)))
 
   # Clear memory
-  rm(observed,
-     high_growth_constrained_comp,
-     low_growth_free_comp,
-     high_growth_free_comp)
+  rm(
+    ## observed,
+    ## high_growth_constrained_comp,
+    ## low_growth_free_comp,
+    ## high_growth_free_comp,
+    defconst,
+    leuconst
+  )
 #+end_src
 
 #+RESULTS:
@@ -260,7 +305,7 @@ The following object is masked from ‘package:purrr’:
   library(ggpubr)
 
   ggplot(data_clean, aes(x = community_biomass, fill = dataset))+
-    geom_histogram(bins=500)+
+    geom_density(alpha = 0.8)+
     theme_pubr(base_size=25)
 
   data_clean %>%
@@ -278,7 +323,21 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 #+RESULTS:
-: `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
+#+begin_example
+Warning messages:
+1: The `size` argument of `element_line()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the ggpubr package.
+  Please report the issue at <https://github.com/kassambara/ggpubr/issues>.
+This warning is displayed once per session.
+Call `lifecycle::last_lifecycle_warnings()` to see where this warning was generated. 
+2: The `size` argument of `element_rect()` is deprecated as of ggplot2 3.4.0.
+ℹ Please use the `linewidth` argument instead.
+ℹ The deprecated feature was likely used in the ggpubr package.
+  Please report the issue at <https://github.com/kassambara/ggpubr/issues>.
+This warning is displayed once per session.
+Call `lifecycle::last_lifecycle_warnings()` to see where this warning was generated.
+#+end_example
 
 
 
@@ -311,8 +370,8 @@ The following object is masked from ‘package:purrr’:
   variance_explained <- round(pca$sdev^2 / sum(pca$sdev^2)*100, 2)
 
   ggplot(pca_data, aes(x=PC1, y=PC2, shape = dataset))+
-    geom_point(aes(fill = community_biomass), size = 1, stroke = 0.1)+
-    scale_fill_viridis_c(limits = c(0, 0.09))+
+    geom_point(aes(fill = dataset), size = 3, stroke = 0.1)+
+    #scale_fill_viridis_c(limits = c(0, 0.09))+
     scale_shape_manual(values = c(21,22,23,24,25))+
     #theme_bw(base_size=7)+ #
     labs(x=paste0("PC1 (",variance_explained[1], " %)"),
@@ -332,14 +391,14 @@ The following object is masked from ‘package:purrr’:
         position = "top",
         nrow = 2, byrow = TRUE)
       )+
-    theme_linedraw(base_size = 6)
+    theme_linedraw(base_size = 30)
     ## theme(
     ##   legend.position = "top",
     ##   legend.box = "vertical",
     ##   legend.box.just = "left",      # Aligns both legends to the left ("center" or "right" also work)
     ##   legend.spacing.y = unit(1, "pt") # Tightens vertical gap between the two legends
     ## )
-  ggsave("../results/figures/sampling/PCA.png", width = 120, height = 100, dpi = 350, units = "mm")
+  #ggsave("../results/figures/sampling/PCA.png", width = 120, height = 100, dpi = 350, units = "mm")
 #+end_src
 
 
@@ -413,14 +472,16 @@ The following object is masked from ‘package:purrr’:
            met_name = fct_reorder(met_name, as.numeric(transfer)))
 #+end_src
 
+#+RESULTS:
+
 
 #+begin_src R :session :results output :exports both
 
 
 
   plot <- tf_data %>%
-    filter(dataset == "Observed composition + growth") %>%
-    ggplot(aes(y = normalized_flux, x = dtrp_fraction_reaction, fill = species))+
+    filter(dataset == "Leucine secretion-constrained") %>%
+    ggplot(aes(y = normalized_flux, x = community_biomass, fill = species))+
     annotate(
       "rect",
       ymin = -Inf, ymax = 0, xmin = -Inf, xmax = Inf,
@@ -435,7 +496,7 @@ The following object is masked from ‘package:purrr’:
     )+
     facet_wrap(~met_name, scale = "free_y")+
     scale_fill_manual(values = c("#0072B2", "#D55E00"))+
-    labs(x = "Community composition (ΔtrpF relative abundance)",
+    labs(x = "Growth rate",
          y = "Strain-specific reaction flux (mmol/strain gDW·h)")+
     theme_pubr(base_size = 7)
   ggsave("../results/figures/sampling/all_exchanges_observed.png", plot, width = 210, height = 110, dpi = 350, units = "mm")
@@ -965,6 +1026,95 @@ The following object is masked from ‘package:purrr’:
 #+end_src
 
 
+*** Leuconst
+
+#+begin_src R :session :results output :exports both
+  library(transport)
+  library(broom)
+  library(ggrepel)
+
+  median_strains_LEU <- data_clean %>%
+    filter(dataset %in% c(
+      "Leucine secretion-constrained"
+      ##"High growth + constrained composition"
+      ## "Low growth + free composition",
+      ## "High growth + free composition"
+    )) %>%
+    # Get all fluxes as the same variable
+    pivot_longer(
+      cols = -c(
+        "dataset",
+        "dleu_fraction_reaction", "dtrp_fraction_reaction",
+        "community_biomass"
+      ),
+      names_to = "reaction",
+      values_to = "flux"
+    ) %>%
+    mutate(
+      species = stringr::str_extract(reaction, "(dleu|dtrp)"),
+      # Flux in mutant biomass units (controlling for different community composition)
+      normalized_flux = case_when(
+        species == "dleu" ~ flux / dleu_fraction_reaction,
+        species == "dtrp" ~ flux / dtrp_fraction_reaction,
+        .default = flux
+      )
+    ) %>%
+    mutate(reaction_id = stringr::str_remove_all(reaction, ("dleu|dtrp"))) %>%
+    filter(!is.na(reaction_id), !is.na(species)) %>% # Removes EX reactions (no species)
+    pivot_wider(
+      id_cols = reaction_id,
+      values_from = normalized_flux,
+      names_from = species,
+      values_fn = ~ list(.x)
+    ) %>%
+    # Add bigg ID
+    mutate(bigg_id = reaction_id %>%
+             str_remove("^_|_$") %>%
+             str_remove("^R_") %>%
+             str_remove("(__[a-z]+)?$") %>%
+             str_remove("__iJN678__")) %>%
+    # Comparing data
+    rowwise() %>%
+    mutate(
+      median_FC = median(dtrp)/median(dleu), # Negative when reactions are operating in opposite directions
+      wdist = wasserstein1d(dtrp, dleu, p = 1),
+      broom::tidy(ks.test(dtrp, dleu)),
+      ) %>%
+    ungroup() %>%
+    select(-c(dtrp, dleu)) %>%
+    left_join(., reaction_data, by = "bigg_id", relationship = "one-to-one") %>%
+    # Add metabolite transport to subsystem annotation
+    mutate(Subsystem = ifelse(!is.na(Subsystem), Subsystem,
+      case_when(
+        str_detect(bigg_id, "TF_") ~ "Exchange",
+        str_detect(bigg_id, "perm|abcpp|tex|tpp") ~ "Transport",
+        .default = NA
+      )
+    ))
+    
+
+
+  # Plot
+  median_strains_LEU %>%
+    filter(!Subsystem %in% c("Transport", "Exchange"),
+           median_FC > 0) %>% # There are few reactions which operate in different directions
+    ggplot(aes(x = log2(median_FC), y = statistic)) +
+    geom_vline(xintercept = 0) +
+    ## geom_hline(yintercept = 0) +
+    #geom_abline(slope = 1, intercept = 0, linetype = "dashed") +
+    geom_point(fill = "darkgrey", size = 1, alpha = 0.8, show.legend = FALSE) +
+    geom_label_repel(
+      data = ~ .x %>% filter(abs(log2(median_FC)) > 0.5 & statistic > 0.25),
+      aes(label = bigg_id, fill = Subsystem), size = 1.7, max.overlaps = 15
+    ) +
+    labs(
+      x = "Log₂ median flux fold change (ΔtrpF/ΔleuB)",
+      y = "KS Statistic"
+    ) +
+    theme_pubr(base_size = 7)
+  ggsave("../results/figures/sampling/strain_differences_LEU.png", width = 215, height = 120,
+         dpi = 400, units = "mm")
+#+end_src
 ** Pairwise fold change / difference
 *** Data wrangling
 #+begin_src R :session :results output :exports both
@@ -1041,8 +1191,8 @@ The following object is masked from ‘package:purrr’:
 #+begin_src R :session :results output :exports both
   status_counts <- pairwise_data %>%
     filter(dataset %in% c(
-      "Observed composition + growth",
-      "High growth + constrained composition"
+      "Leucine secretion-constrained",
+      "Default constraints"
     )) %>%
     group_by(dataset, bigg_id, reaction_id) %>%
     count(status) %>%
@@ -1163,8 +1313,10 @@ Error in theme_pubr(base_size = 25) :
 
   # Summarizing across datasets + reactions (comparing distributions)
   pairwise_data_summarized <- pairwise_data %>%
-    filter(dataset %in% c("Observed composition + growth",
-                          "High growth + constrained composition")) %>%
+    filter(dataset %in% c(
+                          "Leucine secretion-constrained",
+                          "Default constraints"
+           )) %>%
     # Summarize all fold changes by the median
     summarize(.by = c(dataset, bigg_id, reaction_id),
               median_FC = median(fold_change),
