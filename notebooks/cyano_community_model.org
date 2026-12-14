@@ -1008,7 +1008,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
                'dtrp_TF_tyr__L_dtrp_e', 'dleu_TF_tyr__L_dleu_e']
 
   # At every community compostion, perform an pfba on exchanged compounds (minimum exchanged flux)
-  def composition_exchange_fva(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
+  def composition_exchange_pfba(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
       rows = []
       model.convert_to_fixed_abundance()
       #exchanges = [r.id for r in model.transfer_reactions]
@@ -1048,7 +1048,7 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   import pandas as pd
   import numpy as np
 
-  results = composition_exchange_fva(community_model, n_points = 124)
+  results = composition_exchange_pfba(community_model, n_points = 124)
 
   relevant_metabolites = ['trp', 'leu',
                           'ala', 'val',
@@ -1467,7 +1467,7 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
   import pandas as pd
   import numpy as np
 
-  results = composition_exchange_fva(leu_const_community, n_points = 124)
+  results = composition_exchange_pfba(leu_const_community, n_points = 124)
 
   relevant_metabolites = ['trp', 'leu',
                           'ala', 'val',
@@ -1707,7 +1707,7 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
                'dphe_TF_tyr__L_dphe_e', 'dval_TF_tyr__L_dval_e']
 
   # At every community compostion, perform an pfba on exchanged compounds (minimum exchanged flux)
-  def composition_exchange_fva(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
+  def composition_exchange_pfba(model: pycomo.CommunityModel, n_points = 20, exchanges = exchanges):
       rows = []
       model.convert_to_fixed_abundance()
       #exchanges = [r.id for r in model.transfer_reactions]
@@ -1747,7 +1747,7 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
   import pandas as pd
   import numpy as np
 
-  results = composition_exchange_fva(phe_val_com, n_points = 124)
+  results = composition_exchange_pfba(phe_val_com, n_points = 124)
 
   relevant_metabolites = ['trp', 'leu',
                           'ala', 'val',
@@ -1851,6 +1851,269 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
   plt.tight_layout()
   plt.show()
   plt.savefig("../results/figures/alternative_comm/pfba_3d.png", dpi = 300)
+#+end_src
+
+* All possible comunities
+** Functions
+#+begin_src jupyter-python :exports code
+  import pycomo
+  import cobra
+  import pandas as pd
+  import numpy as np
+  import re
+
+  def adapt_medium_prefixes(
+          medium: dict[str, float],
+          trp_prefix: str,
+          leu_prefix: str) -> dict[str, float]:
+      replacements = {
+          "dtrp": trp_prefix,
+          "dleu": leu_prefix,
+      }
+      pattern = re.compile("|".join(map(re.escape, replacements)))
+      return {
+          pattern.sub(lambda match: replacements[match.group(0)], key): value
+          for key, value in medium.items()
+      }
+
+  def make_community(Model1: cobra.Model, Model2: cobra.Model, names: list[str], community_name: str) -> pycomo.CommunityModel:
+      if len(names)!=2: raise ValueError
+      community = pycomo.CommunityModel(
+                      [
+                          pycomo.SingleOrganismModel(Model1, names[0]),
+                          pycomo.SingleOrganismModel(Model2, names[1])
+                      ],
+                      community_name
+  )
+      ## Apply medium and other constraints
+      community.medium = adapt_medium_prefixes(BG11_medium, names[0], names[1])
+      community.apply_medium()
+      community.model.reactions.EX_pyr_medium.upper_bound = 0.00
+      community.model.reactions.EX_cit_medium.upper_bound = 0.00
+      community.model.reactions.EX_ac_medium.upper_bound = 0.00
+      community.model.reactions.EX_succ_medium.upper_bound = 0.00
+      community.model.reactions.EX_fum_medium.upper_bound = 0.00
+      community.model.reactions.EX_akg_medium.upper_bound = 0.00
+      community.model.reactions.EX_mal__L_medium.upper_bound = 0.00
+
+      return(community)
+
+  from auxomodel.analyze_community_model import run_subset_pfba
+
+
+
+  # At every community compostion, perform an pfba on exchanged compounds (minimum exchanged flux)
+  def composition_exchange_pfba(model: pycomo.CommunityModel, names: list[str], n_points = 20):
+      
+      exchanges = [f'{names[0]}_TF_ala__L_{names[0]}_e', f'{names[1]}_TF_ala__L_{names[1]}_e',
+                   f'{names[0]}_TF_leu__L_{names[0]}_e', f'{names[1]}_TF_leu__L_{names[1]}_e',
+                   f'{names[0]}_TF_val__L_{names[0]}_e', f'{names[1]}_TF_val__L_{names[1]}_e',
+                   f'{names[0]}_TF_trp__L_{names[0]}_e', f'{names[1]}_TF_trp__L_{names[1]}_e',
+                   f'{names[0]}_TF_phe__L_{names[0]}_e', f'{names[1]}_TF_phe__L_{names[1]}_e',
+                   f'{names[0]}_TF_tyr__L_{names[0]}_e', f'{names[1]}_TF_tyr__L_{names[1]}_e'] 
+      
+      rows = []
+      model.convert_to_fixed_abundance()
+      #exchanges = [r.id for r in model.transfer_reactions]
+      for f in np.linspace(0.001, 0.999, n_points): # Avoids single species community (no exchange)
+          model.apply_fixed_abundance({names[0]: f, names[1]: 1-f})
+          # Run analysis
+          # fva_sol = model.run_fva(fraction_of_optimum = 1.0,
+          #                         loopless = True,
+          #                         only_exchange_reactions=True)
+          exch_pfba_sol = run_subset_pfba(model,
+                                          reaction_ids = exchanges) # Minimizes total flux across exchanges
+          rows.append({
+              "species1_abundance" : f,
+              "species2_abundance" : 1-f,
+              "max_growth"     : model.model.slim_optimize(),
+              #"fva"            : fva_sol,
+              "exchange_pfba"  : exch_pfba_sol,
+          })
+          # Also test exactly 0.989% TrpF
+      f = 0.989
+      model.apply_fixed_abundance({names[0]: f, names[1]: 1-f})
+      exch_pfba_sol = run_subset_pfba(model,
+                                      reaction_ids = exchanges) # Minimizes total flux across 
+      rows.append({
+          "species1_abundance" : f,
+          "species2_abundance" : 1-f,
+          "max_growth"     : model.model.slim_optimize(),
+          #"fva"            : fva_sol,
+          "exchange_pfba"  : exch_pfba_sol,
+      })
+
+      relevant_metabolites = ['trp', 'leu',
+                              'ala', 'val',
+                              'phe', 'tyr']
+
+      # Filter dataframe
+      joint_results = pd.DataFrame()
+      for point in rows:
+          # Adjust pfba results
+          pfba_results = point['exchange_pfba'].to_frame()
+
+          pfba_fluxes = pfba_results.reset_index(names = "reaction_id")
+          pfba_fluxes = pfba_fluxes[pfba_fluxes.reaction_id.str.match(r'([a-z]+)_TF_.*')]
+          pfba_fluxes['species'] = pfba_fluxes.reaction_id.str.extract(r'(d[a-z]{3})')
+          pfba_fluxes['metabolite'] = pfba_fluxes.reaction_id.str.extract(r'TF_([a-zA-Z\d_]+)(?:__L)_(?:d[a-z]{3})')
+          # Get only relevant mets
+          pfba_fluxes = pfba_fluxes[pfba_fluxes['metabolite'].isin(relevant_metabolites)]
+          pfba_fluxes['metabolite'] = pfba_fluxes['metabolite'].str.capitalize()
+          # Add metadata
+          pfba_fluxes['species1_abundance'] = point['species1_abundance']
+          pfba_fluxes['species2_abundance'] = point['species2_abundance']
+          pfba_fluxes['max_growth'] = point['max_growth']
+          pfba_fluxes['objective_value'] = point['exchange_pfba'].objective_value # Sum of all fluxes
+
+          # Scale fluxes to per strain
+          pfba_fluxes['scaled_fluxes'] = np.where(pfba_fluxes.species == names[0],
+                                                  pfba_fluxes.fluxes / pfba_fluxes['species1_abundance'],
+                                                  pfba_fluxes.fluxes / pfba_fluxes['species2_abundance'])
+          # Join all data
+          joint_results = pd.concat([joint_results, pfba_fluxes])
+          
+      return joint_results
+
+#+end_src
+
+#+RESULTS:
+
+** Eval on all possible communities
+#+begin_src jupyter-python :exports code
+  from auxomodel.modify_model import find_cyano_knockout_reaction
+  import itertools
+  import re
+
+  exchange_metabolites = [
+      'trp__L_c', 
+      'phe__L_c', 
+      'tyr__L_c',
+      'ala__L_c', 
+      'leu__L_c', 
+      'val__L_c', 
+  ]
+  # Community name generator
+  name_pattern = re.compile(r'([a-z]+)__L_c')
+
+  # Community - name
+  communities = set(list(itertools.combinations(exchange_metabolites, 2)))
+
+  results = []
+  # Build and analyze
+  for member1, member2 in communities:
+      ## Find auxotrophy mutations
+      ko1 = find_cyano_knockout_reaction(member1, cyano_model)
+      ko2 = find_cyano_knockout_reaction(member2, cyano_model)
+      
+      ## Make single organims models
+      Model1 = cyano_model.copy()
+      Model1.reactions.get_by_id(ko1[0].id).knock_out()
+      Model2 = cyano_model.copy()
+      Model2.reactions.get_by_id(ko2[0].id).knock_out()
+
+      ## Make community
+      names = [f"d{name_pattern.match(member1).group(1)}",
+               f"d{name_pattern.match(member2).group(1)}"]
+      community_name = f"Δ{names[0][1:].capitalize()}_Δ{names[1][1:].capitalize()}" # Δaa1_Δaa2
+      community = make_community(Model1, Model2, names, community_name)
+
+      ## Run pfba
+      pfba = composition_exchange_pfba(community, names, n_points = 124)
+      pfba['community'] = community_name
+      ## Join with other data
+      results.append(pfba)
+  results = pd.concat(results, ignore_index=True)
+#+end_src
+
+** Plot
+#+begin_src jupyter-python :exports code
+  import seaborn as sns
+
+
+  results[["species1", "species2"]] = results["community"].str.split("_", n=1, expand=True)
+  # g = sns.FacetGrid(
+  #     data = results,
+  #     # x = 'species1_abundance',
+  #     # y = 'objective_value',
+  #     # color = 'crimson',
+  #     col = 'community'
+  # )
+  # g.map_dataframe(
+  #     sns.lineplot,
+  #     y = 'objective_value',
+  #     x = 'species1_abundance',
+  #     color = 'crimson'
+  # )
+
+  # species1_sorted = np.minimum(results["species1"], results["species2"])
+  # species2_sorted = np.maximum(results["species1"], results["species2"])
+  # results["species1"], results["species2"] = species1_sorted, species2_sorted
+
+  # variables = sorted(set(results["species1"]).union(results["species2"]))
+  order = ['ΔVal', 'ΔLeu', 'ΔAla', 'ΔTyr', 'ΔPhe', 'ΔTrp']
+
+  # cols = ["species1_abundance", "species2_abundance"]
+  # results[cols] *= 100            # Transform to %
+  g = sns.relplot(
+      data = results, 
+      x = 'species1_abundance',
+      y = 'objective_value',
+      color = 'crimson',
+      col="species1",
+      row="species2",
+      col_order=order[1:],
+      row_order=order[:-1],
+      kind = 'line',
+      height=1.7,
+      aspect=1.1,
+      facet_kws={"margin_titles": True},
+  )
+
+
+  g.set_axis_labels("", "")
+
+  # 2. Add one shared x and y label centered across the entire figure
+  g.figure.supxlabel("Strain 1 abundance (%)")
+  g.figure.supylabel("Min. total exchange flux (mmol/gDW community · h$^{-1}$)")
+
+  g.set_titles(col_template="Strain 1 = {col_name}", row_template="Strain 2 = {row_name}")
+
+  nrows, ncols = g.axes.shape
+  for r in range(nrows):
+      for c in range(ncols):
+          ax = g.axes[r, c]
+          if not ax.has_data():
+              ax.set_axis_off()
+          else:
+              ax.tick_params(labelbottom=False, labelleft=False)
+
+
+  for r in range(nrows):
+      visible_cols = [c for c in range(ncols) if g.axes[r, c].has_data()]
+      if visible_cols:
+          g.axes[r, visible_cols[0]].tick_params(labelleft=True)
+
+  for c in range(ncols):
+      visible_rows = [r for r in range(nrows) if g.axes[r, c].has_data()]
+      if visible_rows:
+          g.axes[visible_rows[-1], c].tick_params(labelbottom=True)
+
+  g.figure.subplots_adjust(wspace=0.06, hspace=0.06)
+  if g.legend is not None:
+      sns.move_legend(g, "lower left", bbox_to_anchor=(0.05, 0.05))
+
+  g.figure.savefig("../results/figures/product_secretion/all_pfba.png")
+
+  # g = sns.relplot(
+  #     data = results, 
+  #     x = 'species1_abundance',
+  #     y = 'objective_value',
+  #     color = 'crimson',
+  #     col = 'community',
+  #     col_wrap=4,
+  #     kind = 'line'
+  # )
 #+end_src
 
 * Model variants for sampling
