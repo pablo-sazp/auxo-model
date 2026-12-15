@@ -394,16 +394,17 @@ def find_cyano_knockout_reaction(metabolite_id: str, model: Model) -> list[React
     exchange_reaction = next(rxn for rxn in metabolite_e.reactions if rxn.compartments == {'e'})
 
     target_rxns = {rxn for rxn in metabolite.reactions if len(rxn.compartments)==1} # No transport reactions
+    # Reactions one degree away are disabled for now
     # Also try reactions one metabolite away - but not the metabolites in blacklist_met
-    blacklist_met = ['atp', 'adp', 'nad', 'nadh', 'h_', 'h2o', 'co2']
-    extended_rxns = set()
-    for rxn in target_rxns:
-        for met in rxn.metabolites:
-            if not any(x in met.id for x in blacklist_met): # Metabolite not in blacklist_met
-                extended_rxns.update(
-                    r for r in met.reactions if len(r.compartments) == 1
-                )
-    target_rxns.update(extended_rxns)
+    # blacklist_met = ['atp', 'adp', 'nad', 'nadh', 'h_', 'h2o', 'co2']
+    # extended_rxns = set()
+    # for rxn in target_rxns:
+    #     for met in rxn.metabolites:
+    #         if not any(x in met.id for x in blacklist_met): # Metabolite not in blacklist_met
+    #             extended_rxns.update(
+    #                 r for r in met.reactions if len(r.compartments) == 1
+    #             )
+    # target_rxns.update(extended_rxns)
   
     # Find potential KOs
     potential_ko_rxn = []

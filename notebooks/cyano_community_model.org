@@ -919,12 +919,12 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   # WT-TrpF
   trp_wt = pycomo.CommunityModel(
       [
-          pycomo.SingleOrganismModel(cyano_trp, "ΔTrpF"),
+          pycomo.SingleOrganismModel(cyano_trp, "ΔtrpF"),
           pycomo.SingleOrganismModel(cyano_model, "WT_2"),
       ],
-      "ΔTrpF_WT"
+      "ΔtrpF_WT"
   )
-  trp_wt.medium = adapt_medium_prefixes(BG11_medium, "ΔTrpF", "WT_2")
+  trp_wt.medium = adapt_medium_prefixes(BG11_medium, "ΔtrpF", "WT_2")
   trp_wt.apply_medium()
   trp_wt.model.reactions.EX_pyr_medium.upper_bound = 0.00
   trp_wt.model.reactions.EX_cit_medium.upper_bound = 0.00
@@ -938,11 +938,11 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   wt_leu = pycomo.CommunityModel(
       [
           pycomo.SingleOrganismModel(cyano_model, "WT_1"),
-          pycomo.SingleOrganismModel(cyano_leu, "ΔLeuB"),
+          pycomo.SingleOrganismModel(cyano_leu, "ΔleuB"),
       ],
-      "WT_ΔLeuB"
+      "WT_ΔleuB"
   )
-  wt_leu.medium = adapt_medium_prefixes(BG11_medium, "WT_1", "ΔLeuB")
+  wt_leu.medium = adapt_medium_prefixes(BG11_medium, "WT_1", "ΔleuB")
   wt_leu.apply_medium()
   wt_leu.model.reactions.EX_pyr_medium.upper_bound = 0.00
   wt_leu.model.reactions.EX_cit_medium.upper_bound = 0.00
@@ -955,12 +955,12 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
   # Both
   trp_leu = pycomo.CommunityModel(
       [
-          pycomo.SingleOrganismModel(cyano_trp, "ΔTrpF"),
-          pycomo.SingleOrganismModel(cyano_leu, "ΔLeuB"),
+          pycomo.SingleOrganismModel(cyano_trp, "ΔtrpF"),
+          pycomo.SingleOrganismModel(cyano_leu, "ΔleuB"),
       ],
-      "ΔTrpF_ΔLeuB"
+      "ΔtrpF_ΔleuB"
   )
-  trp_leu.medium = adapt_medium_prefixes(BG11_medium, "ΔTrpF", "ΔLeuB")
+  trp_leu.medium = adapt_medium_prefixes(BG11_medium, "ΔtrpF", "ΔleuB")
   trp_leu.apply_medium()
   trp_leu.model.reactions.EX_pyr_medium.upper_bound = 0.00
   trp_leu.model.reactions.EX_cit_medium.upper_bound = 0.00
@@ -974,12 +974,14 @@ Using [[https://github.com/univieCUBE/PyCoMo][PyCoMo]]:
 *** Plotting
 #+begin_src jupyter-python :exports code
   from auxomodel.analyze_community_model import plot_growth_curves
-  
-  g = plot_growth_curves([wt_leu, trp_wt, trp_leu], n_points = 63)
-  g.set_xlabel("Species 1 abundance (ΔTrpF or WT) (%)")
+
+  #g = plot_growth_curves([trp_leu], n_points = 124)
+  g = plot_growth_curves([wt_leu, trp_wt], n_points = 124)
+  g.set_xlabel("Species 1 abundance (ΔtrpF or WT) (%)")
+  #g.set_xlabel("ΔtrpF abundance (%)")
   g.set_ylabel("Max. community growth rate ($\\mu_{c}$) (h$^{-1}$)")
   g.get_legend().set_title(None)
-  g.get_figure().savefig("../results/figures/general/community_growth.png", dpi = 300)
+  g.get_figure().savefig("../results/figures/general/community_growth_wt.png", dpi = 300)
 #+end_src
 
 #+RESULTS:
@@ -1999,31 +2001,48 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
   # Community - name
   communities = set(list(itertools.combinations(exchange_metabolites, 2)))
 
-  results = []
-  # Build and analyze
-  for member1, member2 in communities:
-      ## Find auxotrophy mutations
-      ko1 = find_cyano_knockout_reaction(member1, cyano_model)
-      ko2 = find_cyano_knockout_reaction(member2, cyano_model)
+  #results = []
+  # # Build and analyze
+  # for member1, member2 in communities:
+  #     ## Find auxotrophy mutations
+  #     ko1 = find_cyano_knockout_reaction(member1, cyano_model)
+  #     ko2 = find_cyano_knockout_reaction(member2, cyano_model)
       
-      ## Make single organims models
-      Model1 = cyano_model.copy()
-      Model1.reactions.get_by_id(ko1[0].id).knock_out()
-      Model2 = cyano_model.copy()
-      Model2.reactions.get_by_id(ko2[0].id).knock_out()
+  #     ## Make single organims models
+  #     Model1 = cyano_model.copy()
+  #     Model1.reactions.get_by_id(ko1[0].id).knock_out()
+  #     Model2 = cyano_model.copy()
+  #     Model2.reactions.get_by_id(ko2[0].id).knock_out()
 
-      ## Make community
-      names = [f"d{name_pattern.match(member1).group(1)}",
-               f"d{name_pattern.match(member2).group(1)}"]
-      community_name = f"Δ{names[0][1:].capitalize()}_Δ{names[1][1:].capitalize()}" # Δaa1_Δaa2
-      community = make_community(Model1, Model2, names, community_name)
+  #     ## Make community
+  #     names = [f"d{name_pattern.match(member1).group(1)}",
+  #              f"d{name_pattern.match(member2).group(1)}"]
+  #     community_name = f"Δ{names[0][1:].capitalize()}_Δ{names[1][1:].capitalize()}" # Δaa1_Δaa2
+  #     community = make_community(Model1, Model2, names, community_name)
 
-      ## Run pfba
-      pfba = composition_exchange_pfba(community, names, n_points = 124)
-      pfba['community'] = community_name
-      ## Join with other data
-      results.append(pfba)
-  results = pd.concat(results, ignore_index=True)
+  #     ## Run pfba
+  #     pfba = composition_exchange_pfba(community, names, n_points = 124)
+  #     pfba['community'] = community_name
+  #     ## Join with other data
+  #     results.append(pfba)
+  # results = pd.concat(results, ignore_index=True)
+
+  # Same thing but in paralell
+  from concurrent.futures import ProcessPoolExecutor
+  from auxomodel.parallel_com import _init_worker, _analyze_pair
+  import pandas as pd
+
+  communities = set(itertools.combinations(exchange_metabolites, 2))
+
+  if __name__ == "__main__":
+      with ProcessPoolExecutor(
+              max_workers=5,
+              initializer=_init_worker,
+              initargs=('../models/iJN678/iJN678_WT_aaT.sbml', name_pattern),
+      ) as executor:
+          results = list(executor.map(_analyze_pair, communities))
+
+      results = pd.concat(results, ignore_index=True)
 #+end_src
 
 ** Plot
@@ -2115,6 +2134,8 @@ What if the maximum secretion rate is that given by pFBA at the observed composi
   #     kind = 'line'
   # )
 #+end_src
+
+#+RESULTS:
 
 * Model variants for sampling
 
