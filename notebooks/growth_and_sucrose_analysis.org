@@ -666,42 +666,56 @@ New names:
 
 
   long_term_fc %>%
-    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T")) %>%
     mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1) %>%
            fct_recode(`1WT-BFP:9WT-YFP` = "wt")) %>%
     ggplot(aes(x = time, group = experiment_class))+
-    geom_smooth(aes(y = YFP_proportion, color = "YFP (ΔTrpF)"))+
-    geom_point(aes(y = YFP_proportion, fill = "YFP (ΔTrpF)"),
+    geom_smooth(aes(y = YFP_proportion, color = "YFP (ΔtrpF)"))+
+    geom_point(aes(y = YFP_proportion, fill = "YFP (ΔtrpF)"),
                color = "black", shape = 21, alpha = 0.8)+
-    geom_smooth(aes(y = BFP_proportion, color = "BFP (ΔLeuB)"))+
-    geom_point(aes(y = BFP_proportion, fill = "BFP (ΔLeuB)"),
+    geom_smooth(aes(y = BFP_proportion, color = "BFP (ΔleuB)"))+
+    geom_point(aes(y = BFP_proportion, fill = "BFP (ΔleuB)"),
                color = "black", shape = 21, alpha = 0.8)+
-    facet_wrap(~experiment_class)+
-               #ncol = 1)+
+    facet_wrap(~experiment_class,#)+
+               ncol = 1)+
     labs(x = "Time (Days)",
          y = "Relative abundance",
          fill = "Fluorescence") +
     guides(color = "none")+
-    theme_pubr(base_size = 7)+
+    theme_pubr(base_size = 11)+
     ## scale_fill_brewer(type = "qual", palette = "Dark2")+
     ## scale_color_brewer(type = "qual", palette = "Dark2")+
     scale_color_manual(values = c("#0072B2", "#D55E00"))+
     scale_fill_manual(values = c("#0072B2", "#D55E00"))+
     theme(legend.position = "top")
-  ggsave("../results/figures/co_culture_growth/ratio_change.png", dpi=300, width = 180, height =100, units = "mm")
-  ##ggsave("../results/figures/co_culture_growth/ratio_change_col.png", dpi=300, width = 100, height = 290, units = "mm")
+  ##ggsave("../results/figures/co_culture_growth/ratio_change.png", dpi=300, width = 180, height =100, units = "mm")
+  ggsave("../results/figures/co_culture_growth/ratio_change_col.png", dpi=300, width = 100, height = 290, units = "mm")
     
 
 
 #+end_src
 
 #+RESULTS:
-: `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
-: `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
-: There were 18 warnings (use warnings() to see them)
-: `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
-: `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
-: There were 16 warnings (use warnings() to see them)
+#+begin_example
+`geom_smooth()` using method = 'loess' and formula = 'y ~ x'
+`geom_smooth()` using method = 'loess' and formula = 'y ~ x'
+Warning messages:
+1: There was 1 warning in `mutate()`.
+ℹ In argument: `experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1) %>% fct_recode(`1WT-BFP:9WT-YFP` = "wt")`.
+Caused by warning:
+! Unknown levels in `f`: wt 
+2: Removed 36 rows containing non-finite outside the scale range (`stat_smooth()`). 
+3: Removed 36 rows containing non-finite outside the scale range (`stat_smooth()`). 
+4: Removed 36 rows containing missing values or values outside the scale range (`geom_point()`). 
+5: Removed 36 rows containing missing values or values outside the scale range (`geom_point()`).
+`geom_smooth()` using method = 'loess' and formula = 'y ~ x'
+`geom_smooth()` using method = 'loess' and formula = 'y ~ x'
+Warning messages:
+1: Removed 36 rows containing non-finite outside the scale range (`stat_smooth()`). 
+2: Removed 36 rows containing non-finite outside the scale range (`stat_smooth()`). 
+3: Removed 36 rows containing missing values or values outside the scale range (`geom_point()`). 
+4: Removed 36 rows containing missing values or values outside the scale range (`geom_point()`).
+#+end_example
 
 ** Stationary population?
 #+begin_src R :session :results output :exports both
@@ -1175,7 +1189,7 @@ Error: object 'co_culture_data_alva' not found
     )
 
   joint_od_ratio %>%
-    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T")) %>%
     mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1) %>%
              fct_recode(`1WT-BFP:9WT-YFP` = "wt")) %>%
     ggplot(aes(x = time, group = replicate)) +
@@ -1190,19 +1204,19 @@ Error: object 'co_culture_data_alva' not found
     )+
     # YFP
     geom_line(data = ~ .x %>% filter(experiment_class != "1WT-BFP:9WT-YFP"),
-              aes(y = YFP_abundance, color = "YFP (ΔTrpF)")) +
+              aes(y = YFP_abundance, color = "YFP (ΔtrpF)")) +
     geom_point(
       data = ~ .x %>% filter(experiment_class != "1WT-BFP:9WT-YFP"),
-      aes(y = YFP_abundance, fill = "YFP (ΔTrpF)"),
+      aes(y = YFP_abundance, fill = "YFP (ΔtrpF)"),
       color = "black", shape = 21
     ) +
     # BFP
     geom_line(
       data = ~ .x %>% filter(experiment_class != "1WT-BFP:9WT-YFP"),
-      aes(y = BFP_abundance, color = "BFP (ΔLeuB)")) +
+      aes(y = BFP_abundance, color = "BFP (ΔleuB)")) +
     geom_point(
       data = ~ .x %>% filter(experiment_class != "1WT-BFP:9WT-YFP"),
-      aes(y = BFP_abundance, fill = "BFP (ΔLeuB)"),
+      aes(y = BFP_abundance, fill = "BFP (ΔleuB)"),
       color = "black", shape = 21
     ) +
     ## geom_line(
@@ -1222,9 +1236,9 @@ Error: object 'co_culture_data_alva' not found
       y = "axis_logticks",
       color = "none")+
     scale_y_log10()+
-    scale_color_manual(values = c( "#0072B2", "darkgrey", "#D55E00"))+
-    scale_fill_manual(values = c(  "#0072B2", "darkgrey", "#D55E00"))+
-    theme_pubr(base_size = 7)+
+    scale_color_manual(values = c( "#0072B2", "#D55E00"))+
+    scale_fill_manual(values = c(  "#0072B2", "#D55E00"))+
+    theme_pubr(base_size = 11)+
     theme(legend.position = "top")
   ##ggsave("../results/figures/co_culture_growth/abundance_change.png", dpi=300, width = 180, height =100, units = "mm")
   ggsave("../results/figures/co_culture_growth/abundance_change_col.png", dpi=300, width = 100, height = 290, units = "mm")
@@ -1258,18 +1272,22 @@ Error: object 'co_culture_data_alva' not found
 #+RESULTS:
 #+begin_example
 Warning messages:
-1: In scale_y_log10() :
-  log-10 transformation introduced infinite values.
+1: There was 1 warning in `mutate()`.
+ℹ In argument: `experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1) %>% fct_recode(`1WT-BFP:9WT-YFP` = "wt")`.
+Caused by warning:
+! Unknown levels in `f`: wt 
 2: In scale_y_log10() :
   log-10 transformation introduced infinite values.
 3: In scale_y_log10() :
   log-10 transformation introduced infinite values.
 4: In scale_y_log10() :
   log-10 transformation introduced infinite values.
-5: Removed 31 rows containing missing values or values outside the scale range (`geom_line()`). 
-6: Removed 88 rows containing missing values or values outside the scale range (`geom_point()`). 
-7: Removed 31 rows containing missing values or values outside the scale range (`geom_line()`). 
-8: Removed 88 rows containing missing values or values outside the scale range (`geom_point()`).
+5: In scale_y_log10() :
+  log-10 transformation introduced infinite values.
+6: Removed 31 rows containing missing values or values outside the scale range (`geom_line()`). 
+7: Removed 88 rows containing missing values or values outside the scale range (`geom_point()`). 
+8: Removed 31 rows containing missing values or values outside the scale range (`geom_line()`). 
+9: Removed 88 rows containing missing values or values outside the scale range (`geom_point()`).
 Warning messages:
 1: In scale_y_log10() :
   log-10 transformation introduced infinite values.
@@ -1286,6 +1304,8 @@ Warning messages:
 #+end_example
 
 ** Species-specific growth rate
+Calculates growth rate by strain using total community biomass changes + Fluorescence ratios
+
 #+begin_src R :session :results output :exports both
   library(tidyverse)
 
@@ -1336,10 +1356,10 @@ Warning messages:
     geom_abline(intercept = 0, slope = 1, linetype = "dashed")+
     facet_wrap(~experiment_class)+
     scale_fill_viridis_c()+
-      labs(x = "ΔLeuB-BFP growth rate (1/h)",
-         y = "ΔTrpF-YFP growth rate (1/h)",
+      labs(x = "ΔleuB-BFP growth rate (1/h)",
+         y = "ΔtrpF-YFP growth rate (1/h)",
          fill = "Time range start (days)")+
-    theme_pubr(base_size = 6)+
+    theme_pubr(base_size = 9)+
     theme(legend.position = "inside",
           legend.position.inside = c(0.833, 0.25),
           legend.justification = c(0.5, 0.5))
@@ -1384,11 +1404,11 @@ Warning messages:
     facet_wrap(~experiment_class) +
     scale_fill_viridis_c() +
     labs(
-      x = "ΔLeuB-BFP growth rate (1/h)",
-      y = "ΔTrpF-YFP growth rate (1/h)",
+      x = "ΔleuB-BFP growth rate (1/h)",
+      y = "ΔtrpF-YFP growth rate (1/h)",
       fill = "Time range start (days)"
     ) +
-    theme_pubr(base_size = 6) +
+    theme_pubr(base_size = 9) +
     theme(
       legend.position = "inside",
       legend.position.inside = c(0.833, 0.25),
@@ -1405,39 +1425,41 @@ Warning messages:
 
   # Per-time growth rate
   time_changes %>%
-    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T", "wt")) %>%
+    filter(experiment_class %in% c("1L:1T", "1L:4T", "4L:1T", "1L:9T", "9L:1T")) %>%
     mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
     ggplot(aes(xmin = t_start / 24, xmax = t_end / 24)) +
     # WT abundance
-    geom_rect(
-      data = ~ .x %>% filter(experiment_class == "wt") %>%
-        summarize(.by = c(experiment_class, t_start, t_end, dt), OD_change = mean(OD_change, na.rm = TRUE)),
-      aes(ymin = 0, ymax = OD_change, fill = "Total cell density"),
-      color = "black", position = "dodge", alpha = 0.8
-    ) +
-    # YFP
-    geom_rect(
+    ## geom_rect(
+    ##   data = ~ .x %>% filter(experiment_class == "wt") %>%
+    ##     summarize(.by = c(experiment_class, t_start, t_end, dt), OD_change = mean(OD_change, na.rm = TRUE)),
+    ##   aes(ymin = 0, ymax = OD_change, fill = "Total cell density"),
+    ##   color = "black", position = "dodge", alpha = 0.6
+    ## ) +
+    ## # YFP
+    ## g
+  geom_rect(
       data = ~ .x %>% filter(experiment_class != "wt") %>%
         summarize(.by = c(experiment_class, t_start, t_end, dt), YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE)),
-      aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔTrpF)"),
-      color = "black", position = "dodge", alpha = 0.8
+      aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔtrpF)"),
+      color = "black", position = "dodge", alpha = 0.6
     ) +
     ## geom_errorbar(
     ##   data = ~ .x %>% filter(experiment_class != "wt") %>%
     ##     summarize(.by = c(experiment_class, t_start, t_end, dt),
     ##               YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE),
     ##               YFP_abundance_sd = sd(YFP_abundance_change, na.rm = TRUE)),
-    ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔTrpF)"),
+    ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔtrpF)"),
     ##   color = "black", alpha = 0.8, width = 0.2
     ## ) +
     # BFP
     geom_rect(
       data = ~ .x %>% filter(experiment_class != "wt") %>%
         summarize(.by = c(experiment_class, t_start, t_end, dt), BFP_abundance_change = mean(BFP_abundance_change, na.rm = TRUE)),
-      aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔLeuB)"),
-      color = "black", position = "dodge", alpha = 0.8
+      aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔleuB)"),
+      color = "black", position = "dodge", alpha = 0.6
     ) +
-    facet_wrap(~experiment_class) +
+    facet_wrap(~experiment_class,
+               ncol = 1) +
     labs(
       x = "Time (Days)",
       y = "Growth rate (µ) (1/h)",
@@ -1447,11 +1469,12 @@ Warning messages:
       y = "axis_logticks",
       color = "none"
     ) +
-    scale_color_manual(values = c("#0072B2", "darkgrey", "#D55E00")) +
-    scale_fill_manual(values = c("#0072B2", "darkgrey", "#D55E00")) +
-    theme_pubr(base_size = 7) +
+    scale_color_manual(values = c("#0072B2", "#D55E00")) +
+    scale_fill_manual(values = c("#0072B2", "#D55E00")) +
+    theme_pubr(base_size = 11) +
     theme(legend.position = "top")
-  ggsave("../results/figures/co_culture_growth/growth_change.png", dpi=300, width = 180, height =100, units = "mm")
+  ## ggsave("../results/figures/co_culture_growth/growth_change.png", dpi=300, width = 180, height =100, units = "mm")
+  ggsave("../results/figures/co_culture_growth/growth_change_col.png",dpi=300, width = 100, height = 290, units = "mm")
 #+end_src
 
 #+RESULTS:
@@ -1459,8 +1482,8 @@ Warning messages:
 Warning message:
 Removed 58 rows containing missing values or values outside the scale range (`geom_point()`).
 Warning message:
-Removed 58 rows containing missing values or values outside the scale range (`geom_point()`).
-# A tibble: 36 × 12
+Removed 58 rows containing missing values or values outside the scale range (`geom_point()`). 
++ # A tibble: 36 × 12
    experiment_class replicate timepoint BFP_proportion YFP_proportion t_start t_end    dt OD_change BFP_abundance_change YFP_abundance_change    dif
    <chr>                <dbl>     <dbl>          <dbl>          <dbl>   <dbl> <dbl> <dbl>     <dbl>                <dbl>                <dbl>  <dbl>
  1 1L:1T                    3      19         0.00751           0.992    936   1008  72     0.0208               0.0212               0.0208  0.0153
@@ -1478,14 +1501,14 @@ Removed 58 rows containing missing values or values outside the scale range (`ge
 Warning message:
 Removed 20 rows containing missing values or values outside the scale range (`geom_point()`).
 Warning message:
-Removed 20 rows containing missing values or values outside the scale range (`geom_point()`).
-# A tibble: 3 × 12
+Removed 20 rows containing missing values or values outside the scale range (`geom_point()`). 
++ # A tibble: 3 × 12
   experiment_class replicate timepoint BFP_proportion YFP_proportion t_start t_end    dt OD_change BFP_abundance_change YFP_abundance_change    dif
   <chr>                <dbl>     <dbl>          <dbl>          <dbl>   <dbl> <dbl> <dbl>     <dbl>                <dbl>                <dbl>  <dbl>
 1 1L:1T                    3        18       0.0059            0.994     888   936    48    0.0497               0.0547               0.0497 0.0970
 2 1L:1T                    2        18       0.000901          0.999     888   936    48    0.0465               0.0542               0.0465 0.153 
-3 1L:1T                    1        18       0.0159            0.984     888   936    48    0.0376               0.0307               0.0377 0.205
-Warning messages:
+3 1L:1T                    1        18       0.0159            0.984     888   936    48    0.0376               0.0307               0.0377 0.205 
++ + + Warning messages:
 1: `position_dodge()` requires non-overlapping x intervals. 
 2: `position_dodge()` requires non-overlapping x intervals.
 Warning messages:
@@ -1525,7 +1548,7 @@ Warning messages:
       geom_rect(
         data = ~ .x %>% filter(experiment_class != "wt") %>%
           summarize(.by = c(experiment_class, t_start, t_end, dt), YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE)),
-        aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔTrpF)"),
+        aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔtrpF)"),
         color = "black", position = "dodge", alpha = 0.8
       ) +
       ## geom_errorbar(
@@ -1533,14 +1556,14 @@ Warning messages:
       ##     summarize(.by = c(experiment_class, t_start, t_end, dt),
       ##               YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE),
       ##               YFP_abundance_sd = sd(YFP_abundance_change, na.rm = TRUE)),
-      ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔTrpF)"),
+      ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔtrpF)"),
       ##   color = "black", alpha = 0.8, width = 0.2
       ## ) +
       # BFP
       geom_rect(
         data = ~ .x %>% filter(experiment_class != "wt") %>%
           summarize(.by = c(experiment_class, t_start, t_end, dt), BFP_abundance_change = mean(BFP_abundance_change, na.rm = TRUE)),
-        aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔLeuB)"),
+        aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔleuB)"),
         color = "black", position = "dodge", alpha = 0.8
       ) +
       facet_wrap(~experiment_class) +
@@ -1569,18 +1592,18 @@ Warning messages:
       filter(experiment_class %in% c("1L:1T", "1L:9T")) %>%
       mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
       ggplot(aes(x = time, group = experiment_class))+
-      geom_smooth(aes(y = YFP_proportion, color = "YFP (ΔTrpF)"))+
-      geom_point(aes(y = YFP_proportion, fill = "YFP (ΔTrpF)"),
+      geom_smooth(aes(y = YFP_proportion, color = "YFP (ΔtrpF)"))+
+      geom_point(aes(y = YFP_proportion, fill = "YFP (ΔtrpF)"),
                  color = "black", shape = 21, alpha = 0.8)+
-      geom_smooth(aes(y = BFP_proportion, color = "BFP (ΔLeuB)"))+
-      geom_point(aes(y = BFP_proportion, fill = "BFP (ΔLeuB)"),
+      geom_smooth(aes(y = BFP_proportion, color = "BFP (ΔleuB)"))+
+      geom_point(aes(y = BFP_proportion, fill = "BFP (ΔleuB)"),
                  color = "black", shape = 21, alpha = 0.8)+
       facet_wrap(~experiment_class, ncol = 2)+
       labs(x = "Time (Days)",
            y = "Relative abundance",
-           fill = "Mutant") +
+           fill = "Strain") +
       guides(color = "none")+
-      theme_pubr(base_size = 8)+
+      theme_pubr(base_size = 9)+
       ## scale_fill_brewer(type = "qual", palette = "Dark2")+
       ## scale_color_brewer(type = "qual", palette = "Dark2")+
       scale_color_manual(values = c("#0072B2", "#D55E00"))+
@@ -1604,19 +1627,19 @@ Warning messages:
       ## )+
       # YFP
       geom_line(data = ~ .x %>% filter(experiment_class != "wt"),
-                aes(y = YFP_abundance, color = "YFP (ΔTrpF)")) +
+                aes(y = YFP_abundance, color = "YFP (ΔtrpF)")) +
       geom_point(
         data = ~ .x %>% filter(experiment_class != "wt"),
-        aes(y = YFP_abundance, fill = "YFP (ΔTrpF)"),
+        aes(y = YFP_abundance, fill = "YFP (ΔtrpF)"),
         color = "black", shape = 21
       ) +
       # BFP
       geom_line(
         data = ~ .x %>% filter(experiment_class != "wt"),
-        aes(y = BFP_abundance, color = "BFP (ΔLeuB)")) +
+        aes(y = BFP_abundance, color = "BFP (ΔleuB)")) +
       geom_point(
         data = ~ .x %>% filter(experiment_class != "wt"),
-        aes(y = BFP_abundance, fill = "BFP (ΔLeuB)"),
+        aes(y = BFP_abundance, fill = "BFP (ΔleuB)"),
         color = "black", shape = 21
       ) +
       ## geom_line(
@@ -1637,7 +1660,7 @@ Warning messages:
       scale_y_log10()+
       scale_color_manual(values = c( "#0072B2", "#D55E00"))+
       scale_fill_manual(values = c(  "#0072B2", "#D55E00"))+
-      theme_pubr(base_size = 8)+
+      theme_pubr(base_size = 9)+
       theme(legend.position = "none")
 
   # Growth rate
@@ -1646,32 +1669,32 @@ Warning messages:
       mutate(experiment_class = fct_relevel(experiment_class, "1L:9T", after = 1)) %>%
       ggplot(aes(xmin = t_start / 24, xmax = t_end / 24)) +
       # WT abundance
-      geom_rect(
-        data = ~ .x %>% filter(experiment_class == "wt") %>%
-          summarize(.by = c(experiment_class, t_start, t_end, dt), OD_change = mean(OD_change, na.rm = TRUE)),
-        aes(ymin = 0, ymax = OD_change, fill = "Total cell density"),
-        color = "black", position = "dodge", alpha = 0.8
-      ) +
-      # YFP
+      ## geom_rect(
+      ##   data = ~ .x %>% filter(experiment_class == "wt") %>%
+      ##     summarize(.by = c(experiment_class, t_start, t_end, dt), OD_change = mean(OD_change, na.rm = TRUE)),
+      ##   aes(ymin = 0, ymax = OD_change, fill = "Total cell density"),
+      ##   color = "black", position = "dodge", alpha = 0.6
+      ## ) +
+      ## # YFP
       geom_rect(
         data = ~ .x %>% filter(experiment_class != "wt") %>%
           summarize(.by = c(experiment_class, t_start, t_end, dt), YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE)),
-        aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔTrpF)"),
-        color = "black", position = "dodge", alpha = 0.8
+        aes(ymin = 0, ymax = YFP_abundance_change, fill = "YFP (ΔtrpF)"),
+        color = "black", position = "dodge", alpha = 0.6
       ) +
       ## geom_errorbar(
       ##   data = ~ .x %>% filter(experiment_class != "wt") %>%
       ##     summarize(.by = c(experiment_class, t_start, t_end, dt),
       ##               YFP_abundance_change = mean(YFP_abundance_change, na.rm = TRUE),
       ##               YFP_abundance_sd = sd(YFP_abundance_change, na.rm = TRUE)),
-      ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔTrpF)"),
+      ##   aes(ymin = -YFP_abundance_sd, ymax = YFP_abundance_sd, x = (t_start + t_end)/(2*24), y = YFP_abundance_change, colour = "YFP (ΔtrpF)"),
       ##   color = "black", alpha = 0.8, width = 0.2
       ## ) +
       # BFP
       geom_rect(
         data = ~ .x %>% filter(experiment_class != "wt") %>%
           summarize(.by = c(experiment_class, t_start, t_end, dt), BFP_abundance_change = mean(BFP_abundance_change, na.rm = TRUE)),
-        aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔLeuB)"),
+        aes(ymin = 0, ymax = BFP_abundance_change, fill = "BFP (ΔleuB)"),
         color = "black", position = "dodge", alpha = 0.8
       ) +
       facet_wrap(~experiment_class, ncol = 2) +
@@ -1686,7 +1709,7 @@ Warning messages:
       ) +
       scale_color_manual(values = c("#0072B2", "#D55E00")) +
       scale_fill_manual(values = c("#0072B2", "#D55E00")) +
-      theme_pubr(base_size = 8) +
+      theme_pubr(base_size = 9) +
       theme(legend.position = "none")
 
 
@@ -1798,7 +1821,7 @@ Warning messages:
     labs(x = "Highest sucrose production observed (mmol/gDW·h)",
          y = "Experiment")+
     guides(color = "none", fill = "none")+
-    theme_pubr(base_size = 7)+
+    theme_pubr(base_size = 9)+
     theme(axis.title = element_text(size = 7+1),
           axis.title.y = element_blank())
   ggsave("../results/figures/sucrose/sucrose_production.png", dpi=300, width = 150, height =80, units = "mm")
