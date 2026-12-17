@@ -12,13 +12,12 @@ dependencies:
   - seaborn
   - numpy
   - ipykernel
-  - openjdk # Remove if EFMtool is not used
   - gurobi
   - pip:
     - -e ../.
-    - ../models/yeast-GEM/code/python
-    - efmtool
+    #- ../models/yeast-GEM/code/python
+    #- efmtool
     - hopsy
     - gurobipy
-variables:
-  YEAST_GEM_PATH: "./models/yeast-GEM/"
+# variables:
+#   YEAST_GEM_PATH: "./models/yeast-GEM/"

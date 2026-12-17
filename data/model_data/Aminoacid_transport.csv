@@ -1,0 +1,21 @@
+Type,Aminoacid,Uptake in WT (Quintero 2011),Uptake,Nat,Bgt,Gtls,Gtr,Excretion,Toxic Analog Uptake
+Basic,arg,426.7,350,-,+,,,,+
+Basic,his,6.2,12.5,+,+,,,,+
+Basic,lys,52.2,23.5,-,+,,,,+
+Neutral,ala,10.2,13.5,+,-,,,+,
+Neutral,gln,5.9,11.6,+,-,,,,+
+Neutral,gly,9.4,15,+,-,,,,
+Neutral,leu,7.7,5,+,-,,,+,+
+Neutral,pro,6.1,5,+,-,,,,
+Neutral,ser,7,8.8,+,-,,,,
+Neutral,val,,7,,,,,+,
+Neutral,cys,,,+,,,,,
+Neutral,ile,,6,,,,,,+
+Neutral,met,,12.3,,,,,,+
+Neutral,asn,,6.8,,,,,,
+Neutral,thr,,10,,,,,,
+Neutral,trp,,5.3,,,,,+,
+Neutral,phe,,8,,,,,+,+
+Neutral,tyr,,8.2,,,,,+,+
+Acidic,glu,60.9,62.5,-,+,+,+,,
+Acidic,asp,,0.23,,,,,,
