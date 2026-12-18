@@ -13,12 +13,13 @@ Obligate cross-feeding complementation between amino acid auxotrophs (mainly Δt
 - =notebooks/= :: Analysis notebooks written in emacs org-mode. Could be converted to jupyter notebooks if needed:
   - =cyano_community_model.org=: Model building, community FBA/FVA, and gene essentiality screening.
   - =growth_and_sucrose_analysis.org=: Experimental co-culture and flow cytometry data processing and analysis.
-  - =sampling_analysis.org=: Analysis of flux-sampling data.
+  - =proteomics_analysis.org=: Analysis of proteomics data.
 - =scripts/= :: Python scripts for running analysis jobs
   - =sample_model.py=: Sampling the solution space of an (already constrained) community model given as a sbml file.
-- =data/= :: Experimental growth, flow cytometry, microscopy, and literature transport parameters. Not in repository to avoid hitting memory limits on Github.
-- =models/iJN678/= :: Single-species models and knockout strains.
-- =models/community-models/= :: Generated multi-species PyCoMo models in SBML format.
+- =models/= :: Metabolic models in SBML format. Only two are included in the repository:
+  - =iJN678/iJN678_WT_aaT.sbml=: Single-species iJN678 model after custom constraining, used to generate community models
+  - =community-models/cyano-auxo_aaconstr.sbml=: PyCoMo community model. Made from a leucine and tryptophan auxotroph =iJN678_WT_aaT= models.
+- =data/= :: Experimental growth, flow cytometry, microscopy, and literature transport parameters. Not in repository to avoid hitting memory limits on Github. Some files needed for model building are included.
 - =src/auxomodel/= :: Helper Python package for model constraining and analysis.
 
 * Setup & Environment
@@ -31,7 +32,7 @@ conda env create -f env/auxo-model.yml
 conda activate auxo-model
 #+end_src
 
-All optimization was performed with the Gurobi solver (with the academic license), which is included in the dependencies. Analysis could also be reproduced with GLPK or the solver of choice by indicating it explicitly in the cobra configuration before loading any models:
+All optimization was performed with the Gurobi solver (with the academic license), which is included in the dependencies. Analysis could also be reproduced with GLPK or another solver by indicating it explicitly in the cobra configuration before loading any models:
 
 #+begin_src python :exports code :eval no
   import cobra
@@ -45,8 +46,8 @@ Install the local =auxomodel= module:
 pip install .
 #+end_src
 
-** 3. (Optional) Register Jupyter Kernel
-To execute the org-babel jupyter-python code blocks or run jupyter notebooks exported from them:
+** COMMENT 3. (Optional) Register Jupyter Kernel
+To execute the org-babel jupyter-python code blocks or run jupyter notebooks exported from them. With an active conda environment:
 
 #+begin_src sh
 python -m ipykernel install --user --name auxo-model --display-name "auxo-model"
